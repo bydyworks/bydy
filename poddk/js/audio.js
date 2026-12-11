@@ -201,7 +201,7 @@ export function createAudio(baseUrl = 'audio/') {
      * 'shake': 쌓인 눈이 털릴 때의 "후두둑", 'burst': 눈사람이 부서져 흩어질 때의 더 큰 "와르르"
      */
     snowFx(kind, level = 1) {
-      if (kind !== 'crackle') stats.snowFx.push(kind);
+      if (kind !== 'crackle' && kind !== 'yip') stats.snowFx.push(kind);      // (솜이의 "꺙" 은 눈 소리 기록에 넣지 않는다)
       if (!ctx || muted || ctx.state !== 'running') return;
       const t = ctx.currentTime;
       const tone = (type, from, to, at, len, peak) => {
