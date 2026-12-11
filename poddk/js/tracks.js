@@ -107,6 +107,7 @@ export function createTracks(scene) {
   const slides = layer(scene, slideGeometry(), MAX_SLIDES, 1);
   slides.fade = 0.42;               // 배로 쓸린 자리는 넓고 얕다: 발자국보다 훨씬 옅게
   const paws = layer(scene, pawGeometry(), MAX_PAWS, 2);
+  const palPaws = layer(scene, pawGeometry(), 800, 2);      // 솜이의 발자국: 따로 담아, 들판 여우의 긴 발자국 줄을 밀어내지 않는다
   const grid = new Map();           // "ix,iz" → [그 칸이 마지막으로 밟힌 시각, 몇 번째 걸음이었는지]
   let stepNo = 0;                   // 지금까지 찍은 걸음 수 (방금 찍은 내 발자국 옆을 "밟힌 길"로 착각하지 않으려고 센다)
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
@@ -123,7 +124,7 @@ export function createTracks(scene) {
     L.items[i] = item;
     L.next = (L.next + 1) % L.capacity;
     L.size = Math.min(L.size + 1, L.capacity);
-    p.set(item.x, Y + (L === prints ? 0.03 : L === paws ? 0.02 : 0), item.z);       // 발자국은 눈 천사 자국보다 위에
+    p.set(item.x, Y + (L === prints ? 0.03 : L === paws || L === palPaws ? 0.02 : 0), item.z);       // 발자국은 눈 천사 자국보다 위에
     q.setFromAxisAngle(up, item.yaw);
     m.compose(p, q, s);
     L.mesh.setMatrixAt(i, m);
@@ -146,8 +147,8 @@ export function createTracks(scene) {
   }
 
   /** 여우 발자국 하나. life: 다 흐려지기까지의 시간(ms). 소리가 달라지는 "다져진 길"로는 치지 않는다 */
-  function addPaw(x, z, yaw, birth, life) {
-    put(paws, { x, z, yaw, birth, life });
+  function addPaw(x, z, yaw, birth, life, pal = false) {
+    put(pal ? palPaws : paws, { x, z, yaw, birth, life });      // (pal: 솜이의 발자국)
   }
   /** 여우 발자국을 모두 지운다 (시계가 건너뛰어 처음부터 다시 그려야 할 때) */
   function clearPaws() {
@@ -181,12 +182,12 @@ export function createTracks(scene) {
     return alive;
   }
 
-  let alive = 0, pawsAlive = 0, slidesAlive = 0;
+  let alive = 0, pawsAlive = 0, palPawsAlive = 0, slidesAlive = 0;
   /** 지금 시각에 맞춰 모든 자국의 흐림을 다시 정한다 */
   function update(now) {
     alive = refreshLayer(prints, now) + refreshLayer(angels, now);
     slidesAlive = refreshLayer(slides, now);
-    pawsAlive = refreshLayer(paws, now);
+    pawsAlive = refreshLayer(paws, now); palPawsAlive = refreshLayer(palPaws, now);
     if (grid.size > 60000) for (const [k, v] of grid) if (printAlpha(v[0], now) <= 0) grid.delete(k);
   }
 
@@ -210,8 +211,8 @@ export function createTracks(scene) {
     slides: () => slides.items.slice(0, slides.size).filter(Boolean).map((it) => ({ x: it.x, z: it.z, birth: it.birth })),
     clearPaws, isPacked, update, dump, restore, get alive() { return alive; },
     /** 점검용: 여우 발자국의 수(지금 보이는 것 / 찍어 둔 것)와 자리 */
-    get pawsAlive() { return pawsAlive; }, get pawCount() { return paws.size; },
-    paws: () => paws.items.slice(0, paws.size).filter(Boolean).map((it) => ({ x: it.x, z: it.z, birth: it.birth })),
+    get pawsAlive() { return pawsAlive; }, get palPawsAlive() { return palPawsAlive; }, get pawCount() { return paws.size; },
+    paws: (pal = false) => (pal ? palPaws : paws).items.filter(Boolean).map((it) => ({ x: it.x, z: it.z, birth: it.birth })),      // 들판 여우의 발자국 (pal 이면 솜이의 것)
     /** 점검용: 지금 그려지는 발자국들의 진하기 */
     alphas: () => Array.from(prints.alpha.array.subarray(0, prints.size)), get printCount() { return prints.size; }, get angelCount() { return angels.size; },
   };

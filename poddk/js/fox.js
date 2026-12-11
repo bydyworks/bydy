@@ -156,7 +156,7 @@ export const COATS = {
   red: { orange: ORANGE, cream: CREAM, sock: SOCK },
   arctic: { orange: '#f3f6fb', cream: '#ffffff', sock: '#c7d3e6' },      // 북극여우: 온통 하얗고, 발과 귀 끝만 옅은 잿빛
 };
-function build(coat = COATS.red) {
+export function build(coat = COATS.red) {
   const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 });
   const M = { orange: mat(coat.orange), cream: mat(coat.cream), sock: mat(coat.sock), ink: mat(INK) };
   const ball = (r, m, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 22, 16), m); o.scale.set(sx, sy, sz); return o; };
@@ -205,7 +205,7 @@ function build(coat = COATS.red) {
 /**
  * 자세. s: foxAt 이 돌려준 것, headYaw: 고개를 돌린 각도(라디안), time: 흐른 시간(초, 꼬리와 귀의 잔움직임용)
  */
-function pose(root, s, headYaw, time) {
+export function pose(root, s, headYaw, time) {
   const u = root.userData, a = s.phase * Math.PI * 2, w = Math.sin(a) * s.move, sit = s.sit;
   // 몸: 걸을 때 살짝 들썩이고, 앉으면 엉덩이가 내려가며 앞이 들린다
   u.body.position.y = Math.abs(Math.cos(a)) * 0.018 * s.move - sit * 0.105;
