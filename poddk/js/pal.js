@@ -45,14 +45,14 @@ export const LINES = {
   fish: ['쉿… 물고기 놀라지 않게', '나도 옆에서 볼게'],
   catch: ['잡았다!! 대단해!', '오오, 나도 한 입만…?', '우와, 낚시 왕이다!'],
   junk: ['헤헤, 그건 물고기가 아니잖아~', '보물일지도 몰라!'],
-  gift: ['선물이다! 뭐 들었어?', '와, 잘 어울려!'],
+  gift: ['선물이다! 정말 잘 어울려', '와, 멋지다! 나도 하나 갖고 싶어'],
   flake: ['반짝이는 눈송이다! 소원 빌자'],
   aurora: ['오로라다…! 하늘이 춤춘다', '초록빛 하늘… 꿈 같아'],
   santa: ['산타 할아버지다! 착한 일 했지?'],
   lantern: ['등불 예쁘다… 따뜻해 보여', '불빛이 하나 더 늘었어!'],
   bead: ['반짝반짝! 나도 하나 갖고 싶다'],
   clocksing: ['뿌우~ 시계가 노래한다!'],
-  inside: ['나는 밖에서 기다릴게!', '다녀와! 문 앞에 있을게'],
+  inside: ['나는 밖에서 기다릴게!', '다녀와! 문 앞에 있을게'],      // (문으로 들어가기 직전에 한다: 들어간 뒤에는 솜이가 보이지 않는다)
   outside: ['왔다! 안은 따뜻했어?', '기다렸어! 또 가자'],
   wave: ['나도 안녕~!', '안녕! 반가워~'],
   friend: ['친구가 왔다! 같이 인사하자', '다른 펭귄이다! 반가워~'],
@@ -88,7 +88,7 @@ function addScarf(root) {
  * @param {() => void} o.yip 대답할 때의 작은 소리
  * @param {HTMLElement} o.bubble 말풍선 (안에 span 과 small)
  */
-export function createPal(scene, { confine, heightAt = () => 0, tracks, skipPaw = () => false, puff = () => {}, yip = () => {}, bubble }) {
+export function createPal(scene, { confine, canWalk = () => true, heightAt = () => 0, tracks, skipPaw = () => false, puff = () => {}, yip = () => {}, bubble }) {
   const root = build(COATS.arctic);
   root.scale.setScalar(0.8);      // 들판의 여우보다 조금 작고 동글동글
   addScarf(root);
@@ -96,7 +96,7 @@ export function createPal(scene, { confine, heightAt = () => 0, tracks, skipPaw 
   scene.add(root);
   const text = bubble.querySelector('span');
   const s = { x: 0, z: 0, yaw: 0, move: 0, sit: 0, phase: 0, look: 0, speed: 0, resting: true };
-  let on = false, coming = true, time = 0, headYaw = 0, still = 0, stuck = 0, pawDist = 0, pawSide = 1, hop = 0, wag = 0;
+  let on = false, coming = true, away = false, hush = false, time = 0, headYaw = 0, still = 0, stuck = 0, pawDist = 0, pawSide = 1, hop = 0, wag = 0;
   let sayUntil = 0, sayAt = -Infinity, nextChat = 25, last = {}, lastLine = '', said = 0, poofs = 0, taps = 0;
   const head = new THREE.Vector3();
 
@@ -108,7 +108,7 @@ export function createPal(scene, { confine, heightAt = () => 0, tracks, skipPaw 
   /** 말풍선에 한마디. force 가 아니면 다른 말이 떠 있거나 그 말을 얼마 전에 했으면 하지 않는다. 했으면 true */
   function say(kind, { force = false, ms = 3600 } = {}) {
     if (!on) return false;
-    if (!force && (time < sayUntil || time - sayAt < 4)) return false;
+    if (!force && (away || hush || time < sayUntil || time - sayAt < 4)) return false;      // (이글루 안에 있거나 창이 떠 있어 말풍선이 안 보일 때는 말하지 않는다)
     if (!force && time - (last[kind] ?? -Infinity) < (AGAIN[kind] ?? 20)) return false;
     const line = pick(kind); if (!line) return false;
     last[kind] = time; lastLine = line; sayAt = time; sayUntil = time + ms / 1000; said++;
@@ -139,7 +139,7 @@ export function createPal(scene, { confine, heightAt = () => 0, tracks, skipPaw 
       const tod = hour < 5 || hour >= 20 ? 'night' : hour < 11 ? 'morning' : hour < 17 ? 'noon' : 'evening';
       setTimeout(() => {
         say(firstVisit ? 'first' : 'hello', { force: true, ms: 4200 }); yip(); hop = 0.5;
-        if (!firstVisit) setTimeout(() => say(tod, { force: true }), 4600);
+        if (!firstVisit) setTimeout(() => say(tod), 4700);      // (다른 말을 하고 있으면 하지 않는다)
       }, 1400);
     },
     /** 톡 눌렀을 때: 꼬리를 흔들고 폴짝, 대답 */
@@ -147,7 +147,7 @@ export function createPal(scene, { confine, heightAt = () => 0, tracks, skipPaw 
     /** 내가 인사하면 따라 인사한다 */
     wave() { if (!on) return; wag = 2; say('wave'); },
     /** 무슨 일이 있을 때의 한마디 (LINES 의 이름) */
-    hear(kind) { if (!on) return false; const ok = say(kind); if (ok && ['catch', 'gift', 'flake', 'aurora', 'santa', 'bead'].includes(kind)) { hop = 0.5; wag = 2; yip(); } return ok; },
+    hear(kind, force = false) { if (!on) return false; const ok = say(kind, { force }); if (ok && ['catch', 'gift', 'flake', 'aurora', 'santa', 'bead'].includes(kind)) { hop = 0.5; wag = 2; yip(); } return ok; },
     /** 점검용: 혼잣말을 곧바로 */
     chatNow() { nextChat = time; sayUntil = 0; sayAt = -Infinity; },
     /**
@@ -157,7 +157,7 @@ export function createPal(scene, { confine, heightAt = () => 0, tracks, skipPaw 
      * @param {THREE.Camera} camera
      */
     update(dt, me, c, camera) {
-      time += dt;
+      time += dt; away = !!c.busy; hush = !!c.quiet;
       if (!on) { bubble.classList.remove('show'); return; }
       // ---- 어디로 갈까 ----
       const fx = Math.sin(me.yaw), fz = Math.cos(me.yaw);
@@ -176,7 +176,9 @@ export function createPal(scene, { confine, heightAt = () => 0, tracks, skipPaw 
       s.speed += (want - s.speed) * (1 - Math.exp(-dt * 6));
       let moved = 0;
       if (s.speed > 0.02 && d > 0.01) {
-        const step = Math.min(d, s.speed * dt), nx = s.x + dx / d * step, nz = s.z + dz / d * step, p = confine(nx, nz);
+        const step = Math.min(d, s.speed * dt), nx = s.x + dx / d * step, nz = s.z + dz / d * step;
+        let p = confine(nx, nz);
+        if (!canWalk(s.x, s.z, p.x, p.z)) p = canWalk(s.x, s.z, p.x, s.z) ? { x: p.x, z: s.z } : canWalk(s.x, s.z, s.x, p.z) ? { x: s.x, z: p.z } : { x: s.x, z: s.z };      // 언덕 비탈은 계단으로만 (펭귄과 같다)
         moved = Math.hypot(p.x - s.x, p.z - s.z);
         s.x = p.x; s.z = p.z;
         if (step > 0.002) s.yaw += clamp(angleDiff(Math.atan2(dx, dz), s.yaw), -8 * dt, 8 * dt);
@@ -214,7 +216,7 @@ export function createPal(scene, { confine, heightAt = () => 0, tracks, skipPaw 
           const kinds = [];
           if (c.storm) kinds.push('storm');
           if (c.place) kinds.push(c.place, c.place);
-          if (c.tod === 'night') kinds.push('night');
+          else if (c.tod === 'night') kinds.push('night');
           kinds.push(c.moving ? 'walk' : 'still', c.moving ? 'walk' : 'still');
           say(kinds[Math.floor(Math.random() * kinds.length)]);
         }

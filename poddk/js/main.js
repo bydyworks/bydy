@@ -86,7 +86,7 @@ const arctic = createFox(scene, tracks, { skipPaw: (x, z) => onIce(x, z) || onLa
 const foxes = [fox, arctic];
 // 북극여우 친구 솜이: 나에게만 보이고, 곁을 따라 걸으며 가끔 말을 건다 (pal.js)
 const pal = createPal(scene, {
-  confine: (x, z) => field.confine(x, z), heightAt, tracks,
+  confine: (x, z) => field.confine(x, z), canWalk, heightAt, tracks,
   skipPaw: (x, z) => onIce(x, z) || onLane(x, z),
   puff: (x, z) => crumble.puff(x, z, 0.6), yip: () => audio.snowFx('yip'), bubble: $('#pal-say'),
 });
@@ -233,7 +233,7 @@ let catchHide = 0;
 function showCatch(kind) {
   const el = $('#catch'), c = CATCHES.find((x) => x.id === kind);
   seals.caught(me, kind, !!c.junk);
-  setTimeout(() => pal.hear(c.junk ? 'junk' : 'catch'), 600);      // 그 연못의 아기 물개가 깨어나 달라고 조른다
+  setTimeout(() => pal.hear(c.junk ? 'junk' : 'catch'), 3500);      // (보여 주는 카드가 닫힌 뒤에)      // 그 연못의 아기 물개가 깨어나 달라고 조른다
   el.querySelector('.name').textContent = objectOf(c.name) + ' 낚았어요!';
   el.querySelector('.say').textContent = CATCH_SAY[kind] || '';
   el.dataset.kind = kind;
@@ -294,7 +294,7 @@ function makeGlass() {
   el.classList.toggle('flat', !ok);
   audio.snowFx(b.rare ? 'ding' : 'pop');
   stats.beads = (stats.beads || 0) + 1;
-  found('glass'); setTimeout(() => pal.hear('bead'), 600);
+  found('glass'); setTimeout(() => pal.hear('bead'), 3500);
   clearTimeout(catchHide); catchHide = setTimeout(hideCatch, 3200);
 }
 
@@ -751,9 +751,9 @@ canvas.addEventListener('pointerup', (e) => {
   if (!d || performance.now() - d.t > 350 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12 || !started || me.inside !== null) return;
   const b = canvas.getBoundingClientRect(); tapAt.set((e.clientX - b.left) / b.width * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1);
   ray.setFromCamera(tapAt, camera);
-  if (pal.on && ray.intersectObject(pal.root, true).length) { pal.tap(); return; }      // 솜이를 톡: 꼬리를 흔들며 대답한다
   let best = null;
   for (const [id, p] of net.peers) { if (!p.root.visible) continue; const h = ray.intersectObject(p.root, true)[0]; if (h && (!best || h.distance < best.dist)) best = { id, p, dist: h.distance }; }
+  { const h = pal.on ? ray.intersectObject(pal.root, true)[0] : null; if (h && (!best || h.distance < best.dist)) { pal.tap(); return; } }      // 솜이를 톡 (앞에 다른 펭귄이 있으면 그 펭귄): 꼬리를 흔들며 대답한다
   if (!best) return;
   aimAt = best.id; aimUntil = performance.now() + 6000;
   const t = throwTarget();
@@ -976,7 +976,8 @@ function goIn(i) {
   shakeOff(true); me.snow = 0; me.idle = 0; me.walk = 0;
   me.outside = { x: me.x, z: me.z, yaw: me.yaw };
   audio.fx('rustle', 0.35);
-  throughDoor(() => { const d = dens.dens[i]; me.inside = i; me.x = d.spawn.x; me.z = d.spawn.z; me.yaw = me.camYaw = d.spawn.yaw; me.camOut = me.camDist; me.camDist = DEN_CAM.start; pal.hear('inside'); if (firstTime('den')) toast('따뜻하다! 방석에 앉아 쉬어 가요', 3200); });
+  pal.hear('inside', true);      // (들어가기 직전에: 들어간 뒤에는 솜이가 보이지 않는다)
+  throughDoor(() => { const d = dens.dens[i]; me.inside = i; me.x = d.spawn.x; me.z = d.spawn.z; me.yaw = me.camYaw = d.spawn.yaw; me.camOut = me.camDist; me.camDist = DEN_CAM.start; if (firstTime('den')) toast('따뜻하다! 방석에 앉아 쉬어 가요', 3200); });
 }
 function goOut() {
   if (busyDoor || me.inside === null) return;
