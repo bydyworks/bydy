@@ -146,8 +146,8 @@ export function createTracks(scene) {
   }
 
   /** 여우 발자국 하나. life: 다 흐려지기까지의 시간(ms). 소리가 달라지는 "다져진 길"로는 치지 않는다 */
-  function addPaw(x, z, yaw, birth, life) {
-    put(paws, { x, z, yaw, birth, life });
+  function addPaw(x, z, yaw, birth, life, pal = false) {
+    put(paws, { x, z, yaw, birth, life, pal });      // (pal: 솜이의 발자국 — 모습은 같고, 점검에서 들판 여우의 것과 가려 본다)
   }
   /** 여우 발자국을 모두 지운다 (시계가 건너뛰어 처음부터 다시 그려야 할 때) */
   function clearPaws() {
@@ -169,24 +169,24 @@ export function createTracks(scene) {
   }
 
   function refreshLayer(L, now) {
-    let alive = 0;
+    let alive = 0; L.mine = 0;
     for (let i = 0; i < L.size; i++) {
       const it = L.items[i];
       let a = it ? printAlpha(it.birth, now, it.life) : 0;
       if (it && it.grow !== undefined) a *= it.grow * 0.62;      // 눈 천사는 넓은 자국이라 발자국보다 옅게 그린다
-      if (a > 0.01) alive++;
+      if (a > 0.01) { alive++; if (it.pal) L.mine++; }
       L.alpha.array[i] = a * 0.9 * (L.fade || 1);
     }
     L.alpha.needsUpdate = true;
     return alive;
   }
 
-  let alive = 0, pawsAlive = 0, slidesAlive = 0;
+  let alive = 0, pawsAlive = 0, palPawsAlive = 0, slidesAlive = 0;
   /** 지금 시각에 맞춰 모든 자국의 흐림을 다시 정한다 */
   function update(now) {
     alive = refreshLayer(prints, now) + refreshLayer(angels, now);
     slidesAlive = refreshLayer(slides, now);
-    pawsAlive = refreshLayer(paws, now);
+    pawsAlive = refreshLayer(paws, now) - paws.mine; palPawsAlive = paws.mine;      // (솜이의 발자국은 따로 센다)
     if (grid.size > 60000) for (const [k, v] of grid) if (printAlpha(v[0], now) <= 0) grid.delete(k);
   }
 
@@ -210,8 +210,8 @@ export function createTracks(scene) {
     slides: () => slides.items.slice(0, slides.size).filter(Boolean).map((it) => ({ x: it.x, z: it.z, birth: it.birth })),
     clearPaws, isPacked, update, dump, restore, get alive() { return alive; },
     /** 점검용: 여우 발자국의 수(지금 보이는 것 / 찍어 둔 것)와 자리 */
-    get pawsAlive() { return pawsAlive; }, get pawCount() { return paws.size; },
-    paws: () => paws.items.slice(0, paws.size).filter(Boolean).map((it) => ({ x: it.x, z: it.z, birth: it.birth })),
+    get pawsAlive() { return pawsAlive; }, get palPawsAlive() { return palPawsAlive; }, get pawCount() { return paws.size; },
+    paws: (pal = false) => paws.items.slice(0, paws.size).filter((it) => it && !!it.pal === pal).map((it) => ({ x: it.x, z: it.z, birth: it.birth })),      // 들판 여우의 발자국 (pal 이면 솜이의 것)
     /** 점검용: 지금 그려지는 발자국들의 진하기 */
     alphas: () => Array.from(prints.alpha.array.subarray(0, prints.size)), get printCount() { return prints.size; }, get angelCount() { return angels.size; },
   };

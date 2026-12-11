@@ -18,6 +18,7 @@ import { createOtaru, makeBead, BEADS, CANAL_BLOCKS, CANAL_CLEARS, CANAL, SHOP, 
 import { createHill, heightAt, onHill, canWalk, slidesOff, nearStairFoot, onTop, HILL } from './hill.js';
 import { createCrumble } from './crumble.js';
 import { createFox, COATS } from './fox.js';
+import { createPal } from './pal.js';
 import { createSanta } from './santa.js';
 import { createCamp, BLOCKS, CLEARINGS, onIce, holeNear, HOLES, IGLOOS, PONDS } from './igloo.js';
 import { createFishing, makeCatch, CATCHES, objectOf } from './fishing.js';
@@ -83,6 +84,12 @@ const crumble = createCrumble(scene);
 const fox = createFox(scene, tracks, { skipPaw: (x, z) => onIce(x, z) || onLane(x, z) });      // 얼음 위에는 발자국이 남지 않는다
 const arctic = createFox(scene, tracks, { skipPaw: (x, z) => onIce(x, z) || onLane(x, z), kind: 1, coat: COATS.arctic });      // 하얀 북극여우: 붉은여우와 다른 길로 다닌다
 const foxes = [fox, arctic];
+// 북극여우 친구 솜이: 나에게만 보이고, 곁을 따라 걸으며 가끔 말을 건다 (pal.js)
+const pal = createPal(scene, {
+  confine: (x, z) => field.confine(x, z), heightAt, tracks,
+  skipPaw: (x, z) => onIce(x, z) || onLane(x, z),
+  puff: (x, z) => crumble.puff(x, z, 0.6), yip: () => audio.snowFx('yip'), bubble: $('#pal-say'),
+});
 const santa = createSanta(scene);
 // 크리스마스: 눈밭 곳곳의 선물 상자와 트리 옆의 산타. 선물은 눈 위의 빈자리(얼음, 이글루, 나무 곁이 아닌 곳)에만 놓인다
 /** 눈 위의 빈자리인가 (얼음, 이글루, 나무 곁, 썰매 길이 아닌 곳): 선물 상자와 특별한 눈송이가 놓이는 자리 */
@@ -225,7 +232,8 @@ const CATCH_SAY = {
 let catchHide = 0;
 function showCatch(kind) {
   const el = $('#catch'), c = CATCHES.find((x) => x.id === kind);
-  seals.caught(me, kind, !!c.junk);      // 그 연못의 아기 물개가 깨어나 달라고 조른다
+  seals.caught(me, kind, !!c.junk);
+  setTimeout(() => pal.hear(c.junk ? 'junk' : 'catch'), 600);      // 그 연못의 아기 물개가 깨어나 달라고 조른다
   el.querySelector('.name').textContent = objectOf(c.name) + ' 낚았어요!';
   el.querySelector('.say').textContent = CATCH_SAY[kind] || '';
   el.dataset.kind = kind;
@@ -248,7 +256,7 @@ let viewYaw = 0;                 // 이글루 안에서 카메라가 실제로 �
 function startFishing() {
   const hole = canFish() ? holeNear(me.x, me.z) : null;
   if (!hole || !fishing.start(me, hole)) return;
-  found('fish');
+  found('fish'); pal.hear('fish');
   // 카메라가 등 뒤에 있으면 구멍도 찌도 낚인 물고기도 펭귄 몸에 가려 보이지 않는다: 옆으로 비켜서서 들여다본다 (낚싯대를 든 쪽으로)
   const rel = angleDiff(me.camYaw, Math.atan2(hole.x - me.x, hole.z - me.z));       // 0 이면 카메라가 정확히 등 뒤
   fishTurn = Math.abs(rel) >= FISH_VIEW.turn ? 0 : (Math.abs(rel) < 0.05 ? -1 : Math.sign(rel)) * FISH_VIEW.turn - rel;
@@ -268,6 +276,7 @@ function singClock(byHand) {
   clockAt = now; otaru.toot(5);
   const d = me.inside === null ? clockDist() : Infinity;
   if (d < 45) audio.snowFx('steam', Math.max(0.15, 1 - d / 45));
+  if (d < 14) pal.hear('clocksing');
   if (byHand) { found('clock'); if (firstTime('clock')) toast('🎶 증기시계가 노래해요! 진짜 오타루 증기시계도 15분마다 이렇게 울려요', 3800); }
 }
 /** 유리 공방에서 유리 구슬을 하나 만든다 */
@@ -285,7 +294,7 @@ function makeGlass() {
   el.classList.toggle('flat', !ok);
   audio.snowFx(b.rare ? 'ding' : 'pop');
   stats.beads = (stats.beads || 0) + 1;
-  found('glass');
+  found('glass'); setTimeout(() => pal.hear('bead'), 600);
   clearTimeout(catchHide); catchHide = setTimeout(hideCatch, 3200);
 }
 
@@ -299,7 +308,7 @@ function placeLantern() {
   const x = me.x + Math.sin(me.yaw) * 0.6, z = me.z + Math.cos(me.yaw) * 0.6;
   if (!otaru.addLantern(x, z)) return;
   if (net.connected) net.mark(3, x, z, me.yaw, 1);
-  crumble.puff(x, z, 0.3); audio.snowFx('pop'); found('lantern');
+  crumble.puff(x, z, 0.3); audio.snowFx('pop'); found('lantern'); pal.hear('lantern');
   if (firstTime('lantern')) toast('🕯️ 눈 등불을 놓았어요. 밤이 되면 촛불처럼 빛나요. 다른 펭귄에게도 보여요', 3800);
 }
 
@@ -319,6 +328,7 @@ function startRoast() {
   let best = STUMP_BLOCKS[0], bd = Infinity;
   for (const b of STUMP_BLOCKS) { const d = Math.hypot(b.x - me.x, b.z - me.z); if (d < bd) { bd = d; best = b; } }
   const out = Math.hypot(best.x - CAMPFIRE.x, best.z - CAMPFIRE.z) || 1, ux = (best.x - CAMPFIRE.x) / out, uz = (best.z - CAMPFIRE.z) / out;
+  pal.hear('roast');
   me.roast = { phase: 'sit', t: 0, cook: 0, k: 0, lift: 0, stick: 0, from: { x: me.x, z: me.z, yaw: me.yaw }, to: { x: best.x, z: best.z, yaw: Math.atan2(-ux, -uz) }, off: { x: best.x + ux * 0.85, z: best.z + uz * 0.85 }, hinted: 0 };
   { const rel = angleDiff(me.camYaw, me.roast.to.yaw); roastTurn = (rel >= 0 ? 1 : -1) * 1.3 - rel; }      // 카메라를 등 뒤에서 비스듬히 옆으로 (불이 펭귄 몸에 가리지 않게)
   me.walk = 0; shakeOff(true); me.snow = 0; me.idle = 0;
@@ -499,7 +509,7 @@ function startAngel() {
   if (!started || me.inside !== null || me.angel || me.slide || me.flap || fishing.active || me.roast) return;
   const to = roomToLie();
   if (!to) { toast('얼음 위에서는 눈 천사를 못 만들어요. 눈 위에서 해 봐요'); return; }
-  found('angel');
+  found('angel'); pal.hear('angel');
   me.angel = { t: 0, item: null, beats: 0, fell: false, from: { x: me.x, z: me.z }, to };
   me.walk = 0;
   shakeOff(true); me.snow = 0;                           // 쌓인 눈은 누우면서 털린다
@@ -566,6 +576,7 @@ const SLIDE = {
 function startSlide() {
   if (!started || giftOpen || postOpen || busyDoor || me.roll || modal() || me.inside !== null || me.seat || me.angel || me.slide || me.flap || fishing.active || me.roast) return;
   const boost = Math.min(1.6, (me.recent || 0) * 1.1);      // 걸어오던 기세를 살려 엎드리면 더 빨리 미끄러진다
+  pal.hear('slide');
   me.slide = { t: 0, v: 0, phase: 'down', mark: 0, spray: 0, wiggle: 0, dist: 0, top: SLIDE.push + boost, race: onPad(me.x, me.z) ? { done: false } : null };
   found(onHill(me.x, me.z) ? 'hill' : 'slide');
   me.walk = 0;
@@ -645,7 +656,7 @@ $('#slide').addEventListener('click', startSlide);
 const FLAP = { len: 1.4, beats: 6 };
 function startFlap() {
   if (!started || giftOpen || postOpen || busyDoor || me.roll || modal() || me.seat || me.angel || me.slide || me.flap || fishing.active || me.roast) return;
-  me.flap = { t: 0 };
+  me.flap = { t: 0 }; pal.hear('flap');
   me.walk = 0;
   found('flap');
   const hadSnow = me.snow > 0.35 || me.pop >= POP_SWAP;
@@ -709,6 +720,7 @@ function startWave() {
   else if (t.kind === 'santa') { xmas.greet(() => audio.snowFx('hohoho')); santaLine('안녕~ 허허허!', 3200); }
   if (t.kind === 'rickshaw') toast(['🛺 인력거꾼: 어서 오세요~ 운하 구경 즐거우세요!', '🛺 인력거꾼: 밤에 오면 가스등이 정말 예뻐요', '🛺 인력거꾼: 증기시계는 15분마다 노래해요'][Math.floor(Math.random() * 3)], 2800);
   if (t.kind === 'peer') { toast(`👋 ${t.who}에게 인사했어요`, 2000); if (net.connected) net.wave(t.obj); }
+  pal.wave();
   found('wave');      // (상대 화면에서도 내 펭귄이 손을 흔든다)
   stats.waves++;
 }
@@ -739,6 +751,7 @@ canvas.addEventListener('pointerup', (e) => {
   if (!d || performance.now() - d.t > 350 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12 || !started || me.inside !== null) return;
   const b = canvas.getBoundingClientRect(); tapAt.set((e.clientX - b.left) / b.width * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1);
   ray.setFromCamera(tapAt, camera);
+  if (pal.on && ray.intersectObject(pal.root, true).length) { pal.tap(); return; }      // 솜이를 톡: 꼬리를 흔들며 대답한다
   let best = null;
   for (const [id, p] of net.peers) { if (!p.root.visible) continue; const h = ray.intersectObject(p.root, true)[0]; if (h && (!best || h.distance < best.dist)) best = { id, p, dist: h.distance }; }
   if (!best) return;
@@ -963,13 +976,13 @@ function goIn(i) {
   shakeOff(true); me.snow = 0; me.idle = 0; me.walk = 0;
   me.outside = { x: me.x, z: me.z, yaw: me.yaw };
   audio.fx('rustle', 0.35);
-  throughDoor(() => { const d = dens.dens[i]; me.inside = i; me.x = d.spawn.x; me.z = d.spawn.z; me.yaw = me.camYaw = d.spawn.yaw; me.camOut = me.camDist; me.camDist = DEN_CAM.start; if (firstTime('den')) toast('따뜻하다! 방석에 앉아 쉬어 가요', 3200); });
+  throughDoor(() => { const d = dens.dens[i]; me.inside = i; me.x = d.spawn.x; me.z = d.spawn.z; me.yaw = me.camYaw = d.spawn.yaw; me.camOut = me.camDist; me.camDist = DEN_CAM.start; pal.hear('inside'); if (firstTime('den')) toast('따뜻하다! 방석에 앉아 쉬어 가요', 3200); });
 }
 function goOut() {
   if (busyDoor || me.inside === null) return;
   const i = me.inside, e = ENTRANCES[i];
   audio.fx('rustle', 0.35);
-  throughDoor(() => { me.inside = null; me.x = e.x; me.z = e.z; me.yaw = me.camYaw = e.yaw + Math.PI; me.idle = 0; if (me.camOut) me.camDist = me.camOut; });      // 문 앞에서 트리 쪽을 보고 선다
+  throughDoor(() => { me.inside = null; me.x = e.x; me.z = e.z; me.yaw = me.camYaw = e.yaw + Math.PI; me.idle = 0; if (me.camOut) me.camDist = me.camOut; setTimeout(() => pal.hear('outside'), 900); });      // 문 앞에서 트리 쪽을 보고 선다
 }
 function sitDown(k) {
   const s = dens.dens[me.inside].seats[k];
@@ -1256,6 +1269,7 @@ function tapGift() {
 function closeGift() {
   if (!giftOpen || giftOpen.taps < GIFT_TAPS) return;
   giftOpen = null;
+  setTimeout(() => pal.hear('gift'), 500);
   $('#gift').hidden = true; $('#gift').className = '';
   if ($('#catch').hidden) showcase.hide();
   controls.setEnabled(true);
@@ -1418,7 +1432,7 @@ function placeSealSay() {
 }
 // ---------- 특별한 눈송이: 주우면 카드가 잠깐 뜬다 (낚은 것 카드와 같은 자리) ----------
 function flakeFound(g) {
-  found('flake');
+  found('flake'); setTimeout(() => pal.hear('flake'), 3400);
   if (g.f.id === 'star') { me.star = true; setTimeout(() => toast('🌟 별 눈송이가 머리 위에서 반짝여요! 밤이 끝날 때까지 함께해요', 3600), 3200); }      // (주운 별은 아침까지 머리 위에 떠 있다 — 다른 펭귄에게도 보인다)
   crumble.puff(g.x, g.z, 0.4);
   const el = $('#catch');
@@ -1638,7 +1652,7 @@ function walk(dt, now) {
       else if (me.pop < 1) {
         const before = me.pop;
         me.pop = Math.min(1, me.pop + dt / POP_SEC);
-        if (before < POP_SWAP && me.pop >= POP_SWAP) { crumble.puff(me.x, me.z); audio.snowFx('pop'); }      // 바뀌는 순간 눈가루가 폭 퍼지고 "뿅" 소리가 난다
+        if (before < POP_SWAP && me.pop >= POP_SWAP) { crumble.puff(me.x, me.z); audio.snowFx('pop'); setTimeout(() => pal.hear('snowman'), 500); }      // 바뀌는 순간 눈가루가 폭 퍼지고 "뿅" 소리가 난다
       }
     }
   }
@@ -1699,6 +1713,40 @@ function resize() {
 
 let lastFrame = performance.now();
 let raf = 0;                     // 다음 프레임 예약 (언제나 하나만 걸려 있어야 한다)
+// 솜이에게 알려 주는 지금의 형편: 걷는 중인지, 따라올 수 없는 곳(이글루 안)인지, 다른 펭귄이 곁에 있는지, 곁에 있는 곳, 시각, 눈보라
+let palStorm = 'calm', palFriend = false, palSanta = false;
+function palPlace() {
+  const d = (p) => Math.hypot(p.x - me.x, p.z - me.z);
+  if (onRail(me.x, me.z)) return 'rail';
+  if (onWalk(me.x, me.z)) return 'canal';
+  if (clockDist() < 6) return 'clock';
+  if (d(GLASS_DOOR) < 5) return 'glass';
+  if (d(SHOP) < 5) return 'shop';
+  if (campfire.dist(me.x, me.z) < 5) return 'fire';
+  if (Math.hypot(me.x, me.z) < 9) return 'tree';
+  if (IGLOOS.some((g) => d(g) < g.radius + 4)) return 'igloo';
+  if (PONDS.some((p) => d(p) < p.radius + 3)) return 'pond';
+  if (d(HILL) < HILL.r + 4) return 'hill';
+  return null;
+}
+function palNow(now) {
+  const phase = stormPhase(now), storm = phase === 'rising' || phase === 'peak';
+  if (started && phase !== palStorm) { if (phase === 'rising') pal.hear('storm'); else if (phase === 'calm') pal.hear('calm'); }
+  palStorm = phase;
+  let crowd = false;
+  for (const p of net.peers.values()) if (p.root.visible && Math.hypot(p.x - me.x, p.z - me.z) < 15) { crowd = true; break; }
+  if (crowd && !palFriend) pal.hear('friend');
+  palFriend = crowd;
+  const santaNear = xmas.santaHere && Math.hypot(me.x - xmas.santaAt.x, me.z - xmas.santaAt.z) < 10;
+  if (santaNear && !palSanta) pal.hear('santa');
+  palSanta = santaNear;
+  const h = kst(now).hour;
+  return {
+    now, moving: me.walk > 0.05 || !!me.slide, busy: me.inside !== null, crowd, place: palPlace(), storm,
+    tod: h < 5 || h >= 20 ? 'night' : h < 11 ? 'morning' : h < 17 ? 'noon' : 'evening',
+    quiet: !started || modal() || !!giftOpen || !!postOpen || !$('#catch').hidden,
+  };
+}
 function tick(t) {
   const dt = Math.min(0.05, Math.max(0, (t - lastFrame) / 1000));
   lastFrame = t;
@@ -1716,7 +1764,7 @@ function tick(t) {
     const dark = Math.min(1, Math.max(0, (-6 - palette.elev) / 8));
     const level = me.inside === null ? auroraAt(now, snowfall, AURORA_FORCED) * dark : 0;
     aurora.update(seconds, level, focus);
-    if (level > 0.5 && started && auroraSaid !== nightId(now)) { auroraSaid = nightId(now); toast('하늘에 오로라가 떴어요! ✨ 오늘 밤엔 오로라 빙어가 낚여요', 4500); }
+    if (level > 0.5 && started && auroraSaid !== nightId(now)) { auroraSaid = nightId(now); toast('하늘에 오로라가 떴어요! ✨ 오늘 밤엔 오로라 빙어가 낚여요', 4500); setTimeout(() => pal.hear('aurora'), 5000); }
   }
   weather.update(seconds, camera, snowfall, palette.flake, renderer.domElement.height);
   weather.points.visible = me.inside === null;              // 이글루 안에는 눈이 내리지 않는다
@@ -1735,6 +1783,7 @@ function tick(t) {
   camp.update(night, seconds, camera, scene.fog);
   fox.update(now, dt, me);
   arctic.update(now, dt, me);
+  pal.update(manual ? 0 : dt, me, palNow(now), camera);      // (손으로 시간을 흘리는 점검 중에는 sim 으로만 움직인다)
   // 해가 지면(저녁부터) 눈토끼가 나오고 빛나는 별 눈송이가 내려온다
   const dusk = night > 0.6 || q.has('night');
   rabbit.update(dt, dusk, me.inside === null ? me : null, now);
@@ -1862,6 +1911,7 @@ $('#enter').addEventListener('click', () => {
   controls.setEnabled(true);
   document.body.classList.add('in');
   coach.show();
+  pal.start(me, firstTime('pal'), kst(clock.now()).hour);
 });
 $('#mute').addEventListener('click', () => {
   audio.setMuted(!audio.muted);
@@ -1936,13 +1986,13 @@ window.__snow = {
   wishes: { open: openWishes, close: closeWishes, get list() { return wishes; }, get wrote() { return wrote; } },
   flakes, rabbit, seals, sled, lane: LANE,
   closet: { add: (i) => addToCloset(ITEMS[i]), get owned() { return owned.map((it) => it.name); }, open: openCloset, close: closeCloset },
-  arctic, foxes, snowballs, social: stats, wave: startWave, throwBall, greetTarget, throwTarget,
+  arctic, foxes, pal, snowballs, social: stats, wave: startWave, throwBall, greetTarget, throwTarget,
   outfit: { force(i) { forcedItem = i; }, wear: (slot, n) => wear(penguin, slot, n), get worn() { return worn(penguin); } }, showCatch, hideCatch,
   net, angel: startAngel, slide: startSlide, flap: startFlap, act: () => act('test'), pressSocial: () => pressSocial(), fishing, xmas, dens, entrances: ENTRANCES, goIn, goOut, get inside() { return me.inside; }, get seat() { return me.seat; }, get status() { return me.status; }, get name() { return name; }, get gift() { return giftOpen; }, tapGift, closeGift,
   photo: takePhoto, get lastShot() { return lastShot; },
   teleport(x, z) { const c = me.inside !== null ? dens.confine(me.inside, x, z) : field.confine(x, z); me.x = c.x; me.z = c.z; },
   /** 지금의 조작 상태로 sec 초를 한꺼번에 흘려보낸다 (화면을 그리지 않고 걷기만 — 느린 기기에서도 같은 결과) */
-  sim(sec) { for (let i = 0, n = Math.round(sec * 60); i < n; i++) { walk(1 / 60, clock.now()); crumble.update(1 / 60); } },
+  sim(sec) { for (let i = 0, n = Math.round(sec * 60); i < n; i++) { walk(1 / 60, clock.now()); crumble.update(1 / 60); pal.update(1 / 60, me, palNow(clock.now()), camera); } },
   /** 켜 두면 실제 프레임으로는 시간이 흐르지 않고 sim() 으로만 흐른다 (점검에서 한 순간을 정확히 붙잡을 때) */
   get manual() { return manual; }, set manual(on) { manual = !!on; },
   ready: true,

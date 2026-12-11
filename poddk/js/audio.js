@@ -273,6 +273,10 @@ export function createAudio(baseUrl = 'audio/') {
         for (let i = 0; i < 6; i++) puff(i * 0.035, 0.1, 2600 + i * 300, 0.26 - i * 0.025);
         return;
       }
+      if (kind === 'yip') {                                 // 솜이의 작은 대답 "꺙!": 짧게 올라가는 높은 소리 둘
+        tone('sine', 880, 1500, 0, 0.07, 0.05); tone('sine', 1100, 1800, 0.1, 0.08, 0.045);
+        return;
+      }
       if (kind === 'ding') {                                // 선물이 나오는 "띠링": 밝은 음 셋
         [784, 988, 1319].forEach((f, i) => { tone('triangle', f, f * 1.003, i * 0.09, 0.45, 0.09); tone('sine', f * 2, f * 2, i * 0.09, 0.25, 0.03); });
         return;
