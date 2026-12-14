@@ -201,7 +201,7 @@ export function createAudio(baseUrl = 'audio/') {
      * 'shake': 쌓인 눈이 털릴 때의 "후두둑", 'burst': 눈사람이 부서져 흩어질 때의 더 큰 "와르르"
      */
     snowFx(kind, level = 1) {
-      if (kind !== 'crackle') stats.snowFx.push(kind);
+      if (kind !== 'crackle' && kind !== 'yip') stats.snowFx.push(kind);      // (솜이의 "꺙" 은 눈 소리 기록에 넣지 않는다)
       if (!ctx || muted || ctx.state !== 'running') return;
       const t = ctx.currentTime;
       const tone = (type, from, to, at, len, peak) => {
@@ -271,6 +271,10 @@ export function createAudio(baseUrl = 'audio/') {
       if (kind === 'paper') { puff(0, 0.09, 3200, 0.22); puff(0.05, 0.07, 2200, 0.14); return; }      // 포장지를 톡 두드리는 바스락
       if (kind === 'tear') {                                // 포장지가 쫙 찢어지는 소리
         for (let i = 0; i < 6; i++) puff(i * 0.035, 0.1, 2600 + i * 300, 0.26 - i * 0.025);
+        return;
+      }
+      if (kind === 'yip') {                                 // 솜이의 작은 대답 "꺙!": 짧게 올라가는 높은 소리 둘
+        tone('sine', 880, 1500, 0, 0.07, 0.05); tone('sine', 1100, 1800, 0.1, 0.08, 0.045);
         return;
       }
       if (kind === 'ding') {                                // 선물이 나오는 "띠링": 밝은 음 셋

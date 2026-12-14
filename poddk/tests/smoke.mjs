@@ -1009,6 +1009,90 @@ try {
     assert((dir.flip === 1) === right, '가는 쪽과 그림의 방향이 다르다: ' + JSON.stringify(dir));
   });
 
+  console.log('\n■ 북극여우 친구 솜이');
+  const palLook = (p) => snow(p, () => { const s = window.__snow, f = s.pal.state; return { on: s.pal.on, x: f.x, z: f.z, d: Math.hypot(f.x - s.me.x, f.z - s.me.z), sit: f.sit, kind: s.pal.kind, line: s.pal.line, said: s.pal.said, poofs: s.pal.poofs, taps: s.pal.taps, paws: s.tracks.paws(true).length, shown: document.querySelector('#pal-say').classList.contains('show') }; });
+  await test('들어오면 북극여우 친구 솜이가 달려와 인사하고, 걸으면 곁을 따라 걷고, 서 있으면 곁에 앉아 쉰다', async () => {
+    const p = await page();
+    await until(async () => { const l = await palLook(p); return l.kind === 'first' && l.shown; }, { what: '솜이의 첫인사', timeout: 15000 });
+    const hi = await palLook(p);
+    assert(hi.on && hi.shown && hi.line.includes('솜이'), '솜이가 인사하지 않는다: ' + JSON.stringify(hi));
+    assert(hi.d < 8, '솜이가 곁으로 오지 않는다: ' + JSON.stringify(hi));
+    await byHand(p);
+    await snow(p, () => window.__snow.sim(4));
+    assert((await palLook(p)).d < 2.8, '솜이가 곁에 오지 않는다');
+    // 들판을 크게 돌며 걷는 동안 솜이는 늘 곁에 있다
+    let far = 0;
+    for (const [x, y] of [[0, 1], [1, 0.4], [0, 1], [-1, 0.3], [0, 1]]) { await walk(p, x, y, 3); far = Math.max(far, (await palLook(p)).d); }
+    assert(far < 4.5, '걷는 동안 솜이가 뒤처진다 (가장 멀 때 ' + far.toFixed(2) + ')');
+    const walked = await palLook(p);
+    assert(walked.paws > 20, '솜이의 발자국이 없다: ' + walked.paws);
+    assert((await snow(p, () => window.__snow.tracks.paws().length)) === (await snow(p, () => window.__snow.tracks.paws(false).length)), '솜이 발자국이 들판 여우의 것으로 섞였다');
+    // 가만히 서 있으면 곁에 앉는다
+    await snow(p, () => window.__snow.sim(4));
+    const still = await palLook(p);
+    assert(still.sit > 0.8 && still.d > 0.8 && still.d < 2.8, '서 있는데 솜이가 곁에 앉지 않는다: ' + JSON.stringify(still));
+  });
+  await test('솜이는 나무·운하·들판 끝을 지나가지 않고, 멀리 떨어지면 눈가루와 함께 퐁 하고 곁에 나타난다', async () => {
+    const p = await page();
+    await byHand(p);
+    await snow(p, () => window.__snow.sim(3));
+    // 나무를 끼고 한 바퀴 돌며, 솜이가 서는 자리가 늘 걸을 수 있는 곳인지 본다
+    const bad = await snow(p, async () => {
+      const s = window.__snow; let worst = 0;
+      s.teleport(0, 6.5);
+      for (let i = 0; i < 160; i++) {
+        const a = Math.atan2(s.me.x, s.me.z) + Math.PI / 2;      // 나무 둘레를 따라
+        s.controls.debugMove(0, 1); s.me.camYaw = a; s.sim(0.1);
+        const f = s.pal.state;
+        worst = Math.max(worst, Math.hypot(f.x, f.z) < 2.2 ? 1 : 0);
+      }
+      s.controls.debugMove(0, 0);
+      return worst;
+    });
+    assert(bad === 0, '솜이가 나무 둥치 속을 지나간다');
+    // 운하 둑길에서 물 쪽으로 걸어도 솜이는 물에 들어가지 않는다
+    const wet = await snow(p, async () => {
+      const s = window.__snow, O = await import('./js/otaru.js'), start = O.at(4, -4.5);
+      s.teleport(start.x, start.z); s.sim(2);
+      let worst = 0;
+      for (let i = 0; i < 60; i++) { s.controls.debugMove(0.6, 0.8); s.sim(0.1); const f = s.pal.state, c = O.canalCoord(f.x, f.z); if (Math.abs(c.s - O.BRIDGE.s) > O.BRIDGE.half + 0.3) worst = Math.max(worst, 2.1 - Math.abs(c.t)); }
+      s.controls.debugMove(0, 0);
+      return worst;
+    });
+    assert(wet <= 0, '솜이가 운하 물에 들어갔다 (' + wet.toFixed(2) + ')');
+    // 멀리 순간 이동하면 퐁
+    const before = (await palLook(p)).poofs;
+    await snow(p, () => { const s = window.__snow; s.teleport(30, 30); s.sim(1); });
+    const after = await palLook(p);
+    assert(after.poofs === before + 1 && after.d < 3, '멀리 떨어진 솜이가 곁에 나타나지 않는다: ' + JSON.stringify(after));
+  });
+  await test('솜이는 내가 하는 일에 한마디씩 하고 (눈 천사), 톡 누르면 꼬리를 흔들며 대답하고, 가끔 혼잣말도 한다', async () => {
+    const p = await page();
+    await until(async () => (await palLook(p)).kind === 'first', { what: '솜이의 첫인사', timeout: 15000 });
+    await byHand(p);
+    await snow(p, () => window.__snow.sim(6));      // (첫인사가 끝나기를 기다린다)
+    await p.keyboard.press('Shift');
+    await snow(p, () => window.__snow.sim(0.2));
+    assert((await palLook(p)).kind === 'angel', '눈 천사를 해도 솜이가 말하지 않는다: ' + JSON.stringify(await palLook(p)));
+    await snow(p, () => window.__snow.sim(8));
+    // 톡 누르기: 솜이가 보이는 화면 자리를 눌렀다 뗀다
+    await snow(p, () => window.__snow.sim(0.5));
+    const at = await snow(p, async () => {      // (자리를 재고 누르는 것을 한 번에: 그 사이에 카메라가 움직이지 않게)
+      const s = window.__snow, THREE = await import('three'), b = new THREE.Box3().setFromObject(s.pal.root), v = b.getCenter(new THREE.Vector3()).project(s.camera);
+      const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight, c = document.querySelector('canvas');
+      for (const t of ['pointerdown', 'pointerup']) c.dispatchEvent(new PointerEvent(t, { pointerId: 1, pointerType: 'touch', clientX: x, clientY: y, bubbles: true }));
+      return { x, y };
+    });
+    await snow(p, () => window.__snow.sim(0.1));
+    const tapped = await palLook(p);
+    assert(tapped.taps === 1 && tapped.kind === 'tap' && tapped.shown, '솜이를 눌러도 대답하지 않는다: ' + JSON.stringify({ ...tapped, at }));
+    await snow(p, () => window.__snow.sim(5));
+    // 혼잣말: 곁에 있는 곳이나 걷는 중/서 있는 중에 맞는 말
+    await snow(p, () => { window.__snow.pal.chatNow(); window.__snow.sim(0.1); });
+    const chat = await palLook(p);
+    assert(['still', 'walk', 'tree', 'night'].includes(chat.kind), '솜이가 혼잣말을 하지 않는다: ' + JSON.stringify(chat));
+  });
+
   console.log('\n■ 이글루와 얼음낚시');
   /** 낚시 구멍 곁(이글루 반대쪽)에 세운다 */
   const fishLook = (p) => snow(p, () => {
