@@ -765,12 +765,12 @@ try {
     for (const p of [scarf, blanket]) { await byHand(p); await stand(p, (v) => v.pop === 1, { step: 0.5 }); await walk(p, 0, 0, 1); }      // 눈가루가 사라질 때까지
     const a = await pieces(scarf), b = await pieces(blanket);
     assert(a.join('|') === b.join('|'), '눈사람의 모습이 다르다:\n' + a.join('\n') + '\n--\n' + b.join('\n'));
-    // 눈덩이 셋(머리, 몸, 발치) + 눈 둘 + 부리 하나
-    assert(a.length === 6, '눈사람에서 보이는 조각: ' + a.length + '\n' + a.join('\n'));
+    // 눈덩이 셋(머리, 몸, 발치) + 눈 둘(눈마다 하얀 빛 점 하나) + 부리 하나
+    assert(a.length === 8, '눈사람에서 보이는 조각: ' + a.length + '\n' + a.join('\n'));
     const colors = [...new Set(a.map((x) => x.split(' ')[1]))].sort().join(',');
     assert(colors === ['17181d', 'e0913c', 'ffffff'].sort().join(','), '눈사람에는 흰 눈, 까만 눈, 주황 부리만 보여야 한다: ' + colors);
     // 날개처럼 옆으로 튀어나온 것이 없다: 모든 조각이 둥근 몸통 너비 안에 있다
-    const wide = a.map((x) => x.split(' ').map(Number)).filter((v) => Math.abs(v[2]) > 0.2);
+    const wide = a.map((x) => x.split(' ').map(Number)).filter((v) => Math.abs(v[2]) > 0.25);      // (눈의 빛 점은 0.22 쯤, 날개는 0.4 넘게)
     assert(wide.length === 0, '옆으로 튀어나온 조각이 있다: ' + JSON.stringify(wide));
   });
 
