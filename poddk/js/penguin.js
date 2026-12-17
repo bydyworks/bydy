@@ -2,6 +2,7 @@
 // 흰 눈밭에서 잘 보이도록 목도리를 두르거나 담요를 뒤집어쓴다 (들어올 때 무작위로 정해진다).
 // 공·원뿔·고리 같은 기본 도형만 쓴다.
 import * as THREE from 'three';
+import { velvet } from './look.js';
 
 export const STEP = 0.52;      // 한 걸음의 길이 (발자국 간격)
 export const STANCE = 0.13;    // 왼발·오른발이 가운데에서 벌어진 거리
@@ -133,7 +134,7 @@ export function build({ scarf = false, blanket = false, color = RED } = {}) {
   // 눕기(눈 천사)를 위해 한 겹 더 감싼다: root 가 위치·방향을, g 가 눕는 기울기를 맡는다
   const root = new THREE.Group(); root.add(g);
   root.userData = { body: g, top, skin, wings, feet, scarfEnd, cape, cap, shoulders, held: !!blanket, shell, eyes, eyeHome, eyeOut, beak };
-  return root;
+  return velvet(root);
 }
 
 // 눈사람의 머리: [가운데 높이, 반지름]. 목도리 펭귄이든 담요 펭귄이든 같다

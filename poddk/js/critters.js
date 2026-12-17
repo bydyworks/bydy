@@ -3,6 +3,7 @@
 //   · 아기 물개: 연못마다 한 마리씩 얼음 위에서 꾸벅꾸벅 존다. 곁에서 무엇을 낚으면 깨어나 다가와서 달라고 조른다.
 //     물고기면 받아먹고 신나서 박수, 엉뚱한 것이면 고개를 갸웃한다. 인사하면 지느러미로 박수를 친다.
 import * as THREE from 'three';
+import { velvet } from './look.js';
 
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, ...o });
 const ball = (r, m, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12), m); o.scale.set(sx, sy, sz); return o; };
@@ -22,7 +23,7 @@ function rabbitMesh() {
   for (const s of [-1, 1]) { const foot = ball(0.05, fur, 0.8, 0.5, 1.7); foot.position.set(s * 0.1, 0.03, -0.05); body.add(foot); }
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   g.userData = { body, head, ears, nose };
-  return g;
+  return velvet(g);
 }
 /**
  * @param {{ addPaw: Function }} tracks  @param {(x: number, z: number) => boolean} free 뛰어갈 수 있는 자리인가
@@ -97,7 +98,7 @@ function sealMesh() {
   for (const s of [-1, 1]) { const t = ball(0.09, spot, 0.9, 0.25, 0.6); t.position.set(s * 0.07, 0, -0.06); t.rotation.y = s * 0.5; tail.add(t); }
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   g.userData = { body, head, flippers, lids, tail };
-  return g;
+  return velvet(g);
 }
 /** 연못마다 아기 물개 한 마리. ponds: [{ x, z, radius }]. say(seal, text|null): 머리 위 말풍선 */
 export function createSeals(scene, ponds, { puff = () => {} } = {}) {

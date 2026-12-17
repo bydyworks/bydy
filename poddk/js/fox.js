@@ -3,6 +3,7 @@
 // 펭귄을 피해 달아나지 않고 제 갈 길을 가되, 가까이 오면 고개를 돌려 쳐다본다. 지나간 자리에는 작은 발자국이 남는다.
 // 펭귄처럼 공·원뿔 같은 기본 도형만 쓴다.
 import * as THREE from 'three';
+import { velvet } from './look.js';
 import { keepOut } from './otaru.js';
 import { printAlpha } from './clock.js';
 import { IGLOOS, HOLES } from './igloo.js';
@@ -199,7 +200,7 @@ function build(coat = COATS.red) {
   root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   root.scale.setScalar(0.92);
   root.userData = { body, head, ears, legs, tail };
-  return root;
+  return velvet(root);
 }
 
 /**
