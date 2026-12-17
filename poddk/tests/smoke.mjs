@@ -705,7 +705,7 @@ try {
     const fx0 = (await state(p)).audio.snowFx.length;
     await walk(p, 0, 1, 0.2);
     let s = await snowLook(p);
-    assert(!s.shell && s.skin && s.feet && s.pop === 0 && s.full === 0 && s.snow < 1 && s.eyeZ < 0.3 && s.tall === 1, '걸음을 뗐는데 눈사람 그대로다: ' + JSON.stringify(s));
+    assert(!s.shell && s.skin && s.feet && s.pop === 0 && s.full === 0 && s.snow < 1 && s.eyeZ < 0.3 && Math.abs(s.tall - 1) < 0.05, '걸음을 뗐는데 눈사람 그대로다: '      /* (걸을 때는 통통 늘었다 눌린다: 키가 1 에서 조금씩 오르내린다) */ + JSON.stringify(s));
     assert(s.bits === 22, '눈덩이가 흩어지지 않았다: ' + s.bits);
     assert(s.shown === 22 && s.far < 1.5, '눈덩이가 펭귄 둘레에 보여야 한다: ' + JSON.stringify(s));
     const after = (await state(p)).audio.snowFx;
@@ -720,7 +720,7 @@ try {
     const fx1 = (await state(p)).audio.snowFx.length;
     await walk(p, 0, 1, 0.2);
     s = await snowLook(p);
-    assert(s.pop === 0 && !s.shell && s.skin && s.bits === 0 && s.tall === 1 && s.wide === 1, '움츠린 순간에 걸으면 그냥 눈만 털려야 한다: ' + JSON.stringify(s));
+    assert(s.pop === 0 && !s.shell && s.skin && s.bits === 0 && Math.abs(s.tall - 1) < 0.05 && Math.abs(s.wide - 1) < 0.03, '움츠린 순간에 걸으면 그냥 눈만 털려야 한다: ' + JSON.stringify(s));
     const after2 = (await state(p)).audio.snowFx;
     assert(after2.length === fx1 + 1 && after2[after2.length - 1] === 'shake', '눈 모자가 털리는 소리가 한 번 나야 한다: ' + JSON.stringify(after2));
     // 눈사람인 채로 눈 천사를 하면: 눈이 부서져 털리고 평소처럼 눕는다
@@ -765,12 +765,12 @@ try {
     for (const p of [scarf, blanket]) { await byHand(p); await stand(p, (v) => v.pop === 1, { step: 0.5 }); await walk(p, 0, 0, 1); }      // 눈가루가 사라질 때까지
     const a = await pieces(scarf), b = await pieces(blanket);
     assert(a.join('|') === b.join('|'), '눈사람의 모습이 다르다:\n' + a.join('\n') + '\n--\n' + b.join('\n'));
-    // 눈덩이 셋(머리, 몸, 발치) + 눈 둘 + 부리 하나
-    assert(a.length === 6, '눈사람에서 보이는 조각: ' + a.length + '\n' + a.join('\n'));
+    // 눈덩이 셋(머리, 몸, 발치) + 눈 둘(눈마다 하얀 빛 점 하나) + 부리 하나
+    assert(a.length === 8, '눈사람에서 보이는 조각: ' + a.length + '\n' + a.join('\n'));
     const colors = [...new Set(a.map((x) => x.split(' ')[1]))].sort().join(',');
     assert(colors === ['17181d', 'e0913c', 'ffffff'].sort().join(','), '눈사람에는 흰 눈, 까만 눈, 주황 부리만 보여야 한다: ' + colors);
     // 날개처럼 옆으로 튀어나온 것이 없다: 모든 조각이 둥근 몸통 너비 안에 있다
-    const wide = a.map((x) => x.split(' ').map(Number)).filter((v) => Math.abs(v[2]) > 0.2);
+    const wide = a.map((x) => x.split(' ').map(Number)).filter((v) => Math.abs(v[2]) > 0.25);      // (눈의 빛 점은 0.22 쯤, 날개는 0.4 넘게)
     assert(wide.length === 0, '옆으로 튀어나온 조각이 있다: ' + JSON.stringify(wide));
   });
 
@@ -1868,7 +1868,7 @@ try {
     await until(async () => (await snow(p, () => window.__snow.inside)) === null, { what: '밖으로' });
     const out = await snow(p, () => { const s = window.__snow, e = s.entrances[1]; return { d: Math.hypot(s.me.x - e.x, s.me.z - e.z), snow: s.weather ? s.weather.points.visible : null }; });
     assert(out.d < 0.01, '나온 자리가 이글루 문 앞이 아니다: ' + JSON.stringify(out));
-    await until(async () => snow(p, () => { const a = window.__snow.audio; return !a.indoor && a.fire === 0 && (a.outside === undefined || a.outside === 1); }), { what: '밖에서는 눈 소리가 다시' });
+    await until(async () => snow(p, () => { const a = window.__snow.audio; return !a.indoor && a.fire < 0.05 && (a.outside === undefined || a.outside === 1); }), { what: '밖에서는 눈 소리가 다시' });      // (이 이글루 문은 들판 모닥불에서 12 쯤이라, 장작 소리가 아주 작게 들릴 수 있다)
   });
 
   await test('이글루 안에서도 끌면 카메라가 방을 돌고, 두 손가락으로 가까이·멀리 본다. 멀리 보면 지붕을 걷어 낸 것처럼 방 전체를 내려다본다', async () => {

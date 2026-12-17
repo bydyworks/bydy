@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { createClock, snowfallAt, stormPhase, clockText, stormText, kst } from './clock.js';
 import { createSky } from './sky.js';
 import { createField, FIELD_RADIUS } from './field.js';
-import { build as buildPenguin, pose, setSnow, lie, belly, flap, sit, wave, randomLook, COLORS, STEP, STANCE, POP_SWAP, ROD_GRIP } from './penguin.js';
+import { build as buildPenguin, pose, blink, setSnow, lie, belly, flap, sit, wave, randomLook, COLORS, STEP, STANCE, POP_SWAP, ROD_GRIP } from './penguin.js';
 import { createSnowballs } from './snowball.js';
 import { buildSnowman, makeRollBall, paint, packPoints, PAD, INKS, WIDTHS, MAX_POINTS } from './snowman.js';
 import { createWishboard, WISHBOARD } from './wishboard.js';
@@ -18,6 +18,7 @@ import { createOtaru, makeBead, BEADS, CANAL_BLOCKS, CANAL_CLEARS, CANAL, SHOP, 
 import { createHill, heightAt, onHill, canWalk, slidesOff, nearStairFoot, onTop, HILL } from './hill.js';
 import { createCrumble } from './crumble.js';
 import { createFox, COATS } from './fox.js';
+import { setupRenderer, softenShadow, createRim } from './look.js';
 import { createSanta } from './santa.js';
 import { createCamp, BLOCKS, CLEARINGS, onIce, holeNear, HOLES, IGLOOS, PONDS } from './igloo.js';
 import { createFishing, makeCatch, CATCHES, objectOf } from './fishing.js';
@@ -60,11 +61,14 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 1.75 : 2)
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+setupRenderer(renderer);      // 애니메이션 영화 같은 그림 (look.js)
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(46, 1, 0.3, 1200);
 const clock = createClock();
 const sky = createSky(scene, { shadowSize: coarse ? 1024 : 2048 });
+softenShadow(sky.sun);
+const rimLight = createRim(scene);
 const fieldBlocks = [...BLOCKS, POSTBOX, WISHBOARD, CAMPFIRE, ...STUMP_BLOCKS, ...CANAL_BLOCKS];      // (눈사람이 서면 여기에 더한다)
 const field = createField(scene, { clearings: [...CLEARINGS, ...CANAL_CLEARS], blocks: fieldBlocks });
 const wishboard = createWishboard(scene);  // 트리 뒤쪽의 크리스마스 소원판
@@ -1712,6 +1716,8 @@ function tick(t) {
   placeCamera(started ? dt : 0);
   focus.set(me.x, 0, me.z);
   const palette = sky.update(now, focus, snowfall);
+  rimLight.update(focus, camera, palette, me.inside !== null);
+  blink(penguin, seconds);
   {      // 오로라: 뜨는 밤, 하늘이 충분히 어두울 때, 바깥에 있을 때만
     const dark = Math.min(1, Math.max(0, (-6 - palette.elev) / 8));
     const level = me.inside === null ? auroraAt(now, snowfall, AURORA_FORCED) * dark : 0;

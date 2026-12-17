@@ -3,6 +3,7 @@
 //   · 아기 물개: 연못마다 한 마리씩 얼음 위에서 꾸벅꾸벅 존다. 곁에서 무엇을 낚으면 깨어나 다가와서 달라고 조른다.
 //     물고기면 받아먹고 신나서 박수, 엉뚱한 것이면 고개를 갸웃한다. 인사하면 지느러미로 박수를 친다.
 import * as THREE from 'three';
+import { velvet, makeEye, makeBlush, blinkEyes } from './look.js';
 
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, ...o });
 const ball = (r, m, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12), m); o.scale.set(sx, sy, sz); return o; };
@@ -16,13 +17,14 @@ function rabbitMesh() {
   const head = new THREE.Group(); head.position.set(0, 0.34, 0.2); body.add(head);
   head.add(ball(0.13, fur, 1, 0.95, 1));
   const ears = [-1, 1].map((s) => { const e = new THREE.Group(); e.position.set(s * 0.05, 0.09, -0.02); const o = ball(0.05, fur, 0.7, 2.6, 0.5); o.position.y = 0.11; e.add(o); const i = ball(0.03, pink, 0.6, 2.2, 0.3); i.position.set(0, 0.11, 0.02); e.add(i); e.rotation.z = s * -0.15; head.add(e); return e; });
-  for (const s of [-1, 1]) { const eye = ball(0.018, ink); eye.position.set(s * 0.06, 0.02, 0.1); head.add(eye); }
+  const eyes = [-1, 1].map((s) => { const e = makeEye(0.03, s, 0.55); e.position.set(s * 0.062, 0.025, 0.098); head.add(e); return e; });      // 반짝이는 눈 (가끔 깜빡인다)
+  for (const s of [-1, 1]) { const b = makeBlush(0.026, s, 0.8); b.position.set(s * 0.085, -0.025, 0.085); head.add(b); }
   const nose = ball(0.016, pink); nose.position.set(0, -0.02, 0.13); head.add(nose);
   const tail = ball(0.06, fur); tail.position.set(0, 0.22, -0.24); body.add(tail);
   for (const s of [-1, 1]) { const foot = ball(0.05, fur, 0.8, 0.5, 1.7); foot.position.set(s * 0.1, 0.03, -0.05); body.add(foot); }
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  g.userData = { body, head, ears, nose };
-  return g;
+  g.userData = { body, head, ears, nose, eyes };
+  return velvet(g);
 }
 /**
  * @param {{ addPaw: Function }} tracks  @param {(x: number, z: number) => boolean} free 뛰어갈 수 있는 자리인가
@@ -51,6 +53,7 @@ export function createRabbit(scene, tracks, { free = () => true, roam = 60 } = {
     place(px, pz) { x = px; z = pz; hop = null; rest = 0.5; },
     update(dt, night, me, now) {
       time += dt; greeted = Math.max(0, greeted - dt); scared = Math.max(0, scared - dt);
+      blinkEyes(root.userData.eyes, time, root.userData);
       shown += ((night ? 1 : 0) - shown) * Math.min(1, dt * 1.5);
       root.visible = shown > 0.02;
       if (!root.visible) return;
@@ -87,7 +90,8 @@ function sealMesh() {
   for (const [sx, sz] of [[0.18, -0.2], [-0.15, 0.1], [0.08, 0.25]]) { const s = ball(0.05, spot, 1, 0.4, 1); s.position.set(sx, 0.48, sz); body.add(s); }
   const head = new THREE.Group(); head.position.set(0, 0.42, 0.42); body.add(head);
   head.add(ball(0.22, skin));
-  const eyes = [-1, 1].map((s) => { const e = ball(0.045, ink); e.position.set(s * 0.085, 0.05, 0.18); head.add(e); const shine = ball(0.012, mat('#ffffff')); shine.position.set(s * 0.085 + 0.015, 0.07, 0.22); head.add(shine); return e; });
+  const eyes = [-1, 1].map((s) => { const e = makeEye(0.05, s, 0.42); e.position.set(s * 0.085, 0.05, 0.18); head.add(e); return e; });      // 반짝이는 큰 눈 (깨어 있으면 가끔 깜빡인다)
+  for (const s of [-1, 1]) { const b = makeBlush(0.04, s, 0.6); b.position.set(s * 0.14, -0.03, 0.15); head.add(b); }
   const lids = eyes.map((e) => { const l = ball(0.05, skin, 1, 0.5, 1); l.position.copy(e.position); l.position.z += 0.005; l.visible = false; head.add(l); return l; });
   const snout = ball(0.07, mat('#eef1f6'), 1.3, 0.8, 0.9); snout.position.set(0, -0.04, 0.19); head.add(snout);
   const nose = ball(0.025, ink, 1.3, 0.8, 1); nose.position.set(0, -0.01, 0.26); head.add(nose);
@@ -96,8 +100,8 @@ function sealMesh() {
   const tail = new THREE.Group(); tail.position.set(0, 0.12, -0.5); body.add(tail);
   for (const s of [-1, 1]) { const t = ball(0.09, spot, 0.9, 0.25, 0.6); t.position.set(s * 0.07, 0, -0.06); t.rotation.y = s * 0.5; tail.add(t); }
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  g.userData = { body, head, flippers, lids, tail };
-  return g;
+  g.userData = { body, head, flippers, lids, tail, eyes };
+  return velvet(g);
 }
 /** 연못마다 아기 물개 한 마리. ponds: [{ x, z, radius }]. say(seal, text|null): 머리 위 말풍선 */
 export function createSeals(scene, ponds, { puff = () => {} } = {}) {
@@ -144,7 +148,8 @@ export function createSeals(scene, ponds, { puff = () => {} } = {}) {
         else if (s.state === 'wake') { if (s.t > 3) { s.state = 'sleep'; s.t = 0; } }
         else if (s.state === 'sleep') { s.yaw += angleDiff(s.home.yaw, s.yaw) * Math.min(1, dt * 2); }
         const asleep = s.state === 'sleep' && s.clap <= 0;
-        u.lids.forEach((l) => { l.visible = asleep; });
+        u.eyes.forEach((e) => { e.children[0].visible = !asleep; if (asleep) e.scale.y = 0.12; }); if (!asleep) blinkEyes(u.eyes, time, s);      // (감은 눈에는 빛 점이 없다)      // 자면 눈을 감는다 (가는 줄), 깨어 있으면 가끔 깜빡
+        u.lids.forEach((l) => { l.visible = false; });
         if (asleep) { u.head.rotation.x = 0.35 + Math.sin(time * 1.2 + s.phase) * 0.06; u.head.position.y = 0.36; }       // 꾸벅꾸벅
         else if (s.state !== 'beg') { u.head.rotation.x += (0 - u.head.rotation.x) * Math.min(1, dt * 5); u.head.position.y = 0.42; }
         const c = s.clap > 0 ? Math.sin(time * 22) : 0;

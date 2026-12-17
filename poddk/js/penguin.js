@@ -2,6 +2,7 @@
 // 흰 눈밭에서 잘 보이도록 목도리를 두르거나 담요를 뒤집어쓴다 (들어올 때 무작위로 정해진다).
 // 공·원뿔·고리 같은 기본 도형만 쓴다.
 import * as THREE from 'three';
+import { velvet, makeEye, makeBlush, blinkEyes } from './look.js';
 
 export const STEP = 0.52;      // 한 걸음의 길이 (발자국 간격)
 export const STANCE = 0.13;    // 왼발·오른발이 가운데에서 벌어진 거리
@@ -31,7 +32,10 @@ export function build({ scarf = false, blanket = false, color = RED } = {}) {
   const head = ball(0.33, WHITE, 1, 0.95, 1); head.position.y = 1.2; skin.add(head);
 
   // 얼굴: 점 눈 두 개와 주황 부리
-  const eyes = [-1, 1].map((s) => { const e = ball(0.03, BLACK); e.position.set(s * 0.12, 1.26, 0.295); top.add(e); return e; });
+  // 눈: 애니메이션 캐릭터처럼 조금 크고 세로로 긴 반짝이는 까만 눈, 위쪽에 하얀 빛 점 하나 (가끔 깜빡인다: blink)
+  const eyes = [-1, 1].map((s) => { const e = makeEye(0.046, s); e.position.set(s * 0.12, 1.26, 0.295); top.add(e); return e; });
+  // 볼: 눈 아래 옅은 분홍 (눈사람이 되면 몸과 함께 묻힌다)
+  [-1, 1].forEach((s) => { const b = makeBlush(0.05, s); b.position.set(s * 0.2, 1.165, 0.255); skin.add(b); });
   const beak = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.24, 14), mat(BEAK));
   beak.rotation.x = Math.PI / 2 + 0.12; beak.scale.set(1.25, 1, 0.8); beak.position.set(0, 1.16, 0.4); top.add(beak);
 
@@ -133,7 +137,7 @@ export function build({ scarf = false, blanket = false, color = RED } = {}) {
   // 눕기(눈 천사)를 위해 한 겹 더 감싼다: root 가 위치·방향을, g 가 눕는 기울기를 맡는다
   const root = new THREE.Group(); root.add(g);
   root.userData = { body: g, top, skin, wings, feet, scarfEnd, cape, cap, shoulders, held: !!blanket, shell, eyes, eyeHome, eyeOut, beak };
-  return root;
+  return velvet(root);
 }
 
 // 눈사람의 머리: [가운데 높이, 반지름]. 목도리 펭귄이든 담요 펭귄이든 같다
@@ -148,6 +152,7 @@ export function pose(root, t, amount = 1) {
   u.top.rotation.z = s * 0.11;                       // 좌우로 기우뚱
   u.top.rotation.y = s * 0.08;
   u.top.position.y = Math.abs(Math.cos(a)) * 0.025 * amount;  // 발을 디딜 때마다 살짝 들썩
+  { const k = (Math.abs(Math.cos(a)) - 0.5) * amount; u.top.scale.set(1 - k * 0.035, 1 + k * 0.06, 1 - k * 0.035); }      // 통통: 떠오를 때 늘어나고 디딜 때 눌린다 (애니메이션의 스쿼시 앤 스트레치)
   u.feet[0].rotation.x = s * 0.55; u.feet[1].rotation.x = -s * 0.55;
   u.feet[0].position.y = 0.2 + Math.max(0, s) * 0.05; u.feet[1].position.y = 0.2 + Math.max(0, -s) * 0.05;
   if (!u.wings[0].userData.held) {
@@ -183,12 +188,14 @@ export function setSnow(root, hat, pop = 0) {
   if (!snowman) {
     // 뿅 하기 직전: 몸을 살짝 움츠린다
     const k = smooth(pop / POP_SWAP);
-    u.top.scale.set(1 + k * 0.07, 1 - k * 0.12, 1 + k * 0.07);
+    if (k > 0 || u.popped) u.top.scale.set(1 + k * 0.07, 1 - k * 0.12, 1 + k * 0.07);      // (움츠리지 않을 때는 걸음의 통통함을 그대로 둔다)
+    u.popped = k > 0;
   } else {
     // 뿅: 작게 나타나 훌쩍 커졌다가, 젤리처럼 두어 번 통통거리며 제 크기로 자리 잡는다 (눈과 부리도 함께)
     const v = (pop - POP_SWAP) / (1 - POP_SWAP);
     const base = 0.55 + 0.45 * smooth(v / 0.12), wobble = 0.2 * Math.exp(-3.5 * v) * Math.sin(11 * v) * (1 - v);
     u.top.scale.set(base - 0.6 * wobble, base + wobble, base - 0.6 * wobble);
+    u.popped = true;
   }
 }
 
@@ -288,3 +295,6 @@ export function lie(root, k, flap = 0) {
     u.feet[0].rotation.y = 0; u.feet[1].rotation.y = 0;
   }
 }
+
+/** 눈 깜빡임: 3~5초마다 한 번 (가끔 두 번). sec: 흐른 시간(초). 펭귄마다 박자가 다르다 */
+export function blink(root, sec) { blinkEyes(root.userData.eyes, sec, root.userData); }
