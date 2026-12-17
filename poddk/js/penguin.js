@@ -2,7 +2,7 @@
 // 흰 눈밭에서 잘 보이도록 목도리를 두르거나 담요를 뒤집어쓴다 (들어올 때 무작위로 정해진다).
 // 공·원뿔·고리 같은 기본 도형만 쓴다.
 import * as THREE from 'three';
-import { velvet } from './look.js';
+import { velvet, makeEye, makeBlush, blinkEyes } from './look.js';
 
 export const STEP = 0.52;      // 한 걸음의 길이 (발자국 간격)
 export const STANCE = 0.13;    // 왼발·오른발이 가운데에서 벌어진 거리
@@ -33,16 +33,9 @@ export function build({ scarf = false, blanket = false, color = RED } = {}) {
 
   // 얼굴: 점 눈 두 개와 주황 부리
   // 눈: 애니메이션 캐릭터처럼 조금 크고 세로로 긴 반짝이는 까만 눈, 위쪽에 하얀 빛 점 하나 (가끔 깜빡인다: blink)
-  const eyes = [-1, 1].map((s) => {
-    const e = new THREE.Mesh(new THREE.SphereGeometry(0.046, 20, 14), new THREE.MeshStandardMaterial({ color: BLACK, roughness: 0.25 }));
-    e.scale.set(0.84, 1.14, 0.62); e.position.set(s * 0.12, 1.26, 0.295); e.rotation.y = s * 0.38; top.add(e);
-    const shine = new THREE.Mesh(new THREE.SphereGeometry(0.013, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
-    shine.position.set(0.016, 0.02, 0.038); e.add(shine);
-    return e;
-  });
+  const eyes = [-1, 1].map((s) => { const e = makeEye(0.046, s); e.position.set(s * 0.12, 1.26, 0.295); top.add(e); return e; });
   // 볼: 눈 아래 옅은 분홍 (눈사람이 되면 몸과 함께 묻힌다)
-  const blushMat = new THREE.MeshStandardMaterial({ color: '#ff9fa8', roughness: 1, transparent: true, opacity: 0.55, depthWrite: false });
-  [-1, 1].forEach((s) => { const b = new THREE.Mesh(new THREE.SphereGeometry(0.05, 14, 10), blushMat); b.scale.set(1, 0.55, 0.3); b.position.set(s * 0.2, 1.165, 0.255); b.rotation.y = s * 0.62; skin.add(b); });
+  [-1, 1].forEach((s) => { const b = makeBlush(0.05, s); b.position.set(s * 0.2, 1.165, 0.255); skin.add(b); });
   const beak = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.24, 14), mat(BEAK));
   beak.rotation.x = Math.PI / 2 + 0.12; beak.scale.set(1.25, 1, 0.8); beak.position.set(0, 1.16, 0.4); top.add(beak);
 
@@ -304,12 +297,4 @@ export function lie(root, k, flap = 0) {
 }
 
 /** 눈 깜빡임: 3~5초마다 한 번 (가끔 두 번). sec: 흐른 시간(초). 펭귄마다 박자가 다르다 */
-export function blink(root, sec) {
-  const u = root.userData;
-  if (u.blinkSeed === undefined) u.blinkSeed = Math.random() * 100;
-  const t = sec + u.blinkSeed, n = Math.floor(t / 4.2), at = t - n * 4.2, twice = (n * 7919) % 5 === 0;
-  const shut = (x) => (x >= 0 && x < 0.14 ? Math.sin(Math.PI * x / 0.14) : 0);
-  const c = Math.max(shut(at), twice ? shut(at - 0.24) : 0);
-  for (const e of u.eyes) e.scale.y = 1.14 * (1 - c * 0.9);
-}
-
+export function blink(root, sec) { blinkEyes(root.userData.eyes, sec, root.userData); }

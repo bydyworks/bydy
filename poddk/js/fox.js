@@ -3,7 +3,7 @@
 // 펭귄을 피해 달아나지 않고 제 갈 길을 가되, 가까이 오면 고개를 돌려 쳐다본다. 지나간 자리에는 작은 발자국이 남는다.
 // 펭귄처럼 공·원뿔 같은 기본 도형만 쓴다.
 import * as THREE from 'three';
-import { velvet } from './look.js';
+import { velvet, makeEye, makeBlush, blinkEyes } from './look.js';
 import { keepOut } from './otaru.js';
 import { printAlpha } from './clock.js';
 import { IGLOOS, HOLES } from './igloo.js';
@@ -174,7 +174,8 @@ function build(coat = COATS.red) {
   const cheeks = ball(0.15, M.cream, 1.32, 0.72, 0.95); cheeks.position.set(0, 0.035, 0.14); head.add(cheeks);
   const snout = ball(0.075, M.cream, 1.0, 0.82, 1.35); snout.position.set(0, 0.05, 0.27); head.add(snout);
   const nose = ball(0.03, M.ink, 1.15, 0.9, 1); nose.position.set(0, 0.07, 0.365); head.add(nose);
-  [-1, 1].forEach((s) => { const e = ball(0.026, M.ink); e.position.set(s * 0.092, 0.135, 0.255); head.add(e); });
+  const eyes = [-1, 1].map((s) => { const e = makeEye(0.042, s, 0.45); e.position.set(s * 0.092, 0.14, 0.25); head.add(e); return e; });      // 반짝이는 큰 눈 (가끔 깜빡인다)
+  [-1, 1].forEach((s) => { const b = makeBlush(0.04, s, 0.7); b.position.set(s * 0.15, 0.05, 0.2); head.add(b); });
   const ears = [-1, 1].map((s) => {
     const ear = new THREE.Group(); ear.position.set(s * 0.125, 0.25, 0.03); ear.rotation.z = -s * 0.24;
     const outer = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.19, 14), M.orange); outer.position.y = 0.075; outer.scale.z = 0.62; ear.add(outer);
@@ -199,7 +200,7 @@ function build(coat = COATS.red) {
 
   root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   root.scale.setScalar(0.92);
-  root.userData = { body, head, ears, legs, tail };
+  root.userData = { body, head, ears, legs, tail, eyes };
   return velvet(root);
 }
 
@@ -267,6 +268,7 @@ export function createFox(scene, tracks, { skipPaw = () => false, kind = 0, coat
      */
     update(now, dt, me) {
       time += dt;
+      blinkEyes(root.userData.eyes, time, root.userData);
       state = held || foxAt(now, kind);
       root.position.set(state.x, 0, state.z);
       root.rotation.y = state.yaw;

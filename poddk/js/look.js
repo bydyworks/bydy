@@ -73,3 +73,30 @@ export function createRim(scene) {
     },
   };
 }
+
+// ---------- 애니메이션 캐릭터의 얼굴 (펭귄·여우·눈토끼·물개가 함께 쓴다) ----------
+const EYE_INK = '#17181d';
+/** 반짝이는 까만 눈 하나: 세로로 조금 긴 눈동자 + 위쪽의 하얀 빛 점. side: -1 왼쪽, 1 오른쪽 (얼굴 바깥으로 살짝 돌린다) */
+export function makeEye(r, side, turn = 0.38) {
+  const e = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), new THREE.MeshStandardMaterial({ color: EYE_INK, roughness: 0.25 }));
+  e.scale.set(0.84, 1.14, 0.62); e.rotation.y = side * turn;
+  const shine = new THREE.Mesh(new THREE.SphereGeometry(r * 0.28, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+  shine.position.set(r * 0.35, r * 0.43, r * 0.83); e.add(shine);
+  e.userData.open = 1.14;
+  return e;
+}
+/** 옅은 분홍 볼 하나 */
+const blushMat = new THREE.MeshStandardMaterial({ color: '#ff9fa8', roughness: 1, transparent: true, opacity: 0.55, depthWrite: false });
+export function makeBlush(r, side, turn = 0.62) {
+  const b = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), blushMat);
+  b.scale.set(1, 0.55, 0.3); b.rotation.y = side * turn;
+  return b;
+}
+/** 눈 깜빡임: 3~5초마다 한 번 (가끔 두 번). holder.blinkSeed 로 캐릭터마다 박자가 다르다 */
+export function blinkEyes(eyes, sec, holder) {
+  if (holder.blinkSeed === undefined) holder.blinkSeed = Math.random() * 100;
+  const t = sec + holder.blinkSeed, n = Math.floor(t / 4.2), at = t - n * 4.2, twice = (n * 7919) % 5 === 0;
+  const shut = (x) => (x >= 0 && x < 0.14 ? Math.sin(Math.PI * x / 0.14) : 0);
+  const c = Math.max(shut(at), twice ? shut(at - 0.24) : 0);
+  for (const e of eyes) e.scale.y = (e.userData.open || 1) * (1 - c * 0.9);
+}
