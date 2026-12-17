@@ -5,7 +5,7 @@
 //   · 다른 펭귄이 남긴 발자국·눈 천사·배 썰매 자국도 내 눈밭에 남는다 (서버가 6시간 들고 있다가 들어올 때 보내 준다).
 // 서버 주소가 없거나 이어지지 않으면 혼자 걷는 눈밭 그대로다 (게임은 아무 일 없이 돌아간다).
 import * as THREE from 'three';
-import { build as buildPenguin, pose, setSnow, lie, belly, flap, sit, wave, COLORS, ROD_GRIP } from './penguin.js';
+import { build as buildPenguin, pose, blink, setSnow, lie, belly, flap, sit, wave, COLORS, ROD_GRIP } from './penguin.js';
 import { STATUSES } from './den.js';
 import { ROD_LEN, ROD_TILT, SEAT as FISH_SEAT, FLOAT_Y } from './fishing.js';
 import { makeStick, STUMP_SEAT_Y } from './campfire.js';
@@ -173,7 +173,7 @@ export function createNet({ url, scene, camera, tracks, name, look, onCount = ()
         p.walk += ((s.a === ACT.stand ? s.w : 0) - p.walk) * k;
         const r = p.root;
         r.position.set(p.x, s.i === -1 ? heightAt(p.x, p.z) : 0, p.z); r.rotation.y = p.yaw;
-        pose(r, p.phase, p.walk);
+        pose(r, p.phase, p.walk); blink(r, performance.now() / 1000);
         // 자세는 한 번에 하나만 그린다 (자세마다 몸의 높이와 기울기를 저마다 정하므로, 여럿을 잇달아 부르면 나중 것이 앞의 것을 덮는다).
         // 하는 일이 바뀌면 하던 자세에서 천천히 빠져나온 다음 새 자세로 들어간다
         const want = POSES[s.a] ? s.a : ACT.stand;

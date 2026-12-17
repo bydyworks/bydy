@@ -8,7 +8,7 @@ import * as THREE from 'three';
 
 const Q = new URLSearchParams(location.search);
 export const GRADE = Q.get('grade') !== '0';
-const TRY = { tm: Q.get('tm') || 'aces', ex: Number(Q.get('ex')) || 1.2, fz: Q.has('fz') ? Number(Q.get('fz')) : 0.9, sh: Number(Q.get('sh')) || 0.85, rim: Q.has('rim') ? Number(Q.get('rim')) : 1 };      // (시안 비교용)
+const TRY = { tm: Q.get('tm') || 'none', ex: Number(Q.get('ex')) || 1, fz: Q.has('fz') ? Number(Q.get('fz')) : 0.25, sh: Number(Q.get('sh')) || 1, rim: Q.has('rim') ? Number(Q.get('rim')) : 0.7 };      // (시안 비교용)
 
 /** 그리는 틀 설정 */
 export function setupRenderer(renderer) {

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { createClock, snowfallAt, stormPhase, clockText, stormText, kst } from './clock.js';
 import { createSky } from './sky.js';
 import { createField, FIELD_RADIUS } from './field.js';
-import { build as buildPenguin, pose, setSnow, lie, belly, flap, sit, wave, randomLook, COLORS, STEP, STANCE, POP_SWAP, ROD_GRIP } from './penguin.js';
+import { build as buildPenguin, pose, blink, setSnow, lie, belly, flap, sit, wave, randomLook, COLORS, STEP, STANCE, POP_SWAP, ROD_GRIP } from './penguin.js';
 import { createSnowballs } from './snowball.js';
 import { buildSnowman, makeRollBall, paint, packPoints, PAD, INKS, WIDTHS, MAX_POINTS } from './snowman.js';
 import { createWishboard, WISHBOARD } from './wishboard.js';
@@ -1717,6 +1717,7 @@ function tick(t) {
   focus.set(me.x, 0, me.z);
   const palette = sky.update(now, focus, snowfall);
   rimLight.update(focus, camera, palette, me.inside !== null);
+  blink(penguin, seconds);
   {      // 오로라: 뜨는 밤, 하늘이 충분히 어두울 때, 바깥에 있을 때만
     const dark = Math.min(1, Math.max(0, (-6 - palette.elev) / 8));
     const level = me.inside === null ? auroraAt(now, snowfall, AURORA_FORCED) * dark : 0;
