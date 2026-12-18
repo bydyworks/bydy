@@ -2,7 +2,7 @@
 // 흰 눈밭에서 잘 보이도록 목도리를 두르거나 담요를 뒤집어쓴다 (들어올 때 무작위로 정해진다).
 // 공·원뿔·고리 같은 기본 도형만 쓴다.
 import * as THREE from 'three';
-import { velvet, makeEye, makeBlush, blinkEyes } from './look.js';
+import { velvet, makeBlush, blinkEyes } from './look.js';
 
 export const STEP = 0.52;      // 한 걸음의 길이 (발자국 간격)
 export const STANCE = 0.13;    // 왼발·오른발이 가운데에서 벌어진 거리
@@ -32,8 +32,8 @@ export function build({ scarf = false, blanket = false, color = RED } = {}) {
   const head = ball(0.33, WHITE, 1, 0.95, 1); head.position.y = 1.2; skin.add(head);
 
   // 얼굴: 점 눈 두 개와 주황 부리
-  // 눈: 애니메이션 캐릭터처럼 조금 크고 세로로 긴 반짝이는 까만 눈, 위쪽에 하얀 빛 점 하나 (가끔 깜빡인다: blink)
-  const eyes = [-1, 1].map((s) => { const e = makeEye(0.046, s); e.position.set(s * 0.12, 1.26, 0.295); top.add(e); return e; });
+  // 눈: 작고 동그란 까만 점 (가끔 깜빡인다: blink)
+  const eyes = [-1, 1].map((s) => { const e = ball(0.03, BLACK); e.position.set(s * 0.12, 1.26, 0.295); top.add(e); return e; });
   // 볼: 눈 아래 옅은 분홍 (눈사람이 되면 몸과 함께 묻힌다)
   [-1, 1].forEach((s) => { const b = makeBlush(0.05, s); b.position.set(s * 0.2, 1.165, 0.255); skin.add(b); });
   const beak = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.24, 14), mat(BEAK));
