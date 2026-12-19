@@ -1622,6 +1622,63 @@ try {
     assert(Math.hypot(me.x + 12, me.z - 20) < 0.5, '나갔다 들어오니 자리가 바뀌었다: ' + JSON.stringify(me));
   });
 
+  await test('처음 온 펭귄의 길잡이(눈밭 도장판): 물어보고, 해 보면 도장이 찍히고, 멀리 있는 놀이는 데려다 주고, 다 돌면 끝 카드가 뜬다', async () => {
+    const p = await page('t=14:00&speed=0&look=scarf&color=0&xmas=1&tut=1');
+    const tut = () => snow(p, () => { const t = window.__snow.tut, c = document.querySelector('#tut'); return { state: t.state, step: t.step, n: t.stamped.length, hidden: c.hidden, mode: c.dataset.mode, go: !c.querySelector('.tut-go').hidden, hud: getComputedStyle(document.querySelector('#hud')).opacity }; });
+    let t = await tut();
+    assert(t.state === 'ask' && !t.hidden && t.mode === 'ask', '처음 들어오면 길잡이를 할지 물어야 한다: ' + JSON.stringify(t));
+    await p.click('#tut .tut-yes');
+    t = await tut();
+    assert(t.state === 'on' && t.step === 'walk' && t.hud === '0', '좋아요를 누르면 걷기부터 (시계 자리에 카드): ' + JSON.stringify(t));
+    await walk(p, 0, 1, 7);
+    await until(async () => (await tut()).step === 'look', { what: '걷기 도장 다음은 둘러보기' });
+    assert((await tut()).n === 1, '걷기 도장이 찍히지 않았다');
+    // 카드에 없는 놀이를 먼저 해도 도장이 찍힌다 (파닥파닥)
+    await snow(p, () => document.querySelector('#flap').click());
+    await until(async () => (await tut()).n === 2, { what: '파닥파닥 도장' });
+    // 건너뛰다 보면 데려다 주는 칸(선물 상자)이 나온다
+    for (let i = 0; i < 6 && (await tut()).step !== 'gift'; i++) await snow(p, () => document.querySelector('#tut .tut-skip').click());
+    await until(async () => { const s = await snow(p, () => window.__snow.me); return !s.slide && !s.angel && !s.flap; }, { what: '놀이가 끝나기' });
+    t = await tut();
+    assert(t.step === 'gift' && t.go, '선물 상자 칸에 [데려다 줄게요] 가 있어야 한다: ' + JSON.stringify(t));
+    const before = await state(p);
+    await snow(p, () => document.querySelector('#tut .tut-go').click());
+    await until(async () => { const s = await state(p); return Math.hypot(s.x - before.x, s.z - before.z) > 0.5; }, { what: '선물 상자 앞으로' });
+    const near = await snow(p, () => { const s = window.__snow; return Math.min(...s.xmas.gifts.filter((g) => !g.open).map((g) => Math.hypot(g.x - s.me.x, g.z - s.me.z))); });
+    assert(near < 3, '선물 상자 곁으로 데려다 주지 않았다: ' + near.toFixed(2));
+    // 나머지 칸은 놀이를 했다고 알려 주면 하나씩 넘어가고, 다 돌면 끝 카드
+    for (const k of ['gift', 'wish', 'mail', 'fish', 'wave', 'igloo', 'roast', 'hill', 'race']) { await snow(p, (k) => window.__snow.tut.on(k), k); await sleep(1300); }
+    await until(async () => (await tut()).state === 'done', { what: '도장판 끝' });
+    t = await tut();
+    assert(t.mode === 'done' && !t.hidden, '끝 카드가 떠야 한다: ' + JSON.stringify(t));
+    await p.click('#tut .tut-yes');
+    assert((await tut()).hidden, '[마음껏 놀기] 를 누르면 카드가 접혀야 한다');
+  });
+
+  await test('길잡이는 점검(시각을 바꿔 보는 주소)에서는 나오지 않고, 다 모으면 산타 모자를 준다', async () => {
+    const p = await page();
+    assert(await snow(p, () => document.querySelector('#tut').hidden && window.__snow.tut.state === 'new'), '점검에서 길잡이가 떴다');
+    const q = await page('t=14:00&speed=0&xmas=1&tut=1');
+    await q.click('#tut .tut-yes');
+    const keys = ['walk', 'look', 'slide', 'angel', 'flap', 'flake', 'snowman', 'gift', 'wish', 'mail', 'fish', 'wave', 'igloo', 'roast', 'hill', 'race'];
+    for (const k of keys) await snow(q, (k) => window.__snow.tut.on(k), k);
+    await until(async () => snow(q, () => window.__snow.tut.state === 'done'), { what: '도장판 완성', timeout: 30000 });
+    assert(await snow(q, () => !document.querySelector('#closet').hidden), '산타 모자를 받아 옷장 단추가 나타나야 한다');
+  });
+
+  await test('크리스마스 장식: 철에는 가장자리 전나무 숲·지팡이 사탕·빛 터널·광장이 보이고 광장의 선물 상자는 막혀 있다. 철이 아니면 모두 사라지고 막힘도 없다', async () => {
+    const p = await page('t=19:30&speed=0&xmas=1');
+    await sleep(600);
+    const on = await snow(p, () => { const s = window.__snow; return { vis: s.decor.group.visible, bulbs: s.decor.bulbs, blocked: s.decor.blocks.filter((b) => b.r > 0).length }; });
+    assert(on.vis && on.bulbs > 300 && on.blocked > 20, '크리스마스 장식이 보이고 막혀야 한다: ' + JSON.stringify(on));
+    const into = await snow(p, async () => { const s = window.__snow, { PLAZA } = await import('./js/decor.js'); s.teleport(PLAZA.x, PLAZA.z); return Math.hypot(s.me.x - PLAZA.x, s.me.z - PLAZA.z); });
+    assert(into > 1.5, '광장 트리 자리로 들어갈 수 있다: ' + into);
+    const q = await page('t=19:30&speed=0&xmas=0');
+    await sleep(600);
+    const off = await snow(q, () => { const s = window.__snow; return { vis: s.decor.group.visible, blocked: s.decor.blocks.filter((b) => b.r > 0).length }; });
+    assert(!off.vis && off.blocked === 0, '철이 아니면 장식이 사라지고 막힘도 없어야 한다: ' + JSON.stringify(off));
+  });
+
   await test('밤에만 눈토끼가 나와 깡총거리고, 가까이 가면 달아난다', async () => {
     const p = await page('t=14:00&speed=0&xmas=0');
     await sleep(800);
