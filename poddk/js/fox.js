@@ -4,7 +4,6 @@
 // 펭귄처럼 공·원뿔 같은 기본 도형만 쓴다.
 import * as THREE from 'three';
 import { velvet, makeBlush, blinkEyes } from './look.js';
-import { keepOut } from './otaru.js';
 import { printAlpha } from './clock.js';
 import { IGLOOS, HOLES } from './igloo.js';
 import { HILL } from './hill.js';
@@ -41,7 +40,7 @@ function keepIn(p) {
     const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), keep = o.r + 2;
     if (d < keep) { const k = d < 1e-6 ? 0 : keep / d; p.x = d < 1e-6 ? o.x - keep : o.x + dx * k; p.z = o.z + dz * k; }
   }
-  return keepOut(p);      // 오타루 거리 밖으로 (트리 쪽 가장자리)
+  return p;
 }
 /** b 번째 목적지 */
 function spot(b, k = 0) {
