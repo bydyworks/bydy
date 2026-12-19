@@ -85,7 +85,7 @@ function giftMesh(i) {
 }
 
 /** 트리 옆의 산타: 빨간 옷, 흰 수염, 고깔 모자 */
-function santaMesh() {
+export function santaMesh() {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const red = mat('#d23a32'), white = mat('#f7f5f0', { roughness: 0.9 }), skin = mat('#f2c6a6'), black = mat('#2b2420'), gold = mat('#e7b23c', { roughness: 0.4 });
   const ball = (r, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); body.add(o); return o; };
@@ -164,6 +164,27 @@ export function createXmas(scene, { free, nearTree = () => false, crumble }) {
   santa.visible = false; scene.add(santa);
   const forced = q.has('santahere');
   let wasHere = false, laughIn = 0, laughT = 9, on = false, wasBuried = false;
+  let gift = null;                   // 산타가 떨어뜨려 준 선물 (길잡이)
+  const ready = (g) => g && !g.open && g.landed && g.mesh.visible;
+  const FALL = 0.95;
+  function fallGift(dt, time) {
+    if (!gift || gift.open || !gift.mesh.visible) return;
+    if (!gift.landed) {
+      gift.fall += dt;
+      const k = Math.min(1, gift.fall / FALL), f = gift.from;
+      gift.mesh.position.set(f.x + (gift.x - f.x) * k, f.y * (1 - k * k), f.z + (gift.z - f.z) * k);      // 앞으로 날아가며 점점 빨리 떨어진다
+      gift.mesh.rotation.y += dt * 7; gift.mesh.rotation.x = Math.sin(gift.fall * 9) * 0.25 * (1 - k);
+      if (k >= 1) { gift.landed = true; gift.squash = 0.45; gift.mesh.rotation.x = 0; crumble.puff(gift.x, gift.z, 0.9); }
+      return;
+    }
+    if (gift.squash > 0) {                                     // 툭 떨어져 찌그러졌다가 통통
+      gift.squash = Math.max(0, gift.squash - dt);
+      const w = gift.squash / 0.45, b = Math.sin((1 - w) * Math.PI * 3) * w;
+      gift.mesh.scale.set(0.95 * (1 + b * 0.18), 0.95 * (1 - b * 0.22), 0.95 * (1 + b * 0.18));
+    }
+    gift.glint.material.opacity = 0.55 + 0.45 * Math.max(0, Math.sin(time * 2.2 + 3));
+    gift.glint.scale.setScalar(0.42 + 0.16 * Math.sin(time * 3.1));
+  }
 
   return {
     group, santa,
@@ -186,11 +207,28 @@ export function createXmas(scene, { free, nearTree = () => false, crumble }) {
     santaAt: SANTA_AT,
     /** 펭귄이 닿은, 아직 열지 않은 선물 (없으면 null) */
     /** 가장 가까운 (열지 않은) 선물까지의 거리 */
-    nearest(x, z) { if (!on || wasBuried) return Infinity; let d = Infinity; for (const g of pool) if (!g.off && !g.open) d = Math.min(d, Math.hypot(g.x - x, g.z - z)); return d; },
-    touch(x, z) { if (!on || wasBuried) return null; for (const g of pool) if (!g.off && !g.open && Math.hypot(g.x - x, g.z - z) < TOUCH) return g; return null; },
+    nearest(x, z) { if (!on) return Infinity; let d = Infinity; if (!wasBuried) for (const g of pool) if (!g.off && !g.open) d = Math.min(d, Math.hypot(g.x - x, g.z - z)); if (ready(gift)) d = Math.min(d, Math.hypot(gift.x - x, gift.z - z)); return d; },
+    touch(x, z) { if (!on) return null; if (ready(gift) && Math.hypot(gift.x - x, gift.z - z) < TOUCH) return gift; if (wasBuried) return null; for (const g of pool) if (!g.off && !g.open && Math.hypot(g.x - x, g.z - z) < TOUCH) return g; return null; },
+    /**
+     * 산타가 떨어뜨려 주는 선물 (길잡이): from 에서 떨어져 (x, z) 눈밭에 툭 내려앉는다. 열면 다시 놓이지 않는다.
+     * 내려앉기 전에는 닿아도 열리지 않는다
+     */
+    drop(x, z, from) {
+      if (!gift) {
+        const mesh = giftMesh(5); mesh.visible = false; group.add(mesh);
+        const s = new THREE.Sprite(glint); s.scale.setScalar(0.5); s.position.y = mesh.userData.height + 0.42; mesh.add(s);
+        gift = { mesh, glint: s, i: 5, dropped: true };
+      }
+      const f = from || { x, y: 5, z };
+      Object.assign(gift, { x, z, open: false, fall: 0, landed: false, from: { x: f.x, y: Math.max(0.5, f.y), z: f.z }, squash: 0 });
+      gift.mesh.position.set(f.x, f.y, f.z); gift.mesh.scale.setScalar(0.95); gift.mesh.visible = true;
+      return gift;
+    },
+    /** 산타가 떨어뜨린 선물 (아직 열지 않았으면) { x, z, landed } */
+    get dropped() { return gift && !gift.open && gift.mesh.visible ? gift : null; },
     /** 그 선물을 연 것으로 친다: 상자는 눈가루와 함께 사라지고, 얼마 뒤 다른 곳에 새로 놓인다. 무엇이 나왔는지 돌려준다 */
     open(g) {
-      g.open = true; g.mesh.visible = false; g.back = RESPAWN[0] + rand() * (RESPAWN[1] - RESPAWN[0]);
+      g.open = true; g.mesh.visible = false; g.back = RESPAWN[0] + rand() * (RESPAWN[1] - RESPAWN[0]);      // (산타가 떨어뜨린 선물은 pool 에 없어서 다시 놓이지 않는다)
       crumble.puff(g.x, g.z, 0.7);
       return PRESENTS[Math.floor(rand() * PRESENTS.length)];
     },
@@ -201,6 +239,7 @@ export function createXmas(scene, { free, nearTree = () => false, crumble }) {
     update(now, dt, time, me, laugh) {
       on = season(now);
       group.visible = on;
+      fallGift(dt, time);
       // 큰 눈이 한창일 때는 선물도 눈에 묻혀 보이지 않고, 눈이 그치면 새 자리에 다시 놓인다
       const buried = stormPhase(now) === 'peak';
       if (buried !== wasBuried) {

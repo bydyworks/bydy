@@ -267,6 +267,10 @@ export function createAudio(baseUrl = 'audio/') {
         for (let i = 0; i < 6; i++) puff(i * 0.035, 0.1, 2600 + i * 300, 0.26 - i * 0.025);
         return;
       }
+      if (kind === 'bells') {                               // 썰매 방울 딸랑딸랑: 높은 쇳소리 여럿이 조금씩 어긋나게
+        for (let i = 0; i < 6; i++) { const f = 2350 + (i % 3) * 260 + Math.random() * 90, at = i * 0.075 + Math.random() * 0.02; tone('triangle', f, f * 0.995, at, 0.18, 0.035); tone('sine', f * 2.7, f * 2.68, at, 0.08, 0.012); }
+        return;
+      }
       if (kind === 'ding') {                                // 선물이 나오는 "띠링": 밝은 음 셋
         [784, 988, 1319].forEach((f, i) => { tone('triangle', f, f * 1.003, i * 0.09, 0.45, 0.09); tone('sine', f * 2, f * 2, i * 0.09, 0.25, 0.03); });
         return;

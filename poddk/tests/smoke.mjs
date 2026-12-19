@@ -1622,7 +1622,7 @@ try {
     assert(Math.hypot(me.x + 12, me.z - 20) < 0.5, '나갔다 들어오니 자리가 바뀌었다: ' + JSON.stringify(me));
   });
 
-  await test('처음 온 펭귄의 길잡이(눈밭 도장판): 물어보고, 해 보면 도장이 찍히고, 멀리 있는 놀이는 데려다 주고, 다 돌면 끝 카드가 뜬다', async () => {
+  await test('처음 온 펭귄의 길잡이(눈밭 도장판): 물어보고, 해 보면 도장이 찍히고, 산타가 선물을 떨어뜨려 주고, 장소 칸은 화살표로 이끌고, 다 돌면 끝 카드가 뜬다', async () => {
     const p = await page('t=14:00&speed=0&look=scarf&color=0&xmas=1&tut=1');
     const tut = () => snow(p, () => { const t = window.__snow.tut, c = document.querySelector('#tut'); return { state: t.state, step: t.step, n: t.stamped.length, hidden: c.hidden, mode: c.dataset.mode, go: !c.querySelector('.tut-go').hidden, hud: getComputedStyle(document.querySelector('#hud')).opacity }; });
     let t = await tut();
@@ -1641,14 +1641,32 @@ try {
     for (let i = 0; i < 6 && (await tut()).step !== 'gift'; i++) await snow(p, () => document.querySelector('#tut .tut-skip').click());
     await until(async () => { const s = await snow(p, () => window.__snow.me); return !s.slide && !s.angel && !s.flap; }, { what: '놀이가 끝나기' });
     t = await tut();
-    assert(t.step === 'gift' && t.go, '선물 상자 칸에 [데려다 줄게요] 가 있어야 한다: ' + JSON.stringify(t));
-    const before = await state(p);
+    assert(t.step === 'gift' && !t.go, '선물 상자 칸에는 [데려다 줄게요] 대신 산타가 온다: ' + JSON.stringify(t));
+    assert(await snow(p, () => window.__snow.sleigh.busy || !!window.__snow.xmas.dropped), '선물 상자 칸이 되면 산타 썰매가 날아와야 한다');
+    await until(async () => snow(p, () => { const g = window.__snow.xmas.dropped; return !!(g && g.landed); }), { what: '산타가 떨어뜨린 선물이 눈밭에 내려앉기', timeout: 45000 });
+    const g = await snow(p, () => { const s = window.__snow, g = s.xmas.dropped; return { x: g.x, z: g.z, d: Math.hypot(g.x - s.me.x, g.z - s.me.z) }; });
+    assert(g.d > 2 && g.d < 6.5, '선물은 펭귄 바로 앞에 떨어져야 한다: ' + g.d.toFixed(2));
+    await snow(p, (g) => { const s = window.__snow; s.teleport(g.x, g.z + 1.8); s.me.camYaw = Math.PI; s.controls.debugMove(0, 1); s.sim(1.5); s.controls.debugMove(0, 0); }, g);
+    await until(async () => snow(p, () => !!window.__snow.gift), { what: '떨어뜨린 선물에 닿으면 선물 창' });
+    await snow(p, () => { const s = window.__snow; while (s.gift.taps < 3) s.tapGift(); s.closeGift(); });
+    await until(async () => (await tut()).step === 'wish', { what: '선물 다음은 소원판' });
+    // 장소 칸: 멀리 있으면 화살표가 그쪽을 가리키고 카드는 "화살표를 따라 가 봐요", 가까이 가면 할 일을 알려 준다
+    await snow(p, () => window.__snow.teleport(0, 20));
+    await until(async () => (await tut()).mode === 'far', { what: '멀리 있을 때의 카드' });
+    t = await tut();
+    const far = await snow(p, () => ({ arrow: window.__snow.guide.shown, say: document.querySelector('#tut .tut-say').textContent, ping: document.querySelector('#act').classList.contains('tut-ping') }));
+    assert(far.arrow && t.go && /화살표/.test(far.say) && !far.ping, '멀리서는 화살표와 [데려다 줄게요]: ' + JSON.stringify({ ...far, go: t.go }));
+    await snow(p, () => window.__snow.teleport(2.9, -6.2));
+    await until(async () => (await tut()).mode === 'step', { what: '소원판 가까이 가면 할 일' });
+    const near = await snow(p, () => ({ arrow: window.__snow.guide.shown, say: document.querySelector('#tut .tut-say').textContent, go: !document.querySelector('#tut .tut-go').hidden }));
+    assert(!near.arrow && !near.go && /소원/.test(near.say), '가까이 오면 화살표가 사라지고 할 일이 보여야 한다: ' + JSON.stringify(near));
+    // [데려다 줄게요] (우체통)
+    await snow(p, () => window.__snow.tut.on('wish'));
+    await until(async () => (await tut()).step === 'mail' && (await tut()).mode === 'far', { what: '우체통 칸 (멀리)' });
     await snow(p, () => document.querySelector('#tut .tut-go').click());
-    await until(async () => { const s = await state(p); return Math.hypot(s.x - before.x, s.z - before.z) > 0.5; }, { what: '선물 상자 앞으로' });
-    const near = await snow(p, () => { const s = window.__snow; return Math.min(...s.xmas.gifts.filter((g) => !g.open).map((g) => Math.hypot(g.x - s.me.x, g.z - s.me.z))); });
-    assert(near < 3, '선물 상자 곁으로 데려다 주지 않았다: ' + near.toFixed(2));
+    await until(async () => (await tut()).mode === 'step', { what: '우체통 앞으로 데려다 주기' });
     // 나머지 칸은 놀이를 했다고 알려 주면 하나씩 넘어가고, 다 돌면 끝 카드
-    for (const k of ['gift', 'wish', 'mail', 'fish', 'wave', 'igloo', 'roast', 'hill', 'race']) { await snow(p, (k) => window.__snow.tut.on(k), k); await sleep(1300); }
+    for (const k of ['mail', 'fish', 'wave', 'igloo', 'roast', 'hill', 'race']) { await snow(p, (k) => window.__snow.tut.on(k), k); await sleep(1300); }
     await until(async () => (await tut()).state === 'done', { what: '도장판 끝' });
     t = await tut();
     assert(t.mode === 'done' && !t.hidden, '끝 카드가 떠야 한다: ' + JSON.stringify(t));

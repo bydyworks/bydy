@@ -1,7 +1,9 @@
 // 처음 온 펭귄의 길잡이: "눈밭 도장판".
 // 처음 들어오면 "가볍게 하나씩 다 해 볼까요?" 하고 묻고, 좋다고 하면 왼쪽 위의 작은 카드가 놀이를 하나씩 알려 준다.
 //   · 읽고 넘기는 것이 아니라 해 보면 넘어간다: 걸으면, 썰매를 타면, 낚싯대를 드리우면 도장이 쾅 찍힌다.
-//   · 멀리 있는 놀이는 [데려다 줄게요] 로 그 앞까지 데려다 준다 (화면이 잠깐 어두워졌다 밝아진다).
+//   · 멀리 있는 놀이는 펭귄 앞에 그쪽을 가리키는 화살표가 뜨고, 그 자리 가까이 가면 무엇을 하는지 알려 준다.
+//     걷기 힘들면 [데려다 줄게요] 로 그 앞까지 데려다 준다 (화면이 잠깐 어두워졌다 밝아진다).
+//   · 선물 상자 칸에서는 산타 할아버지가 썰매를 타고 날아와 바로 앞에 선물을 떨어뜨려 준다.
 //   · 언제든 [다음 ›] 으로 건너뛰고, ✕ 로 그만둘 수 있다. 첫 화면의 [길잡이 다시 하기] 로 처음부터 다시 할 수 있다.
 //   · 카드에 없어도 그 놀이를 하면 도장이 찍힌다. 다 모으면 산타 모자를 선물로 준다.
 // 해 본 것은 이 기기에 적어 두어서 나갔다 들어와도 이어서 한다 (점검 중에는 적지 않는다).
@@ -10,8 +12,11 @@ const KEY = 'poddk.tut.v1';
 
 /**
  * 도장판의 칸들. key: 그 놀이를 했을 때 main.js 가 알려 주는 이름 (tut.on(key)).
- * go: 데려다 줄 자리 { x, z, yaw } 를 돌려준다 (없으면 그 자리에서 할 수 있는 놀이).
- * btn: 눌러야 할 단추 (두근거리게 한다). skip: 지금은 할 수 없으면 true (예: 크리스마스 철이 아니면 선물 상자)
+ * say: 할 일 (글 또는 글을 돌려주는 함수). btn: 눌러야 할 단추 (두근거리게 한다).
+ * at: 가야 할 자리 { x, z, d(거리), near(가까이 왔나), arrow(화살표를 띄울까) } 를 돌려준다 (없으면 그 자리에서 할 수 있는 놀이).
+ * where: 장소 칸이면 그 장소 ("소원판으로"): 멀리 있을 때는 할 일 대신 "화살표를 따라 ~ 가 봐요" 를 보인다.
+ * go: [데려다 줄게요] 로 데려다 줄 자리 { x, z, yaw }. enter: 그 칸이 되었을 때 (false 를 돌려주면 다음 박자에 다시 해 본다).
+ * skip: 지금은 할 수 없으면 true (예: 크리스마스 철이 아니면 선물 상자)
  */
 export function makeSteps(p) {
   return [
@@ -22,15 +27,15 @@ export function makeSteps(p) {
     { key: 'flap', icon: '🪽', title: '파닥파닥', say: '날개 단추로 파닥파닥! 쌓인 눈도 털려요', btn: '#flap' },
     { key: 'flake', icon: '❄️', title: '특별한 눈송이', say: '앞에 반짝이는 눈송이가 내려왔어요. 걸어가서 주워요', enter: p.dropFlake },
     { key: 'snowman', icon: '⛄', title: '눈사람 만들기', say: '⛄ 단추를 누르고 걸으면 눈덩이가 커져요. 크게 굴려 봐요', btn: '#act' },
-    { key: 'gift', icon: '🎁', title: '선물 상자 열기', say: '반짝이는 선물 상자에 다가가 열어 봐요. 모자가 나올지도!', go: p.toGift, skip: () => !p.toGift() },
-    { key: 'wish', icon: '🎄', title: '소원판', say: '트리 뒤 소원판에서 다른 펭귄들의 소원을 봐요', btn: '#act', go: p.toWish },
-    { key: 'mail', icon: '💌', title: '엽서 보내기', say: '빨간 우체통에서 친구에게 같이 걷자고 엽서를 써요', btn: '#act', go: p.toMail },
-    { key: 'fish', icon: '🎣', title: '얼음 낚시', say: '구멍 앞에서 🎣 단추! 찌가 쑥 들어가면 한 번 더 눌러요', btn: '#act', go: p.toHole },
-    { key: 'wave', icon: '👋', title: '인사하기', say: '아기 물개 곁에서 👋 단추로 인사해요. 친구 펭귄에게도 돼요', btn: '#social', go: p.toSeal },
-    { key: 'igloo', icon: '🏠', title: '이글루 놀러 가기', say: '문 앞에서 단추를 누르면 눈집 안으로 들어가요', btn: '#act', go: p.toIgloo },
-    { key: 'roast', icon: '🔥', title: '마시멜로 굽기', say: '그루터기에 앉아 🔥 단추로 마시멜로를 구워요', btn: '#act', go: p.toFire },
-    { key: 'hill', icon: '⛰️', title: '언덕 슬라이딩', say: '언덕 꼭대기예요. 비탈 쪽으로 걸어 나가면 쌩!', go: p.toHill },
-    { key: 'race', icon: '🏁', title: '썰매 경주', say: '출발선이에요. 썰매 단추로 얼마나 멀리 가나 재 봐요', btn: '#slide', go: p.toLane },
+    { key: 'gift', icon: '🎁', title: '선물 상자 열기', say: p.giftSay, enter: p.callSanta, at: p.atGift, skip: () => !p.xmasOn() },
+    { key: 'wish', icon: '🎄', title: '소원판', where: '소원판으로', say: '소원판 앞이에요! 단추를 눌러 다른 펭귄들의 소원을 봐요', btn: '#act', at: p.atWish, go: p.toWish },
+    { key: 'mail', icon: '💌', title: '엽서 보내기', where: '빨간 우체통으로', say: '우체통 앞이에요! 단추를 눌러 친구에게 같이 걷자고 엽서를 써요', btn: '#act', at: p.atMail, go: p.toMail },
+    { key: 'fish', icon: '🎣', title: '얼음 낚시', where: '얼음 구멍으로', say: '구멍 앞에서 🎣 단추! 찌가 쑥 들어가면 한 번 더 눌러요', btn: '#act', at: p.atHole, go: p.toHole },
+    { key: 'wave', icon: '👋', title: '인사하기', where: '아기 물개에게', say: '아기 물개 곁이에요! 👋 단추로 인사해요. 친구 펭귄에게도 돼요', btn: '#social', at: p.atSeal, go: p.toSeal },
+    { key: 'igloo', icon: '🏠', title: '이글루 놀러 가기', where: '이글루 문 앞으로', say: '이글루 문 앞이에요! 단추를 누르면 눈집 안으로 들어가요', btn: '#act', at: p.atIgloo, go: p.toIgloo },
+    { key: 'roast', icon: '🔥', title: '마시멜로 굽기', where: '모닥불로', say: '그루터기에 다가가 🔥 단추로 앉아서 마시멜로를 구워요', btn: '#act', at: p.atFire, go: p.toFire },
+    { key: 'hill', icon: '⛰️', title: '언덕 슬라이딩', where: '언덕 계단으로', say: p.hillSay, at: p.atHill, go: p.toHill },
+    { key: 'race', icon: '🏁', title: '썰매 경주', where: '썰매 경주 출발선으로', say: '출발선이에요! 썰매 단추로 얼마나 멀리 가나 재 봐요', btn: '#slide', at: p.atLane, go: p.toLane },
   ];
 }
 
@@ -52,6 +57,15 @@ export function createTutorial({ $, steps, remember, hold, canGo, go, ding, rewa
   const st = { state: saved.state || 'new', stamped: saved.stamped || {}, skipped: saved.skipped || {}, rewarded: saved.rewarded || 0 };      // state: new(아직 묻지 않음) | ask | on | off(그만둠) | done
   const save = () => { if (!remember) return; try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { /* 저장소가 막혀 있으면 이번 방문 동안만 */ } };
   let cur = null, cheer = 0, lit = null, entered = null, coachOn = null;
+  let place = null, near = true, shownSay = '', target = null;      // place: 지금 칸의 가야 할 자리 (at())
+  const sayOf = (s) => (typeof s.say === 'function' ? s.say() : s.say) || '';
+  /** 지금 칸의 글: 장소 칸인데 아직 멀면 화살표를 따라가라고 한다 */
+  function sayNow() {
+    if (!cur) return '';
+    if (cur.where && place && !place.near) return `🧭 화살표를 따라 ${cur.where} 가 봐요 · ${Math.max(1, Math.round(place.d))}m`;
+    return sayOf(cur);
+  }
+  const far = () => !!(cur && cur.where && place && !place.near);
   const looked = { px: 0 };
 
   const current = () => steps.find((s) => !st.stamped[s.key] && !st.skipped[s.key] && !(s.skip && s.skip())) || null;
@@ -80,7 +94,7 @@ export function createTutorial({ $, steps, remember, hold, canGo, go, ding, rewa
   function draw() {
     const head = card.querySelector('.tut-title'), say = card.querySelector('.tut-say');
     const goBtn = card.querySelector('.tut-go'), skipBtn = card.querySelector('.tut-skip'), yes = card.querySelector('.tut-yes'), no = card.querySelector('.tut-no');
-    card.dataset.mode = st.state === 'ask' ? 'ask' : cheer ? 'cheer' : st.state === 'done' ? 'done' : 'step';
+    card.dataset.mode = st.state === 'ask' ? 'ask' : cheer ? 'cheer' : st.state === 'done' ? 'done' : far() ? 'far' : 'step';
     card.querySelector('.tut-count').textContent = st.state === 'ask' ? '' : `${count()}/${steps.length}`;
     goBtn.hidden = skipBtn.hidden = yes.hidden = no.hidden = true;
     if (st.state === 'ask') {
@@ -97,8 +111,8 @@ export function createTutorial({ $, steps, remember, hold, canGo, go, ding, rewa
       say.textContent = cur ? `${cur.icon} ${cur.title} 도장 쾅!` : '';
     } else if (cur) {
       head.textContent = `${cur.icon} ${cur.title}`;
-      say.textContent = cur.say;
-      goBtn.hidden = !cur.go; goBtn.disabled = !canGo();
+      say.textContent = shownSay = sayNow();
+      goBtn.hidden = !cur.go || !far(); goBtn.disabled = !canGo();      // (가까이 왔으면 데려다 줄 필요가 없다)
       skipBtn.hidden = false;
     }
     stamps();
@@ -107,7 +121,8 @@ export function createTutorial({ $, steps, remember, hold, canGo, go, ding, rewa
   function show(on) { card.hidden = !on; document.body.classList.toggle('tut-on', on); if (on) document.documentElement.style.setProperty('--tut-h', card.offsetHeight + 'px'); }
   function enter(s) {
     cur = s; entered = s;
-    if (s && s.enter) s.enter();
+    place = s && s.at ? s.at() : null; near = !place || place.near;
+    if (s && s.enter && s.enter() === false) entered = null;      // (지금은 할 수 없다: 다음 박자에 다시)
   }
   /** 다 모았나 (지금 할 수 없는 칸은 빼고) */
   const full = () => steps.every((s) => st.stamped[s.key] || (s.skip && s.skip()));
@@ -143,6 +158,10 @@ export function createTutorial({ $, steps, remember, hold, canGo, go, ding, rewa
     get active() { return st.state === 'ask' || st.state === 'on'; },
     get state() { return st.state; },
     get step() { return cur ? cur.key : null; },
+    /** 화살표가 가리킬 자리 { x, z } (없으면 null) */
+    get target() { return target; },
+    /** 지금 칸의 장소에 가까이 왔나 (장소 칸이 아니면 true) */
+    get near() { return near; },
     get stamped() { return Object.keys(st.stamped).filter((k) => st.stamped[k]); },
     /** 다시 해 본 적이 있나 (첫 화면의 [다시 하기] 를 보일까) */
     get seen() { return st.state !== 'new'; },
@@ -168,6 +187,7 @@ export function createTutorial({ $, steps, remember, hold, canGo, go, ding, rewa
     note(moved, look) { if (st.state === 'on' && cur && cur.key === 'look') { looked.px += look; if (looked.px > 80) this.on('look'); } },
     /** 매 프레임 */
     update(dt) {
+      target = null;
       if (st.state !== 'on' && st.state !== 'ask' && st.state !== 'done') return;
       if (card.hidden && st.state !== 'done') return;
       const h = hold();
@@ -175,11 +195,16 @@ export function createTutorial({ $, steps, remember, hold, canGo, go, ding, rewa
       if (cheer > 0) { cheer -= dt; if (cheer <= 0) { cheer = 0; next(); } }
       if (st.state === 'on' && cur && !cheer) {
         if (cur.skip && cur.skip()) { next(); return; }
+        place = cur.at ? cur.at() : null;
+        const n = !place || place.near;
+        if (n !== near) { near = n; draw(); }                                   // 장소에 막 다다랐거나 멀어졌다: 카드를 다시 그린다
+        else { const t = sayNow(); if (t !== shownSay) card.querySelector('.tut-say').textContent = shownSay = t; }      // (남은 거리, 산타가 왔나 등)
         const goBtn = card.querySelector('.tut-go'); if (cur.go && goBtn.disabled === canGo()) goBtn.disabled = !canGo();
       }
       const step = st.state === 'on' && !cheer && !h ? cur : null;
-      light(step && step.btn ? step.btn : null);
+      light(step && step.btn && (!step.where || near) ? step.btn : null);      // (장소 칸의 단추는 그 자리에 다다라야 두근거린다)
       coach(step && step.coach ? step.coach : null);
+      target = step && place && place.arrow ? place : null;
       if (entered !== cur) enter(cur);
     },
   };
