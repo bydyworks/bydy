@@ -1,8 +1,8 @@
 // 크리스마스 장식: 눈밭 둘레를 크리스마스답게 꾸민다 (크리스마스 철에만 보인다: xmas.on).
-//   · 들판 가장자리 너머의 전나무 숲: 눈 모자를 쓴 전나무가 빙 둘러서고, 몇 그루는 꼬마전구를 감았다.
+//   · 들판 가장자리 너머의 전나무 숲: 눈 모자를 쓴 전나무가 빙 둘러선다 (크리스마스 트리는 가운데 하나뿐).
 //   · 들어오는 길의 지팡이 사탕: 처음 들어오는 자리에서 트리까지 빨강·하양 줄무늬 지팡이가 길을 따라 선다.
 //   · 이글루 문 위의 리스와 문을 두른 꼬마전구.
-//   · 빛 터널과 크리스마스 광장: 트리 건너편으로 전구 아치가 줄지어 서고, 끝에는 작은 트리와 커다란 선물 상자들이 있다.
+//   · 빛 터널과 크리스마스 광장: 트리 건너편으로 전구 아치가 줄지어 서고, 끝의 광장에는 커다란 선물 상자들이 쌓여 있다.
 //   · 산타 모자를 쓴 눈사람들이 들판 곳곳에 서 있다.
 // 그리기 부름을 줄이려고 같은 모양은 하나로 합치고(꼭짓점 색), 여러 개는 InstancedMesh 로 한 번에 그린다.
 // 전구는 낮에는 꺼진 알갱이, 해가 지면 제 색으로 깜빡인다 (트리 전구와 같은 방식, 빛을 따로 두지 않는다).
@@ -24,11 +24,15 @@ const GIFTS = [0, 1, 2, 3, 4, 5].map((i) => {
   return { x: PLAZA.x + Math.sin(a) * 5.4, z: PLAZA.z + Math.cos(a) * 5.4, size, yaw: a * 1.7 };
 });
 /** 눈사람 자리 (길과 놀이터를 비켜서) */
+/** 들어오는 길의 지팡이 사탕 (지나갈 수 있다) */
+export const CANES = [];
+for (const z of [9.6, 11.6, 13.6]) for (const s of [-1, 1]) CANES.push({ x: s * 1.9, z, s });
+for (const z of [17, 19]) for (const s of [-1, 1]) CANES.push({ x: s * 2.6, z, s });
 export const SNOWMEN = [{ x: -38, z: 34 }, { x: 44, z: 24 }, { x: -44, z: -26 }, { x: -10, z: 52 }, { x: 54, z: -14 }, { x: -56, z: -4 }];
 /** 걸어서 지나갈 수 없는 곳 (크리스마스 철에만 막힌다): 아치 기둥, 광장 트리, 선물 상자, 눈사람 */
 export const DECOR_BLOCKS = [
   ...ARCHES.flatMap((a) => [-1, 1].map((s) => ({ x: a.x + SIDE.x * ARCH_HALF * s, z: a.z + SIDE.z * ARCH_HALF * s, r: 0.3 }))),
-  { x: PLAZA.x, z: PLAZA.z, r: 1.7 },
+  { x: PLAZA.x, z: PLAZA.z, r: 1.9 },      // (가운데 선물 더미)
   ...GIFTS.map((g) => ({ x: g.x, z: g.z, r: g.size * 0.72 })),
   ...SNOWMEN.map((s) => ({ x: s.x, z: s.z, r: 0.75 })),
 ];
@@ -137,9 +141,8 @@ export function createDecor(scene) {
 
   // 1) 가장자리 너머의 전나무 숲 (들판 밖이라 걸어서 닿지 않는다). 둘째 줄은 전구 없이 더 멀리
   const pines = [];
-  for (let i = 0; i < 46; i++) pines.push({ deg: i * (360 / 46) + (rnd() - 0.5) * 5, far: 82 + rnd() * 9, s: 0.8 + rnd() * 0.7, lit: i % 2 === 0 });
+  for (let i = 0; i < 46; i++) pines.push({ deg: i * (360 / 46) + (rnd() - 0.5) * 5, far: 82 + rnd() * 9, s: 0.8 + rnd() * 0.7, lit: false });      // (크리스마스 트리는 가운데 하나뿐: 둘레의 전나무는 눈 덮인 숲)
   for (let i = 0; i < 40; i++) pines.push({ deg: i * 9 + 4.5 + (rnd() - 0.5) * 4, far: 97 + rnd() * 14, s: 1.0 + rnd() * 0.8, lit: false });
-  pines.push({ ...PLAZA, plaza: true, s: 1.05, lit: true });      // 광장의 트리
   const pineMesh = new THREE.InstancedMesh(pineGeo(), flat, pines.length);
   pines.forEach((t, i) => {
     const p = t.plaza ? t : at(t.deg, t.far), yaw = rnd() * Math.PI * 2;
@@ -151,18 +154,7 @@ export function createDecor(scene) {
   pineMesh.castShadow = false; pineMesh.receiveShadow = true;
   group.add(pineMesh);
 
-  // 광장 트리 꼭대기 별
-  const starShape = new THREE.Shape();
-  for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 + Math.PI / 2, r = i % 2 ? 0.17 : 0.4; starShape[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
-  const starMat = new THREE.MeshStandardMaterial({ color: '#ffd84a', emissive: '#ffb400', emissiveIntensity: 0.25, roughness: 0.4, side: THREE.DoubleSide });
-  const star = new THREE.Group();
-  [0, Math.PI / 2].forEach((ry) => { const s = new THREE.Mesh(new THREE.ShapeGeometry(starShape), starMat); s.rotation.y = ry; star.add(s); });
-  star.position.set(PLAZA.x, 7.2 * 1.05 + 0.3, PLAZA.z); group.add(star);
-
   // 2) 들어오는 길의 지팡이 사탕 (지나갈 수 있다)
-  const CANES = [];
-  for (const z of [9.6, 11.6, 13.6]) for (const s of [-1, 1]) CANES.push({ x: s * 1.9, z, s });
-  for (const z of [17, 19]) for (const s of [-1, 1]) CANES.push({ x: s * 2.6, z, s });
   const caneMesh = new THREE.InstancedMesh(caneGeo(), solid, CANES.length);
   CANES.forEach((c, i) => { m.compose(tmpV.set(c.x, 0, c.z), q.setFromAxisAngle(up, c.s > 0 ? Math.PI : 0), one); caneMesh.setMatrixAt(i, m); });
   caneMesh.castShadow = true; group.add(caneMesh);
@@ -172,9 +164,9 @@ export function createDecor(scene) {
   IGLOOS.forEach((g, i) => {
     q.setFromAxisAngle(up, g.yaw);
     const local = (x, y, z) => new THREE.Vector3(x, y, z).applyQuaternion(q).add(tmpS.set(g.x, 0, g.z));
-    const w = local(0, 1.45, 3.74);
+    const w = local(0, 1.66, 3.9);      // (문틀 위로 비켜서)
     m.compose(w, q, one); wreathMesh.setMatrixAt(i, m);
-    for (let k = 0; k < 11; k++) { const a = 0.12 + (k / 10) * (Math.PI - 0.24); addBulb(local(Math.cos(a) * 1.04, Math.sin(a) * 1.04, 3.86), k + i); }
+    for (let k = 0; k < 11; k++) { const a = 0.12 + (k / 10) * (Math.PI - 0.24); addBulb(local(Math.cos(a) * 1.2, Math.sin(a) * 1.2, 3.98), k + i); }      // (문틀 바깥 둘레에)
   });
   wreathMesh.castShadow = false; group.add(wreathMesh);
 
@@ -185,16 +177,16 @@ export function createDecor(scene) {
   ARCHES.forEach((a, i) => {
     q.setFromAxisAngle(up, archYaw); m.compose(tmpV.set(a.x, 0, a.z), q, tmpS.set(1, 1.55, 1)); archMesh.setMatrixAt(i, m);
     for (let k = 0; k < 15; k++) {
-      const t = 0.04 + (k / 14) * (Math.PI - 0.08), sx = Math.cos(t) * ARCH_HALF, y = Math.sin(t) * ARCH_HALF * 1.55;
+      const t = 0.04 + (k / 14) * (Math.PI - 0.08), R = ARCH_HALF - 0.14, sx = Math.cos(t) * R, y = Math.sin(t) * R * 1.55;      // (아치 안쪽에 매달린다)
       addBulb(new THREE.Vector3(a.x + SIDE.x * sx, y + 0.02, a.z + SIDE.z * sx), k + i * 2, 1.15);
     }
   });
   archMesh.castShadow = true; group.add(archMesh);
 
-  // 5) 광장의 커다란 선물 상자들
-  for (const g of GIFTS) {
+  // 5) 광장의 커다란 선물 상자들: 가운데에 셋을 쌓고, 둘레에 여섯
+  for (const g of [{ x: PLAZA.x, z: PLAZA.z, size: 2.2, yaw: 0.3, y: 0 }, { x: PLAZA.x, z: PLAZA.z, size: 1.5, yaw: 1.1, y: 2.2 }, { x: PLAZA.x, z: PLAZA.z, size: 0.95, yaw: 0.2, y: 3.7 }, ...GIFTS]) {
     const mesh = new THREE.Mesh(giftGeo(rnd), solid);
-    mesh.position.set(g.x, 0, g.z); mesh.rotation.y = g.yaw; mesh.scale.setScalar(g.size);
+    mesh.position.set(g.x, g.y || 0, g.z); mesh.rotation.y = g.yaw; mesh.scale.setScalar(g.size);
     mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh);
   }
 
@@ -213,11 +205,11 @@ export function createDecor(scene) {
   glowGeo.setAttribute('position', new THREE.BufferAttribute(glowPos, 3));
   glowGeo.setAttribute('aColor', new THREE.BufferAttribute(glowCol, 3));
   glowGeo.setAttribute('aAmp', new THREE.BufferAttribute(glowAmp, 1));
-  const uniforms = { uScale: { value: 600 }, uNight: { value: 0 } };
+  const uniforms = { uScale: { value: 600 }, uNight: { value: 0 }, uFogNear: { value: 34 }, uFogFar: { value: 165 } };
   const glow = new THREE.Points(glowGeo, new THREE.ShaderMaterial({
     uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: `attribute vec3 aColor; attribute float aAmp; uniform float uScale; varying vec3 vColor; varying float vAmp;
-      void main(){ vColor = aColor; vAmp = aAmp; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(1.2 * uScale * sqrt(aAmp) / max(0.3, -mv.z), 2.0, 70.0); }`,
+    vertexShader: `attribute vec3 aColor; attribute float aAmp; uniform float uScale; uniform float uFogNear; uniform float uFogFar; varying vec3 vColor; varying float vAmp;
+      void main(){ vColor = aColor; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; vAmp = aAmp * (1.0 - smoothstep(uFogNear, uFogFar, -mv.z)); gl_PointSize = clamp(1.2 * uScale * sqrt(aAmp) / max(0.3, -mv.z), 2.0, 70.0); }`,
     fragmentShader: `uniform float uNight; varying vec3 vColor; varying float vAmp;
       void main(){
         float d = length(gl_PointCoord - 0.5) * 2.0;
@@ -234,6 +226,8 @@ export function createDecor(scene) {
   let shown = null;
   return {
     group, blocks, bulbs: bulbs.length,
+    /** 선물 상자·눈송이가 장식에 겹쳐 놓이지 않게: 장식 곁이면 true */
+    near(x, z) { return shown && (blocks.some((b) => b.r > 0 && Math.hypot(x - b.x, z - b.z) < b.r + 1.4) || CANES.some((c) => Math.hypot(x - c.x, z - c.z) < 1.1)); },
     /** night: 0 낮 .. 1 밤 (트리 전구와 같은 값), on: 크리스마스 철인가, snow: 눈보라(0..1, 불빛이 눈보라를 뚫고 번지지 않게) */
     update(time, night, viewHeight, camera, on, snow = 0) {
       if (on !== shown) { shown = on; group.visible = on; for (const b of blocks) b.r = on ? b.r0 : 0; }
@@ -245,8 +239,8 @@ export function createDecor(scene) {
       }
       bulbMesh.instanceColor.needsUpdate = true; glowGeo.attributes.aAmp.needsUpdate = true;
       uniforms.uNight.value = night * (1 - snow * 0.7);
+      if (scene.fog) { uniforms.uFogNear.value = scene.fog.near; uniforms.uFogFar.value = scene.fog.far; }      // (눈보라 속에서는 먼 불빛이 안개에 묻힌다)
       uniforms.uScale.value = viewHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
-      starMat.emissiveIntensity = 0.25 + night * 1.5;
     },
   };
 }

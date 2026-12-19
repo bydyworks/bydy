@@ -45,7 +45,7 @@ export function makeSteps(p) {
  * @param {() => void} o.ding 도장 소리
  * @param {() => void} o.reward 다 모았을 때
  */
-export function createTutorial({ $, steps, remember, hold, canGo, go, ding, reward }) {
+export function createTutorial({ $, steps, remember, hold, canGo, go, ding, reward, onStamp = () => {}, onOff = () => {} }) {
   const card = $('#tut');
   let saved = {};
   if (remember) { try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { saved = {}; } }
@@ -102,8 +102,9 @@ export function createTutorial({ $, steps, remember, hold, canGo, go, ding, rewa
       skipBtn.hidden = false;
     }
     stamps();
+    if (!card.hidden) document.documentElement.style.setProperty('--tut-h', card.offsetHeight + 'px');      // (새 놀이 쪽지와 알림을 카드 아래로)
   }
-  function show(on) { card.hidden = !on; document.body.classList.toggle('tut-on', on); }
+  function show(on) { card.hidden = !on; document.body.classList.toggle('tut-on', on); if (on) document.documentElement.style.setProperty('--tut-h', card.offsetHeight + 'px'); }
   function enter(s) {
     cur = s; entered = s;
     if (s && s.enter) s.enter();
@@ -125,8 +126,11 @@ export function createTutorial({ $, steps, remember, hold, canGo, go, ding, rewa
     if (st.state === 'ask') { st.state = 'on'; save(); next(); return; }
     if (st.state === 'done') { st.state = 'off'; save(); show(false); }      // (다 모은 뒤: 카드를 접는다)
   });
-  card.querySelector('.tut-no').addEventListener('click', () => { st.state = 'off'; save(); show(false); light(null); coach(null); });
-  card.querySelector('.tut-x').addEventListener('click', () => { st.state = 'off'; save(); show(false); light(null); coach(null); });
+  const quit = () => { const was = st.state; st.state = 'off'; save(); show(false); light(null); coach(null); if (was === 'ask' || was === 'on') onOff(); };
+  card.querySelector('.tut-no').addEventListener('click', quit);
+  card.querySelector('.tut-x').addEventListener('click', quit);
+  // 누른 단추에 초점이 남으면 스페이스(배 썰매)가 그 단추를 다시 누르게 된다: 누르자마자 초점을 놓는다
+  card.addEventListener('click', (e) => { if (e.target.closest('button')) e.target.closest('button').blur(); });
   card.querySelector('.tut-skip').addEventListener('click', () => { if (!cur) return; st.skipped[cur.key] = 1; save(); next(); });
   card.querySelector('.tut-go').addEventListener('click', () => {
     if (!cur || !cur.go || !canGo()) return;
@@ -152,7 +156,7 @@ export function createTutorial({ $, steps, remember, hold, canGo, go, ding, rewa
     /** 놀이를 했다: 도장판에 있으면 도장을 찍는다 */
     on(key) {
       if (!steps.some((s) => s.key === key) || st.stamped[key]) return;
-      st.stamped[key] = 1; delete st.skipped[key];
+      st.stamped[key] = 1; delete st.skipped[key]; onStamp(key);
       if (st.state !== 'on' && st.state !== 'ask' && full() && !st.rewarded) { st.rewarded = 1; reward(true); }      // (길잡이를 마친 뒤에 나머지 칸을 채웠다)
       save();
       if (st.state !== 'on') return;

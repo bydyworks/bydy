@@ -93,7 +93,7 @@ const santa = createSanta(scene);
 /** 눈 위의 빈자리인가 (얼음, 이글루, 나무 곁, 썰매 길이 아닌 곳): 선물 상자와 특별한 눈송이가 놓이는 자리 */
 const openSnow = (x, z) => {
   if (Math.hypot(x, z) < 7 || PONDS.some((p) => Math.hypot(x - p.x, z - p.z) < p.radius + 1.5) || IGLOOS.some((g) => Math.hypot(x - g.x, z - g.z) < g.radius + 4)) return false;
-  if (Math.hypot(x - HILL.x, z - HILL.z) < HILL.r + 2.5 || Math.hypot(x - CAMPFIRE.x, z - CAMPFIRE.z) < 4.5) return false;
+  if (Math.hypot(x - HILL.x, z - HILL.z) < HILL.r + 2.5 || Math.hypot(x - CAMPFIRE.x, z - CAMPFIRE.z) < 4.5 || decor.near(x, z)) return false;
   const c = laneCoord(x, z); if (c.along > -LANE.pad - 3 && c.along < LANE.len + 2 && Math.abs(c.side) < LANE.half + 3) return false;
   const f = field.confine(x, z); return Math.hypot(f.x - x, f.z - z) < 1e-6;
 };
@@ -1766,7 +1766,7 @@ const SIGHTS = [
   { key: 'hill', far: 22, at: () => HILL, say: '저 언덕은 계단으로 올라가서 슬라이딩으로 쌩 내려올 수 있어요 🐧' },
   { key: 'lane', far: 16, at: () => LANE.start, say: '얼음 썰매 길이 있어요! 출발선에서 슬라이딩하면 얼마나 갔는지 재요 🏁' },
   { key: 'campfire', far: 14, at: () => CAMPFIRE, say: '모닥불이 보여요! 그루터기에 앉아 마시멜로를 구울 수 있어요 🔥' },
-  { key: 'tunnel', far: 30, at: () => PLAZA, on: () => xmas.on, say: '저쪽에 반짝이는 빛 터널이 있어요! 지나가면 커다란 선물 상자가 있는 크리스마스 광장이 나와요 ✨' },
+  { key: 'tunnel', far: 30, at: () => PLAZA, on: () => xmas.on, say: '저쪽에 반짝이는 빛 터널이 있어요! 지나가면 커다란 선물 상자가 쌓인 크리스마스 광장이 나와요 ✨' },
   { key: 'gift', far: 11, dist: () => xmas.nearest(me.x, me.z), say: '반짝이는 선물 상자! 다가가서 열면 모자나 선글라스가 나올지도 몰라요 🎁' },
 ];
 let sightAt = -Infinity;
@@ -1820,7 +1820,13 @@ tut = createTutorial({
   $, remember: !TEST_MODE,
   steps: makeSteps({
     coarse,
-    dropFlake: () => flakes.drop('hex', me.x + Math.sin(me.yaw) * 2.6, me.z + Math.cos(me.yaw) * 2.6),
+    dropFlake: () => {      // 앞쪽 빈 눈밭에 하나 (앞이 막혔으면 옆으로 돌려 본다)
+      if (me.inside !== null) return;
+      for (const a of [0, 0.6, -0.6, 1.2, -1.2, 2, -2, Math.PI]) for (const d of [2.6, 4]) {
+        const x = me.x + Math.sin(me.yaw + a) * d, z = me.z + Math.cos(me.yaw + a) * d;
+        if (openSnow(x, z) || (Math.hypot(x, z) > 3 && !onIce(x, z) && Math.hypot(field.confine(x, z).x - x, field.confine(x, z).z - z) < 1e-6 && !decor.near(x, z))) { flakes.drop('hex', x, z); return; }
+      }
+    },
     toGift: () => { if (!xmas.on) return null; let best = null, bd = Infinity; for (const g of xmas.gifts) { if (g.open) continue; const d = Math.hypot(g.x - me.x, g.z - me.z); if (d < bd) { bd = d; best = g; } } return best ? facing(best, -2.2) : null; },      // (상자 바깥쪽에서 트리 쪽을 보며)
     toWish: () => facing(WISHBOARD, -1.8),      // (소원판은 트리 뒤: 트리 반대쪽에서 바라본다)
     toMail: () => facing(POSTBOX, -1.4),
@@ -1838,6 +1844,8 @@ tut = createTutorial({
     throughDoor(() => { const c = field.confine(x, z); me.x = c.x; me.z = c.z; me.yaw = me.camYaw = yaw; me.idle = 0; me.walk = 0; });
   },
   ding: () => audio.snowFx('ding'),
+  onStamp: (key) => { if (key === 'look') firstTime('coach'); },      // (길잡이에서 걷기·둘러보기를 배웠으면 예전 안내 그림은 다시 나오지 않는다)
+  onOff: () => { if (!tut.stamped.includes('look')) coach.show(); },      // (길잡이를 마다하면 걷기·둘러보기 안내 그림만이라도)
   reward: (late) => {
     const hat = ITEMS.find((i) => i.slot === 'hat' && i.n === 1);
     if (hat) addToCloset(hat);      // 다 모으면 산타 모자 (오른쪽 위 옷장에서 써 볼 수 있다)
@@ -1850,7 +1858,7 @@ function fillCoach() {
   $('#coach .look b').innerHTML = coarse ? '끌어서 둘러보기<br><small>두 손가락으로 가까이·멀리</small>' : '마우스로 끌어 둘러보기<br><small>휠로 가까이·멀리</small>';
 }
 if (TUT && tut.seen) $('#tut-again').hidden = false;
-$('#tut-again').addEventListener('click', () => { tutAgain = true; $('#enter').click(); });
+$('#tut-again').addEventListener('click', (e) => { e.currentTarget.blur(); tutAgain = true; $('#enter').click(); });
 
 $('#mute').addEventListener('click', () => {
   audio.setMuted(!audio.muted);

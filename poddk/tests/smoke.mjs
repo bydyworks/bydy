@@ -1631,6 +1631,7 @@ try {
     t = await tut();
     assert(t.state === 'on' && t.step === 'walk' && t.hud === '0', '좋아요를 누르면 걷기부터 (시계 자리에 카드): ' + JSON.stringify(t));
     await walk(p, 0, 1, 7);
+    await snow(p, () => { const s = window.__snow; while (s.gift && s.gift.taps < 3) s.tapGift(); if (s.gift) s.closeGift(); });      // (걷다가 선물 상자에 닿았으면 닫는다)
     await until(async () => (await tut()).step === 'look', { what: '걷기 도장 다음은 둘러보기' });
     assert((await tut()).n === 1, '걷기 도장이 찍히지 않았다');
     // 카드에 없는 놀이를 먼저 해도 도장이 찍힌다 (파닥파닥)
@@ -1666,13 +1667,13 @@ try {
     assert(await snow(q, () => !document.querySelector('#closet').hidden), '산타 모자를 받아 옷장 단추가 나타나야 한다');
   });
 
-  await test('크리스마스 장식: 철에는 가장자리 전나무 숲·지팡이 사탕·빛 터널·광장이 보이고 광장의 선물 상자는 막혀 있다. 철이 아니면 모두 사라지고 막힘도 없다', async () => {
+  await test('크리스마스 장식: 철에는 가장자리 전나무 숲·지팡이 사탕·빛 터널·선물 광장이 보이고 (크리스마스 트리는 가운데 하나뿐) 광장의 선물 상자는 막혀 있다. 철이 아니면 모두 사라지고 막힘도 없다', async () => {
     const p = await page('t=19:30&speed=0&xmas=1');
     await sleep(600);
     const on = await snow(p, () => { const s = window.__snow; return { vis: s.decor.group.visible, bulbs: s.decor.bulbs, blocked: s.decor.blocks.filter((b) => b.r > 0).length }; });
-    assert(on.vis && on.bulbs > 300 && on.blocked > 20, '크리스마스 장식이 보이고 막혀야 한다: ' + JSON.stringify(on));
+    assert(on.vis && on.bulbs > 100 && on.blocked > 20, '크리스마스 장식이 보이고 막혀야 한다: ' + JSON.stringify(on));
     const into = await snow(p, async () => { const s = window.__snow, { PLAZA } = await import('./js/decor.js'); s.teleport(PLAZA.x, PLAZA.z); return Math.hypot(s.me.x - PLAZA.x, s.me.z - PLAZA.z); });
-    assert(into > 1.5, '광장 트리 자리로 들어갈 수 있다: ' + into);
+    assert(into > 1.5, '광장 가운데 선물 더미 자리로 들어갈 수 있다: ' + into);
     const q = await page('t=19:30&speed=0&xmas=0');
     await sleep(600);
     const off = await snow(q, () => { const s = window.__snow; return { vis: s.decor.group.visible, blocked: s.decor.blocks.filter((b) => b.r > 0).length }; });
