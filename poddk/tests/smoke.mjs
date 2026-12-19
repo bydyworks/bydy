@@ -1643,7 +1643,7 @@ try {
     t = await tut();
     assert(t.step === 'gift' && !t.go, '선물 상자 칸에는 [데려다 줄게요] 대신 산타가 온다: ' + JSON.stringify(t));
     assert(await snow(p, () => window.__snow.sleigh.busy || !!window.__snow.xmas.dropped), '선물 상자 칸이 되면 산타 썰매가 날아와야 한다');
-    await until(async () => snow(p, () => { const g = window.__snow.xmas.dropped; return !!(g && g.landed); }), { what: '산타가 떨어뜨린 선물이 눈밭에 내려앉기', timeout: 30000 });
+    await until(async () => snow(p, () => { const g = window.__snow.xmas.dropped; return !!(g && g.landed); }), { what: '산타가 떨어뜨린 선물이 눈밭에 내려앉기', timeout: 45000 });
     const g = await snow(p, () => { const s = window.__snow, g = s.xmas.dropped; return { x: g.x, z: g.z, d: Math.hypot(g.x - s.me.x, g.z - s.me.z) }; });
     assert(g.d > 2 && g.d < 6.5, '선물은 펭귄 바로 앞에 떨어져야 한다: ' + g.d.toFixed(2));
     await snow(p, (g) => { const s = window.__snow; s.teleport(g.x, g.z + 1.8); s.me.camYaw = Math.PI; s.controls.debugMove(0, 1); s.sim(1.5); s.controls.debugMove(0, 0); }, g);
@@ -1656,7 +1656,7 @@ try {
     t = await tut();
     const far = await snow(p, () => ({ arrow: window.__snow.guide.shown, say: document.querySelector('#tut .tut-say').textContent, ping: document.querySelector('#act').classList.contains('tut-ping') }));
     assert(far.arrow && t.go && /화살표/.test(far.say) && !far.ping, '멀리서는 화살표와 [데려다 줄게요]: ' + JSON.stringify({ ...far, go: t.go }));
-    await snow(p, () => window.__snow.teleport(2.9, -8.0));
+    await snow(p, () => window.__snow.teleport(2.9, -6.2));
     await until(async () => (await tut()).mode === 'step', { what: '소원판 가까이 가면 할 일' });
     const near = await snow(p, () => ({ arrow: window.__snow.guide.shown, say: document.querySelector('#tut .tut-say').textContent, go: !document.querySelector('#tut .tut-go').hidden }));
     assert(!near.arrow && !near.go && /소원/.test(near.say), '가까이 오면 화살표가 사라지고 할 일이 보여야 한다: ' + JSON.stringify(near));

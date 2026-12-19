@@ -33,7 +33,8 @@ export function createGuide(scene, { heightAt = () => 0 } = {}) {
     m.scale.setScalar(0.5); m.rotation.y = Math.PI; m.position.set(0, 0.045, 0.75 + i * 0.5);
     holder.add(m); return m;
   });
-  for (const o of [edge, face, ...minis]) o.renderOrder = 3;
+  edge.renderOrder = 3; face.renderOrder = 4; for (const m of minis) m.renderOrder = 4;      // (테두리 → 노란 면 → 작은 화살표 차례로: 같은 값이면 겹친 순서가 흔들린다)
+  holder.rotation.order = 'YXZ';                                       // (가리키는 쪽으로 돌린 뒤, 언덕 비탈을 따라 앞뒤로 기울인다)
 
   // 가야 할 자리의 빛기둥 (아래가 진하고 위로 갈수록 흐려진다) + 바닥의 빛 고리
   const tex = (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 64; const g = c.getContext('2d'); const r = g.createLinearGradient(0, 64, 0, 0); r.addColorStop(0, 'rgba(255,226,140,0.85)'); r.addColorStop(0.5, 'rgba(255,226,140,0.3)'); r.addColorStop(1, 'rgba(255,226,140,0)'); g.fillStyle = r; g.fillRect(0, 0, 4, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
@@ -58,7 +59,9 @@ export function createGuide(scene, { heightAt = () => 0 } = {}) {
       const yaw = Math.atan2(dx, dz), push = (time * 1.3) % 1;
       const ahead = Math.min(AHEAD, d * 0.6) + push * 0.35;      // (다 와 갈 때는 지나치지 않게)
       const ax = me.x + dx / d * ahead, az = me.z + dz / d * ahead;
-      root.position.set(ax, heightAt(ax, az), az);
+      const ux = dx / d, uz = dz / d, h0 = heightAt(ax - ux * 0.8, az - uz * 0.8), h1 = heightAt(ax + ux * 1.6, az + uz * 1.6);
+      root.position.set(ax, Math.max(heightAt(ax, az), (h0 + h1) / 2) + 0.03, az);
+      holder.rotation.x = -Math.atan2(h1 - h0, 2.4);              // 비탈에서는 비탈을 따라 기울인다 (묻히거나 뜨지 않게)
       root.scale.setScalar(SIZE);
       holder.rotation.y = yaw;
       const fade = push < 0.75 ? 1 : 1 - (push - 0.75) / 0.25 * 0.5;
