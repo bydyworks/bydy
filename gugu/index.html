@@ -10,6 +10,7 @@
   #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
   #stage { position: relative; width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9;
     font-size: clamp(11px, 1.9vw, 20px); font-weight: 700; }
+  #stage { touch-action: none; user-select: none; -webkit-user-select: none; }
   canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; cursor: crosshair; }
   #top { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between;
     padding: 1.2% 1.8%; text-shadow: 0 2px 0 #000; pointer-events: none; }
@@ -51,7 +52,7 @@
       <p id="desc">금연 골목에서 담배 피우는 비둘기 직장인을 찾아 물총으로 불을 끄세요.<br>
         연기가 쌓여 <b>공기질</b>이 바닥나기 전에 전부 꺼야 합니다. 물이 떨어지면 빨간 <b>소화전</b> 옆에서 채우세요.<br>
         초록 <b>흡연부스</b> 안에서 피우는 비둘기는 쏘면 안 됩니다. 민원 3건이면 실패입니다.<br>
-        이동 W A S D · 둘러보기 마우스(또는 ← →) · 물 쏘기 마우스 버튼(또는 스페이스)</p>
+        <span id="keys">이동 W A S D · 둘러보기 마우스(또는 ← →) · 물 쏘기 마우스 버튼(또는 스페이스)</span></p>
       <p class="go" id="go">화면을 클릭하면 시작합니다</p>
     </div>
   </div>
@@ -198,6 +199,7 @@
     if (S.over) reset();
     started = true;
     overlay.classList.add('hidden');
+    try { window.focus(); } catch (e) {}            // 다른 페이지 안에 끼워져 있어도 키 입력을 받도록
     if (canvas.requestPointerLock) { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
   }
   overlay.addEventListener('click', start);
@@ -209,12 +211,60 @@
     if (['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
   });
   addEventListener('keyup', e => { keys[e.code] = false; });
+  // 마우스 잠금이 되면 그대로 돌고, 막힌 환경(앱 안 미리보기 등)에서는
+  // 화면 위에서 움직인 만큼 돌고 좌우 가장자리에 대면 계속 돈다
+  let edgeTurn = 0;
   addEventListener('mousemove', e => {
-    if (document.pointerLockElement === canvas) player.a += e.movementX * 0.0025;
+    if (!started) return;
+    if (document.pointerLockElement === canvas) { player.a += e.movementX * 0.0025; edgeTurn = 0; return; }
+    player.a += (e.movementX || 0) * 0.004;
+    const r = canvas.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width;
+    edgeTurn = fx < 0.15 ? -(0.15 - fx) / 0.15 : fx > 0.85 ? (fx - 0.85) / 0.15 : 0;
+    edgeTurn = Math.max(-1, Math.min(1, edgeTurn));
   });
+  document.addEventListener('mouseleave', () => { edgeTurn = 0; });
+
+  // 터치: 화면 왼쪽 절반은 이동 스틱, 오른쪽 절반은 끌어서 둘러보기 + 누르는 동안 물 쏘기
+  const touch = { moveId: null, ox: 0, oy: 0, f: 0, s: 0, lookId: null, lx: 0 };
+  const stage = $('stage');
+  stage.addEventListener('touchstart', e => {
+    if (!started) return;
+    e.preventDefault();
+    const r = stage.getBoundingClientRect();
+    for (const t of e.changedTouches) {
+      if (t.clientX - r.left < r.width / 2) {
+        if (touch.moveId === null) { touch.moveId = t.identifier; touch.ox = t.clientX; touch.oy = t.clientY; }
+      } else if (touch.lookId === null) { touch.lookId = t.identifier; touch.lx = t.clientX; keys.Touch = true; }
+    }
+  }, { passive: false });
+  stage.addEventListener('touchmove', e => {
+    if (!started) return;
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      if (t.identifier === touch.moveId) {
+        const c = v => Math.max(-1, Math.min(1, v / 45));
+        touch.s = c(t.clientX - touch.ox); touch.f = -c(t.clientY - touch.oy);
+      } else if (t.identifier === touch.lookId) {
+        player.a += (t.clientX - touch.lx) * 0.007; touch.lx = t.clientX;
+      }
+    }
+  }, { passive: false });
+  const touchEnd = e => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === touch.moveId) { touch.moveId = null; touch.f = touch.s = 0; }
+      if (t.identifier === touch.lookId) { touch.lookId = null; keys.Touch = false; }
+    }
+  };
+  stage.addEventListener('touchend', touchEnd);
+  stage.addEventListener('touchcancel', touchEnd);
+  if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+    $('keys').innerHTML = '터치: 화면 <b>왼쪽</b>을 누른 채 끌면 이동 · <b>오른쪽</b>을 누르면 물 쏘기, 끌면 둘러보기<br>' +
+      '키보드: 이동 W A S D · 둘러보기 마우스(또는 ← →) · 물 쏘기 마우스 버튼(또는 스페이스)';
+  }
+
   addEventListener('mousedown', e => { if (e.button === 0) keys.Mouse = true; });
   addEventListener('mouseup', e => { if (e.button === 0) keys.Mouse = false; });
-  addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+  addEventListener('blur', () => { for (const k in keys) keys[k] = false; edgeTurn = 0; });
 
   // ---------- 한 줄 광선 ----------
   function castRay(rx, ry) {
@@ -292,10 +342,11 @@
     const cs = Math.cos(player.a), sn = Math.sin(player.a);
     if (keys.ArrowLeft) player.a -= 2.2 * dt;
     if (keys.ArrowRight) player.a += 2.2 * dt;
-    const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
-    const s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+    player.a += edgeTurn * 2.4 * dt;
+    const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) + touch.f;
+    const s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + touch.s;
     if (f || s) {
-      const n = Math.hypot(f, s), sp = 2.6 * dt / n;
+      const n = Math.max(1, Math.hypot(f, s)), sp = 2.6 * dt / n;
       const vx = (cs * f - sn * s) * sp, vy = (sn * f + cs * s) * sp;
       if (!blocked(player.x + vx, player.y, 0.2)) player.x += vx;
       if (!blocked(player.x, player.y + vy, 0.2)) player.y += vy;
@@ -310,7 +361,7 @@
     refilling = HYDRANTS.some(([hx, hy]) => Math.hypot(hx - player.x, hy - player.y) < HYDRANT_REACH);
     if (refilling && S.water < 100) { S.water = Math.min(100, S.water + WATER_FILL * dt); hint('급수 중…'); }
 
-    const wantFire = !!(keys.Mouse || keys.Space);
+    const wantFire = !!(keys.Mouse || keys.Space || keys.Touch);
     stream = null;
     if (wantFire && S.water <= 0) {
       hint('물이 떨어졌어요! 빨간 소화전을 찾으세요');
