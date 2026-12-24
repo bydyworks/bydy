@@ -1630,13 +1630,16 @@ try {
     await p.click('#tut .tut-yes');
     t = await tut();
     assert(t.state === 'on' && t.step === 'walk' && t.hud === '0', '좋아요를 누르면 걷기부터 (시계 자리에 카드): ' + JSON.stringify(t));
-    await walk(p, 0, 1, 7);
-    await snow(p, () => { const s = window.__snow; while (s.gift && s.gift.taps < 3) s.tapGift(); if (s.gift) s.closeGift(); });      // (걷다가 선물 상자에 닿았으면 닫는다)
+    for (let i = 0; i < 4 && (await tut()).step === 'walk'; i++) {      // (걷다가 선물 상자에 닿아 멈췄으면 닫고 더 걷는다)
+      await walk(p, i % 2 ? -1 : 0, 1, 7);
+      await snow(p, () => { const s = window.__snow; while (s.gift && s.gift.taps < 3) s.tapGift(); if (s.gift) s.closeGift(); });
+      await sleep(300);
+    }
     await until(async () => (await tut()).step === 'look', { what: '걷기 도장 다음은 둘러보기' });
-    assert((await tut()).n === 1, '걷기 도장이 찍히지 않았다');
+    assert(await snow(p, () => window.__snow.tut.stamped.includes('walk')), '걷기 도장이 찍히지 않았다');
     // 카드에 없는 놀이를 먼저 해도 도장이 찍힌다 (파닥파닥)
     await snow(p, () => document.querySelector('#flap').click());
-    await until(async () => (await tut()).n === 2, { what: '파닥파닥 도장' });
+    await until(async () => snow(p, () => window.__snow.tut.stamped.includes('flap')), { what: '파닥파닥 도장' });
     // 건너뛰다 보면 데려다 주는 칸(선물 상자)이 나온다
     for (let i = 0; i < 6 && (await tut()).step !== 'gift'; i++) await snow(p, () => document.querySelector('#tut .tut-skip').click());
     await until(async () => { const s = await snow(p, () => window.__snow.me); return !s.slide && !s.angel && !s.flap; }, { what: '놀이가 끝나기' });
@@ -1812,22 +1815,29 @@ try {
     assert(await p.evaluate(() => document.querySelector('#postcard').hidden), '닫히지 않는다');
   });
 
-  await test('매시 정각부터 5분 동안 산타가 트리 옆에 나와 "허허허" 웃고, 머리 위에 "메리 크리스마스~" 말풍선이 뜬다', async () => {
-    const p = await page('t=15:01&speed=0');
-    const here = () => p.evaluate(() => ({ santa: window.__snow.xmas.santaHere, say: document.querySelector('#santa-say').classList.contains('show'), text: document.querySelector('#santa-say').textContent, fx: window.__snow.audio.snowFx.filter((k) => k === 'hohoho').length }));
-    await until(async () => (await here()).santa, { what: '정각의 산타' });
-    await until(async () => (await here()).say, { what: '말풍선' });
-    await until(async () => (await here()).fx === 1, { what: '허허허' });
-    let h = await here();
-    assert(h.text === '메리 크리스마스~' && h.fx === 1, '말풍선과 웃음: ' + JSON.stringify(h));
-    for (const [t, want] of [['15:04', true], ['15:06', false], ['15:30', false], ['16:00', true], ['23:59', false]]) {
+  await test('크리스마스 동안 산타가 내내 트리 옆에 계시고, 다가가면 돌아보며 "허허허" 웃고 "메리 크리스마스~" 말풍선이 뜬다', async () => {
+    const p = await page('t=15:20&speed=0&xmas=1');
+    const here = () => p.evaluate(() => ({ santa: window.__snow.xmas.santaHere, say: document.querySelector('#santa-say').classList.contains('show'), text: document.querySelector('#santa-say').textContent, fx: window.__snow.audio.snowFx.filter((k) => k === 'hohoho').length, greeted: window.__snow.xmas.greeted }));
+    for (const t of ['15:20', '15:45', '03:10']) {      // (정각이 아니어도)
       await snow(p, (x) => window.__snow.clock.setTime(x), t);
-      await until(async () => (await here()).santa === want, { what: t + (want ? ' 에 산타가 있어야' : ' 에는 산타가 없어야') });
+      await until(async () => (await here()).santa, { what: t + ' 에도 산타가 있어야' });
     }
-    // 멀리 있으면 말풍선은 뜨지 않는다
-    await snow(p, () => { const s = window.__snow; s.clock.setTime('16:01'); s.teleport(0, 60); });
+    // 멀리 있으면 말풍선도 웃음도 없다
+    await snow(p, () => window.__snow.teleport(0, 40));
     await sleep(700);
-    assert(!(await here()).say, '멀리 있는데 말풍선이 떴다');
+    let h = await here();
+    assert(!h.say && h.greeted === 0, '멀리 있는데 말풍선이나 웃음: ' + JSON.stringify(h));
+    // 다가가면
+    await snow(p, () => { const s = window.__snow, a = s.xmas.santaAt; s.teleport(a.x - 1.5, a.z + 3.5); });
+    await until(async () => (await here()).say, { what: '다가가면 말풍선' });
+    await until(async () => (await here()).greeted === 1, { what: '허허허' });
+    h = await here();
+    assert(h.text === '메리 크리스마스~' && h.fx >= 1, '말풍선과 웃음: ' + JSON.stringify(h));
+    const turned = await snow(p, () => { const s = window.__snow, a = s.xmas.santaAt, want = Math.atan2(s.me.x - a.x, s.me.z - a.z), d = s.xmas.santa.rotation.y - want; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); });
+    assert(turned < 0.5, '산타가 펭귄 쪽을 돌아봐야 한다: ' + turned.toFixed(2));
+    // 멀어지면 말풍선이 사라진다
+    await snow(p, () => window.__snow.teleport(0, 40));
+    await until(async () => !(await here()).say, { what: '멀어지면 말풍선이 사라지기' });
   });
 
   await test('?xmas=0 이면 선물도 산타도 없다', async () => {

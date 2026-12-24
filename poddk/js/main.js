@@ -1227,7 +1227,7 @@ const TIPS = [
   { text: '트리 옆 우체통에서 친구를 초대할 수 있어요 💌' },
   { text: '선물을 찾으면 옷장에서 골라 입어 보세요 🧥', xmas: true },
   { text: '이글루 방석에 앉아 주사위 놀이를 할 수 있어요 🎲' },
-  { text: '산타는 매시 정각에 트리 앞에서 잠깐 볼 수 있대요 🎅', xmas: true },
+  { text: '크리스마스 동안 트리 옆에 산타 할아버지가 계세요. 다가가 봐요 🎅', xmas: true },
   { text: '눈 위에서 ⛄ 단추로 눈을 굴려 눈사람을 만들어 봐요' },
   { text: '트리 뒤 소원판에 크리스마스 소원을 붙여 봐요 🎄', xmas: true },
   { text: '친구 곁에서 👋 인사, 조금 떨어져서 ❄️ 눈덩이!' },
@@ -1397,14 +1397,14 @@ function flakeFound(g) {
 
 function placeSantaSay() {
   const el = $('#santa-say');
-  let show = started && xmas.santaHere && Math.hypot(me.x - xmas.santaAt.x, me.z - xmas.santaAt.z) < 30;
+  let show = started && me.inside === null && xmas.santaClose;      // 곁에 다가가면 "메리 크리스마스~"
   if (show) {
     sayAt.copy(xmas.santaHead).project(camera);
     show = sayAt.z < 1 && Math.abs(sayAt.x) < 1.1 && Math.abs(sayAt.y) < 1.1;
     const half = el.offsetWidth / 2 + 10;      // 말풍선이 화면 밖으로 잘리지 않게
     if (show) el.style.left = Math.min(innerWidth - half, Math.max(half, (sayAt.x + 1) / 2 * innerWidth)) + 'px', el.style.top = Math.max(60, (1 - sayAt.y) / 2 * innerHeight) + 'px';
   }
-  if (el.classList.contains('show') !== show) el.classList.toggle('show', show);
+  if (el.classList.contains('show') !== show) { el.classList.toggle('show', show); if (show) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); } }      // (뜰 때 통 튀어 오른다)
 }
 
 // ---------- 처음의 길잡이 ----------

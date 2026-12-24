@@ -365,6 +365,8 @@ body[data-sky="night"] .badge.time { color: #5a63c4; }
   background: rgba(255, 255, 255, 0.9); box-shadow: 0 6px 16px rgba(36, 64, 110, 0.2); transform: translate(-50%, -100%); }
 #santa-say::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 14px; height: 14px; margin-left: -7px; background: inherit; transform: rotate(45deg); border-radius: 0 0 4px 0; }
 #santa-say.show { opacity: 1; }
+#santa-say.pop { animation: santa-pop .5s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes santa-pop { from { transform: translate(-50%, -100%) scale(.4); } to { transform: translate(-50%, -100%) scale(1); } }
 
 /* 내 이름: 처음 화면과 위쪽 정보 상자에 */
 .start-card .me-name { margin: -8px 0 14px; font-size: 14px; font-weight: 700; color: var(--brown-soft); display: flex; align-items: center; justify-content: center; gap: 4px; }
