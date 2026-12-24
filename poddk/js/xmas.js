@@ -1,8 +1,8 @@
 // 크리스마스 이벤트 (11월 19일부터 12월 31일까지, 한국 시간).
 //   · 눈밭 곳곳에 포장된 선물 상자가 열 개 놓여 있다. 펭귄이 닿으면 선물이 화면에 나오고, 톡톡톡 세 번 두드리면 포장이 뜯어지며 선물이 나온다.
 //     연 선물은 모으지 않는다. 연 상자는 사라지고, 얼마 뒤 다른 곳에 새 상자가 놓인다 (늘 열 개).
-//   · 매시 정각부터 5분 동안 산타가 트리 옆에 나타나 "허허허" 웃고, 머리 위에 "메리 크리스마스~" 말풍선이 뜬다.
-// 주소에 ?xmas=0 을 붙이면 이벤트를 끄고, ?xmas=1 이면 철이 아니어도 켠다. ?santahere 를 붙이면 산타가 바로 트리 옆에 나온다.
+//   · 이벤트 동안 산타 할아버지가 내내 트리 옆에 계신다. 펭귄이 다가가면 돌아보며 "허허허" 웃고, 머리 위에 "메리 크리스마스~" 말풍선이 뜬다.
+// 주소에 ?xmas=0 을 붙이면 이벤트를 끄고, ?xmas=1 이면 철이 아니어도 켠다.
 import * as THREE from 'three';
 import { kst, stormPhase } from './clock.js';
 
@@ -19,7 +19,7 @@ const COUNT = 10, MAX = 24;          // 혼자일 때 이만큼 놓여 있고, �
 const TOUCH = 1.25;                 // 펭귄이 이만큼 다가가면 선물을 발견한다
 const RESPAWN = [60, 120];          // 연 상자가 다른 곳에 다시 놓이기까지 (초)
 const SANTA_AT = { x: 2.7, z: 4.3 };  // 트리 옆, 들어오는 쪽에서 잘 보이는 자리
-const SANTA_MIN = 5;                // 매시 정각부터 이만큼(분) 머문다
+const NEAR = 6;                     // 펭귄이 이만큼 다가오면 산타가 웃으며 "메리 크리스마스~"
 const PAPER = ['#e8503f', '#3f8f6a', '#4f7fd0', '#e7b23c', '#c066b8', '#f08aa0'];
 const RIBBON = ['#fff3c4', '#ffffff', '#ffd75e', '#f9e1e6'];
 
@@ -31,11 +31,6 @@ export function season(ms) {
   const d = new Date(kst(ms).dayStart + 9 * 3600e3);       // 한국 날짜
   const m = d.getUTCMonth() + 1, day = d.getUTCDate();
   return (m === 11 && day >= 19) || m === 12;
-}
-/** 지금 산타가 트리 옆에 있는가 (매시 정각부터 5분) */
-export function santaHere(ms) {
-  const h = kst(ms).hour;
-  return (h % 1) * 60 < SANTA_MIN;
 }
 
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, ...o });
@@ -160,10 +155,10 @@ export function createXmas(scene, { free, nearTree = () => false, crumble }) {
 
   const santa = santaMesh();
   santa.position.set(SANTA_AT.x, 0, SANTA_AT.z);
-  santa.rotation.y = Math.atan2(0 - SANTA_AT.x, 15 - SANTA_AT.z);      // 들어오는 쪽(트리 앞)을 바라본다
+  const HOME_YAW = Math.atan2(0 - SANTA_AT.x, 15 - SANTA_AT.z);
+  santa.rotation.y = HOME_YAW;      // 들어오는 쪽(트리 앞)을 바라본다
   santa.visible = false; scene.add(santa);
-  const forced = q.has('santahere');
-  let wasHere = false, laughIn = 0, laughT = 9, on = false, wasBuried = false;
+  let wasHere = false, laughIn = 0, laughT = 9, on = false, wasBuried = false, close = false, greeted = 0;
   let gift = null;                   // 산타가 떨어뜨려 준 선물 (길잡이)
   const ready = (g) => g && !g.open && g.landed && g.mesh.visible;
   const FALL = 0.95;
@@ -200,6 +195,10 @@ export function createXmas(scene, { free, nearTree = () => false, crumble }) {
     },
     get on() { return on; },
     get santaHere() { return santa.visible; },
+    /** 펭귄이 산타 곁에 있나 (말풍선을 띄울 때) */
+    get santaClose() { return santa.visible && close; },
+    /** 다가가서 인사받은 횟수 (점검용) */
+    get greeted() { return greeted; },
     /** 펭귄이 인사하면 산타가 손을 흔들며 허허허 웃는다 (laugh 를 부른다) */
     greet(laugh) { if (!santa.visible) return false; laughT = 0; laughIn = Math.max(laughIn, 6); if (laugh) laugh(); return true; },
     /** 산타의 머리 위 (말풍선을 띄울 자리) */
@@ -261,13 +260,19 @@ export function createXmas(scene, { free, nearTree = () => false, crumble }) {
         g.glint.material.opacity = 0.55 + 0.45 * Math.max(0, Math.sin(time * 2.2 + g.i * 1.7));
         g.glint.scale.setScalar(0.38 + 0.14 * Math.sin(time * 3.1 + g.i));
       }
-      const here = on && (forced || santaHere(now));
+      const here = on;                                        // 크리스마스 동안 내내 트리 옆에 계신다
       santa.visible = here;
-      if (!here) { wasHere = false; return; }
-      const near = Math.hypot(me.x - SANTA_AT.x, me.z - SANTA_AT.z) < 30;
-      if (!wasHere) { wasHere = true; crumble.puff(SANTA_AT.x, SANTA_AT.z, 1.1); laughIn = 0.4; }
+      if (!here) { wasHere = false; close = false; return; }
+      if (!wasHere) { wasHere = true; crumble.puff(SANTA_AT.x, SANTA_AT.z, 1.1); }
+      // 펭귄이 가까이 다가오면 그쪽을 돌아보며 "허허허" 웃고 "메리 크리스마스~" (조금 멀어졌다가 다시 오면 또)
+      const dist = Math.hypot(me.x - SANTA_AT.x, me.z - SANTA_AT.z);
+      const was = close;
+      close = dist < (close ? NEAR + 1.5 : NEAR);
       laughIn -= dt;
-      if (laughIn <= 0 && near) { laughIn = 22; laughT = 0; laugh(); }
+      if (close && !was && laughIn <= 0) { laughIn = 6; laughT = 0; greeted++; laugh(); }
+      const face = close ? Math.atan2(me.x - SANTA_AT.x, me.z - SANTA_AT.z) : HOME_YAW;
+      let turn = face - santa.rotation.y; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+      santa.rotation.y += turn * Math.min(1, dt * 4);
       // 웃을 때 배를 잡고 들썩이며 손을 흔든다
       laughT += dt;
       const u = santa.userData, shake = laughT < 1.6 ? Math.sin(laughT * 22) * 0.04 * (1 - laughT / 1.6) : 0;
