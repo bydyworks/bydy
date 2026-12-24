@@ -114,6 +114,7 @@ function crossing(pts) {
       v += Math.max(0, o.r - 1.6 - d);
     }
   }
+  for (const P of pts) v += Math.max(0, Math.hypot(P.x, P.z) - ROAM);
   return v;
 }
 /** n 번째 토막 (n = 구간 번호 × 6 + 토막 번호): 어디서 어디로, 언제부터, 걷는 데 얼마나 */
@@ -128,7 +129,7 @@ const angleDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 function clear(x, z) {
   for (const o of AVOID) {
     const dx = x - o.x, dz = z - o.z, d = Math.hypot(dx, dz), keep = o.r - 1.6;
-    if (d < keep && d > 1e-6) return { x: o.x + dx * keep / d, z: o.z + dz * keep / d };
+    if (d < keep && d > 1e-6) { const px = o.x + dx * keep / d, pz = o.z + dz * keep / d, r = Math.hypot(px, pz); return r > ROAM ? { x: px * ROAM / r, z: pz * ROAM / r } : { x: px, z: pz }; }      // (들판 끝 쪽으로 밀려 나가지는 않게)
   }
   return { x, z };
 }
