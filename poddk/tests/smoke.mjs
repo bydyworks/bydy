@@ -1636,10 +1636,10 @@ try {
       await sleep(300);
     }
     await until(async () => (await tut()).step === 'look', { what: '걷기 도장 다음은 둘러보기' });
-    assert((await tut()).n === 1, '걷기 도장이 찍히지 않았다');
+    assert(await snow(p, () => window.__snow.tut.stamped.includes('walk')), '걷기 도장이 찍히지 않았다');
     // 카드에 없는 놀이를 먼저 해도 도장이 찍힌다 (파닥파닥)
     await snow(p, () => document.querySelector('#flap').click());
-    await until(async () => (await tut()).n === 2, { what: '파닥파닥 도장' });
+    await until(async () => snow(p, () => window.__snow.tut.stamped.includes('flap')), { what: '파닥파닥 도장' });
     // 건너뛰다 보면 데려다 주는 칸(선물 상자)이 나온다
     for (let i = 0; i < 6 && (await tut()).step !== 'gift'; i++) await snow(p, () => document.querySelector('#tut .tut-skip').click());
     await until(async () => { const s = await snow(p, () => window.__snow.me); return !s.slide && !s.angel && !s.flap; }, { what: '놀이가 끝나기' });

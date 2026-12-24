@@ -56,14 +56,22 @@ function route(b, k = 0) {
   let pts = cache.get(key);
   if (pts) return pts;
   const A = spot(b, k), B = spot(b + 1, k), dx = B.x - A.x, dz = B.z - A.z, len = Math.hypot(dx, dz) || 1;
-  const nx = -dz / len, nz = dx / len, amp = Math.min(14, len * 0.22);
-  pts = [A];
-  for (let i = 1; i < LEGS; i++) {
-    const t = i / LEGS, side = (rand(b, 10 + i + k * 1000) - 0.5) * 2 * amp, along = (rand(b, 30 + i + k * 1000) - 0.5) * amp * 0.6;
-    pts.push(keepIn({ x: A.x + dx * t + nx * side + (dx / len) * along, z: A.z + dz * t + nz * side + (dz / len) * along }));
+  const nx = -dz / len, nz = dx / len;
+  // 장애물 사이 좁은 틈에서는 돌아가는 길이 안 풀릴 때가 있다 (그러면 걷다가 휙 건너뛴다): 구불거림을 바꿔 가며 몇 번 그려 보고 가장 깨끗한 길을 고른다
+  let best = null, worst = Infinity;
+  for (let a = 0; a < 6 && worst > 0; a++) {
+    const amp = Math.min(14, len * 0.22) * (a < 3 ? 1 : a === 5 ? 0 : 1.6), salt = a * 97;
+    const cand = [{ ...A }];
+    for (let i = 1; i < LEGS; i++) {
+      const t = i / LEGS, side = (rand(b, 10 + i + k * 1000 + salt) - 0.5) * 2 * amp, along = (rand(b, 30 + i + k * 1000 + salt) - 0.5) * amp * 0.6;
+      cand.push(keepIn({ x: A.x + dx * t + nx * side + (dx / len) * along, z: A.z + dz * t + nz * side + (dz / len) * along }));
+    }
+    cand.push({ ...B });
+    detour(cand);
+    const v = crossing(cand);
+    if (v < worst) { worst = v; best = cand; }
   }
-  pts.push(B);
-  detour(pts);
+  pts = best;
   if (cache.size > 48) cache.clear();
   cache.set(key, pts);
   return pts;
@@ -75,7 +83,7 @@ function route(b, k = 0) {
  */
 function detour(pts) {
   const last = pts.length - 1;
-  for (let round = 0; round < 8; round++) {
+  for (let round = 0; round < 16; round++) {
     let moved = false;
     for (const o of AVOID) for (let i = 0; i < last; i++) {
       const P = pts[i], Q = pts[i + 1], dx = Q.x - P.x, dz = Q.z - P.z, len2 = dx * dx + dz * dz;
@@ -95,6 +103,19 @@ function detour(pts) {
   for (let i = 1; i < last; i++) { const r = Math.hypot(pts[i].x, pts[i].z); if (r > ROAM) { pts[i].x *= ROAM / r; pts[i].z *= ROAM / r; } }
 }
 
+/** 길이 장애물 안쪽(clear() 가 밀어낼 만큼)을 얼마나 파고드나: 0 이면 깨끗하다 */
+function crossing(pts) {
+  let v = 0;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const P = pts[i], Q = pts[i + 1], dx = Q.x - P.x, dz = Q.z - P.z, len2 = dx * dx + dz * dz;
+    if (len2 < 1e-9) continue;
+    for (const o of AVOID) {
+      const t = clamp(-((P.x - o.x) * dx + (P.z - o.z) * dz) / len2, 0, 1), d = Math.hypot(P.x + dx * t - o.x, P.z + dz * t - o.z);
+      v += Math.max(0, o.r - 1.6 - d);
+    }
+  }
+  return v;
+}
 /** n 번째 토막 (n = 구간 번호 × 6 + 토막 번호): 어디서 어디로, 언제부터, 걷는 데 얼마나 */
 function leg(n, k = 0) {
   const b = Math.floor(n / LEGS), i = n - b * LEGS, pts = route(b, k);
