@@ -39,6 +39,10 @@
     hawk: (v = 1, p = 1) => { for (let i = 0; i < 9; i++) hiss('bandpass', (520 + i * 70) * p, 380 * p, 3, 0.5 * v * (0.5 + i / 12), 0.045, i * 0.055); tone('sawtooth', 74 * p, 128 * p, 0.3 * v, 0.5, 0, out, 0.12); hiss('highpass', 2600, 4200, 0.8, 0.16 * v, 0.5, 0, out, 0.2); },
     ptui: (v = 1) => { hiss('highpass', 1800, 5200, 0.7, 0.6 * v, 0.06); tone('sine', 420, 130, 0.5 * v, 0.07); }, plop: (v = 1) => { tone('sine', 300, 90, 0.45 * v, 0.1); hiss('lowpass', 1300, 300, 2, 0.4 * v, 0.1); },
     sticky: () => { tone('sine', 140, 420, 0.3, 0.09); hiss('bandpass', 700, 1900, 4, 0.35, 0.08, 0.03); }, goo: () => { S.plop(1.6); hiss('lowpass', 900, 200, 3, 0.8, 0.35); tone('sine', 190, 60, 0.6, 0.3); }, wash: () => { hiss('bandpass', 1500, 3800, 2, 0.4, 0.16); tone('sine', 880, 1320, 0.14, 0.1, 0.04); }, wipe: () => { hiss('bandpass', 900, 2600, 3, 0.6, 0.22, 0, out, 0.05); tone('sine', 700, 1500, 0.12, 0.2); },
+    // 감전, 안개, 과열, 펑
+    zap: (v = 1) => { for (let i = 0; i < 9; i++) { tone('sawtooth', 110 + R() * 60, 60 + R() * 200, 0.26 * v, 0.05, i * 0.055); hiss('highpass', 3200, 6000, 1, 0.3 * v * R(), 0.03, i * 0.055); } tone('square', 60, 55, 0.2 * v, 0.5); },
+    mist: () => { hiss('highpass', 900, 3600, 0.6, 0.6, 0.6, 0, out, 0.12); tone('sine', 1400, 500, 0.1, 0.5); }, heat: () => { tone('sawtooth', 140, 1150, 0.16, 1, 0, out, 0.2); hiss('bandpass', 900, 5200, 3, 0.4, 1, 0, out, 0.5); }, beam: () => { hiss('bandpass', 2600, 2100, 0.7, 0.7, 1.7, 0, out, 0.05); tone('sawtooth', 96, 88, 0.3, 1.8); tone('square', 193, 180, 0.08, 1.8); },
+    burst: () => { tone('sine', 260, 45, 0.8, 0.2); hiss('lowpass', 5000, 400, 0.8, 0.8, 0.25); tone('triangle', 1800, 500, 0.2, 0.1); },
     rage: () => { tone('sawtooth', 82, 330, 0.4, 0.5); tone('sawtooth', 123, 495, 0.3, 0.5); hiss('lowpass', 400, 5000, 1, 0.6, 0.5, 0, out, 0.2); },
     cough: () => { for (const d of [0, 0.19]) { hiss('bandpass', 900, 420, 1.6, 0.8, 0.11, d); tone('sawtooth', 170, 95, 0.22, 0.1, d); } },
     hurry: () => { tone('square', 660, 660, 0.1, 0.09); tone('square', 660, 660, 0.1, 0.09, 0.16); },

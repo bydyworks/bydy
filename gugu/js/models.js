@@ -102,14 +102,18 @@
     constructor(model, o = {}) {
       this.m = G.MODELS[model]; const g = new THREE.BufferGeometry(), m = this.m;
       g.setAttribute('position', m.attr[0]); g.setAttribute('posB', m.attr[0]); g.setAttribute('uv', m.uvA); g.setIndex(m.idxA); g.boundingSphere = new THREE.Sphere(new V(0, 0.9, 0), 2.5);
-      this.u = { map: { value: m.map }, k: { value: 0 }, lit: { value: new V(1, 1, 1) }, flash: { value: new THREE.Vector4(1, 1, 1, 0) }, tint: { value: new V(1, 1, 1) }, wet: { value: 0 }, shp: { value: new THREE.Vector2(1, 0) }, ...G.shared };
+      this.u = { map: { value: m.map }, k: { value: 0 }, lit: { value: new V(1, 1, 1) }, flash: { value: new THREE.Vector4(1, 1, 1, 0) }, tint: { value: new V(1, 1, 1) }, wet: { value: 0 }, shp: { value: new THREE.Vector2(1, 0) }, zap: { value: 0 }, gho: { value: 0 }, ...G.shared };
       this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
         uniforms: this.u, side: THREE.DoubleSide,
-        vertexShader: `attribute vec3 posB; uniform float k; uniform vec2 shp; varying vec2 vU; varying vec3 vW; varying float vD; void main(){ vU=uv; vec3 p=mix(position,posB,k); float cx=1.-smoothstep(.22,.34,abs(p.x)); p=mix(p,vec3(0.,1.4,0.)+(p-vec3(0.,1.4,0.))*shp.x,smoothstep(1.36,1.44,p.y)*cx); p.xz*=1.+shp.y*exp(-pow((p.y-.95)/.2,2.))*cx; vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; vec4 e=viewMatrix*w; vD=-e.z; gl_Position=projectionMatrix*e; }`,
-        fragmentShader: `uniform sampler2D map; uniform vec3 lit,tint; uniform vec4 flash; uniform float wet; varying vec2 vU; ${G.GLSL_FOG}
-          void main(){ vec3 n=normalize(cross(dFdx(vW),dFdy(vW))); if(!gl_FrontFacing&&false) n=-n; float s=.62+.3*n.y+.22*dot(n,normalize(vec3(.6,.2,.7)));
+        vertexShader: `attribute vec3 posB; uniform float k; uniform vec2 shp; varying vec2 vU; varying vec3 vW,vP; varying float vD; void main(){ vU=uv; vec3 p=mix(position,posB,k); vP=p; float cx=1.-smoothstep(.22,.34,abs(p.x)); p=mix(p,vec3(0.,1.4,0.)+(p-vec3(0.,1.4,0.))*shp.x,smoothstep(1.36,1.44,p.y)*cx); p.xz*=1.+shp.y*exp(-pow((p.y-.95)/.2,2.))*cx; vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; vec4 e=viewMatrix*w; vD=-e.z; gl_Position=projectionMatrix*e; }`,
+        fragmentShader: `uniform sampler2D map; uniform vec3 lit,tint; uniform vec4 flash; uniform float wet,zap,gho,time; varying vec2 vU; varying vec3 vP; ${G.GLSL_FOG}
+          float bone(vec3 n){ vec3 p=vP; float x=abs(p.x), f=abs(dot(n,normalize(cameraPosition-vW))), b=0.;
+            if(p.y>1.4){ b=step(length(vec2(x,p.y-1.56)),.17); b*=step(.045,length(vec2(x-.06,p.y-1.58))); b*=1.-step(p.y,1.46)*step(.4,fract(p.x*28.)); }
+            else if(x<.21&&p.y>.8){ b=max(step(x,.028),step(.35,sin(p.y*88.))*step(.98,p.y)*step(x,.19-(1.35-p.y)*.12)); b=max(b,step(abs(p.y-.88),.045)*step(x,.15)); }
+            else b=step(.9,f); return b; }
+          void main(){ if(gho>0.&&fract(sin(dot(floor(gl_FragCoord.xy/2.),vec2(12.99,78.23))+floor(time*12.))*43758.5)<gho) discard; vec3 n=normalize(cross(dFdx(vW),dFdy(vW))); if(!gl_FrontFacing&&false) n=-n; float s=.62+.3*n.y+.22*dot(n,normalize(vec3(.6,.2,.7)));
           vec3 t=texture2D(map,vU).rgb*tint; float sp=pow(max(0.,dot(n,normalize(cameraPosition-vW+vec3(0.,3.,0.)))),18.)*wet;
-          vec3 c=t*(lit*s*(1.-.35*wet)+dyn()*1.2)+sp*.5; c=mix(c,flash.rgb,flash.a); gl_FragColor=vec4(${o.view ? 'c' : 'fogged(c)'},1.); }`,
+          vec3 c=t*(lit*s*(1.-.35*wet)+dyn()*1.2)+sp*.5; c=mix(c,flash.rgb,flash.a); if(zap>.5) c=mix(vec3(.02,.05,.2),vec3(.88,.98,1.),bone(n)); else if(zap>0.) c=c*.6+vec3(.15,.4,.75); gl_FragColor=vec4(${o.view ? 'c' : 'fogged(c)'},1.); }`,
       }));
       this.clip = null; this.t = 0; this.done = false; this.play(Object.keys(m.clips)[0]);
     }

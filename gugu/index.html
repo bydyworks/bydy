@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>구구</title>
-<meta name="claude:search" content="구구 is a Korean first-person 3D shooter with late-1990s low-poly graphics. The player runs around a Seoul downtown block with a pump water cannon, a rotary water gun and a fire extinguisher, plus a wet mop for close combat, putting out cigarettes of eleven kinds of pigeon-headed smokers. Points earned from each stage buy upgrades in a shop. Five stages from lunchtime to a smoke-filled underworld with two bosses, played by touch, mouse or keyboard.">
+<meta name="claude:search" content="구구 is a Korean first-person 3D shooter with late-1990s low-poly graphics. The player runs around a Seoul downtown block with a pump water cannon, a rotary water gun and a fire extinguisher, plus a wet mop for close combat, putting out cigarettes of twelve kinds of pigeon-headed smokers. Points earned from each stage buy upgrades in a shop. Five stages from lunchtime to a smoke-filled underworld with two bosses, played by touch, mouse or keyboard.">
 <link rel="stylesheet" href="font.css">
 <style>
   html, body { margin: 0; height: 100%; background: #101116; color: #f2efe4; overflow: hidden; overscroll-behavior: none; font: 700 15px/1.4 "Galmuri11", "Malgun Gothic", sans-serif; }
@@ -42,6 +42,7 @@
   #boss { position: absolute; left: 50%; top: var(--t); width: min(42vw, 420px); transform: translateX(-50%); text-align: center; color: #ff9d8f; } #boss .track { height: 12px; border: 2px solid #0a0b0e; } #bossF { background: #e2412c; }
   .arrow.attack { top: 32%; color: #fff; background: #c8321e; animation: blink .3s steps(2) infinite; }
   #smear { position: absolute; left: 50%; top: 50%; width: 130vmax; height: 130vmax; margin: -65vmax; opacity: 0; pointer-events: none; background: radial-gradient(ellipse 34% 22% at 50% 21%, rgba(226,214,170,.95), rgba(170,160,130,.6) 55%, transparent 100%); }
+  #volt { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 60%, rgba(190, 240, 255, .25), rgba(60, 140, 255, .75)); } #volt.on { animation: volt .5s steps(6); } @keyframes volt { 0%, 30%, 62% { opacity: .9; } 14%, 46% { opacity: .15; } 100% { opacity: 0; } }
   #goo { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } #goo canvas { position: absolute; top: 2%; width: min(64vw, 112vh); image-rendering: pixelated; transform: translate(-50%, 0); animation: splat .18s; } #goo canvas.off { transition: .3s ease-in; translate: 90vw -20vh; rotate: 40deg; } @keyframes splat { from { scale: .4; } 70% { scale: 1.12; } }
   #fury { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .25s; box-shadow: inset 0 0 14vmin 3vmin rgba(255,84,20,.75); }
   #load .track { overflow: hidden; } #loadF.wait { width: 35%; animation: slide 1.1s linear infinite; } @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
@@ -73,7 +74,7 @@
 <body>
 <div id="wrap">
   <canvas id="view"></canvas>
-  <div id="haze"></div><div id="fury"></div><div id="smear"></div><div id="goo"></div>
+  <div id="haze"></div><div id="fury"></div><div id="smear"></div><div id="goo"></div><div id="volt"></div>
   <div class="hud" id="marks"></div>
   <div class="hud" id="pops"></div>
   <div class="hud">

@@ -1,14 +1,14 @@
-// 날아오고 남는 것들: 연기 고리, 던진 꽁초, 바닥 구름과 연기 벽, 침과 침 자국, 맑은 공기 방울
+// 날아오고 남는 것들: 연기 고리, 던진 꽁초, 바닥 구름과 연기 벽, 과열 광선, 침과 침 자국, 맑은 공기 방울
 (() => {
   'use strict';
-  const G = window.GUGU, FX = G.fx, W = G.world, R = Math.random, V3 = THREE.Vector3, H = G.haz = { rings: [], butts: [], clouds: [], globs: [], spits: [], bubbles: [] };
+  const G = window.GUGU, FX = G.fx, W = G.world, R = Math.random, V3 = THREE.Vector3, H = G.haz = { rings: [], butts: [], clouds: [], beams: [], globs: [], spits: [], bubbles: [] };
   // 뭉게뭉게한 연기 고리: 울퉁불퉁한 도넛 + 얼룩진 반투명 무늬
   const puffT = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 16; const x = c.getContext('2d'), n = Array.from({ length: 128 }, Math.random); for (let j = 0; j < 16; j++) for (let i = 0; i < 64; i++) { const v = n[(i >> 2) % 16 + (j >> 2) * 16] * 0.6 + n[(i >> 1) % 32 + (j >> 2) * 32 & 127] * 0.4, l = 150 + (j > 3 && j < 11 ? 70 : 20) + v * 35 | 0; x.fillStyle = `rgba(${l},${l},${l},${v > 0.62 ? 0.62 : v > 0.3 ? 0.86 : 1})`; x.fillRect(i, j, 1, 1); } const t = new THREE.CanvasTexture(c); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const ringG = new THREE.TorusGeometry(0.24, 0.085, 6, 16); { const q = ringG.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), a = Math.atan2(y, x), l = Math.hypot(x, y), k = 1 + 0.32 * Math.sin(a * 5) * Math.cos(a * 3), m = (0.24 + (l - 0.24) * k) / l; q.setXYZ(i, x * m, y * m, q.getZ(i) * k); } }
   const basic = (c, o) => new THREE.MeshBasicMaterial({ map: puffT, color: c, transparent: true, opacity: o, depthWrite: o > 0.7, side: THREE.DoubleSide });
   const ringM = basic(0xdcdcd2, 0.8), hotM = basic(0xffa05a, 0.9), backM = basic(0x7deaff, 0.95), circG = new THREE.RingGeometry(0.86, 1, 28).rotateX(-Math.PI / 2), discG = new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2);
   const markM = basic(0xff7a1f, 0.95), buttG = new THREE.CylinderGeometry(0.05, 0.05, 0.42, 6), buttM = basic(0xf4f1e6, 1), emberG = new THREE.SphereGeometry(0.1, 6, 5), emberM = basic(0xff5a14, 1), bubG = new THREE.IcosahedronGeometry(0.17, 1), bubM = basic(0x8fe9ff, 0.75);
-  const COL = { pink: [1, 0.58, 0.82], ash: [0.62, 0.6, 0.56], fire: [1, 0.5, 0.2] }, tmp = new V3(); const ground = {}; for (const k in COL) ground[k] = basic(new THREE.Color(...COL[k]), 0.3);
+  const COL = { pink: [1, 0.76, 0.93], ash: [0.62, 0.6, 0.56], fire: [1, 0.5, 0.2] }, tmp = new V3(); const ground = {}; for (const k in COL) ground[k] = basic(new THREE.Color(...COL[k]), 0.3);
   // 침 자국: 연두색 만화 얼룩 세 가지
   const spitT = [0, 1, 2].map(() => {
     const c = document.createElement('canvas'), n = 40; c.width = c.height = n; const x = c.getContext('2d'), k = Array.from({ length: 7 }, () => R() * 0.32), o = R() * 6; const rad = a => { const q = ((a + o) / 6.2832 * 7 % 7 + 7) % 7, i = q | 0, f = q - i; return 0.62 + (k[i] * (1 - f) + k[(i + 1) % 7] * f) * (0.6 + 0.4 * Math.sin(a * 3)); };
@@ -18,7 +18,7 @@
   });
   const spitM = spitT.map(t => new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })), flatG = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), globG = new THREE.IcosahedronGeometry(0.1, 1), globM = basic(0xc4e874, 1), aimM = basic(0xa8e03a, 0.9);
   const mesh = (g, m, x, y, z) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); H.scene.add(o); return o; };
-  H.clear = keep => { for (const k of ['rings', 'butts', 'clouds', 'globs', 'spits', 'bubbles']) { if (keep && (k === 'bubbles' || k === 'spits')) continue; for (const o of H[k]) { o.gone = true; o.m.removeFromParent(); o.mk && o.mk.removeFromParent(); } H[k] = []; } };
+  H.clear = keep => { for (const k of ['rings', 'butts', 'clouds', 'beams', 'globs', 'spits', 'bubbles']) { if (keep && (k === 'bubbles' || k === 'spits')) continue; for (const o of H[k]) { o.gone = true; o.m.removeFromParent(); o.mk && o.mk.removeFromParent(); } H[k] = []; } };
   // 고리: 각도 a로 n개 중 하나
   H.ring = (from, a, sp, o = {}) => { const P = G.player, dist = Math.hypot(P.x - from.x, P.z - from.z) || 1; H.rings.push({ m: mesh(ringG, o.hot ? hotM : ringM, from.x, from.y, from.z), dx: Math.sin(a) * sp, dy: o.flat ? 0 : (P.y + 1.25 - from.y) / dist * sp, dz: Math.cos(a) * sp, t: 0, big: o.big || 1, dmg: o.dmg, from: o.from }); };
   H.butt = (from, tx, tz, o = {}) => {
@@ -26,6 +26,10 @@
     const mk = mesh(circG, markM, tx, ty + 0.06, tz); mk.scale.setScalar(1.35); H.butts.push({ m, mk, t: 0, T, x: from.x, y: from.y, z: from.z, vx: (tx - from.x) / T, vz: (tz - from.z) / T, vy: (ty - from.y) / T + 0.5 * 11 * T, dmg: o.dmg || 8, tx, ty, tz, from: o.from });
   };
   H.cloud = (x, z, o) => { const y = o.y ?? W.floorAt(x, z, G.player.y + 1.5); const m = mesh(discG, ground[o.col], x, y + 0.05, z); m.scale.setScalar(o.r); H.clouds.push({ m, x, y, z, r: o.r, t: 0, life: o.life, dps: o.dps, col: o.col, hp: o.hp || 14, dx: o.dx || 0, dz: o.dz || 0, arm: o.arm ?? 0.5, tall: o.tall || 1.5, tick: 0 }); };
+  // 과열 광선: 무릎 높이로 바닥을 훑는다. arm초 동안 가는 예고선이 보이고, 그 뒤 a0에서 a1까지 돈다
+  const beamG = new THREE.BoxGeometry(1, 1, 1).translate(0, 0, 0.5), beamM = new THREE.MeshBasicMaterial({ color: 0x9be8ff, transparent: true, opacity: 0.55, depthWrite: false }), coreM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false });
+  H.BEAM = 0.45;
+  H.beam = (e, a0, a1, o) => { const m = mesh(beamG, beamM, e.x, e.y + H.BEAM, e.z), c = new THREE.Mesh(beamG, coreM); c.scale.set(0.4, 0.4, 1); m.add(c); const b = { m, from: e, a0, a1, a: a0, t: 0, arm: o.arm, T: o.T, legs: o.legs || 1, dmg: o.dmg, tick: 0, len: 1 }; H.beams.push(b); return b; };
   // 침: big이면 가래 반장의 한 방. 떨어진 자리에 끈적한 자국이 남는다
   H.glob = (from, tx, tz, o = {}) => {
     const T = o.time || 0.6, ty = W.floorAt(tx, tz, o.big ? G.player.y + 0.9 : from.y + 0.4), m = mesh(globG, globM, from.x, from.y, from.z); m.scale.setScalar(o.big ? 2.7 : 0.8); let mk = null; if (o.big) { mk = mesh(circG, aimM, tx, ty + 0.07, tz); mk.scale.setScalar(1.2); }
@@ -58,7 +62,7 @@
   const open = p => { const x = G.player.x - p.x, z = G.player.z - p.z, d = Math.hypot(x, z); return d < 0.05 || W.ray(p.x, p.y, p.z, x / d, 0, z / d, d).i < 0; };
   // 이번 프레임에 지나온 길이 벽이나 얇은 유리를 뚫었나
   const cut = (p, vx, vy, vz, dt) => { const v = Math.hypot(vx, vy, vz) || 1, l = v * dt + 0.05; return W.ray(p.x - vx * dt, p.y - vy * dt, p.z - vz * dt, vx / v, vy / v, vz / v, l).i >= 0 || W.overlap(p.x, p.y, p.z, 0.05, 0.05) >= 0; };
-  H.on = { hit() {}, foe() {}, shot() {}, breath() {}, goo() {}, gooFoe() {}, made() {}, clean() {} };
+  H.on = { hit() {}, foe() {}, shot() {}, breath() {}, goo() {}, gooFoe() {}, made() {}, clean() {}, burn() {} };
   H.step = dt => {
     const P = G.player;
     for (const r of H.rings) {
@@ -91,9 +95,19 @@
       if (c.t > c.arm && Math.hypot(P.x - c.x, P.z - c.z) < c.r * 0.92 && Math.abs(P.y - c.y) < 1.5) { c.tick -= dt; if (c.tick <= 0) { c.tick = 0.4; H.on.breath(c.dps * 0.4); } }
       if (c.t > c.life || c.hp <= 0) { c.dead = true; if (c.hp <= 0) FX.steam(c.x, c.y + 0.5, c.z); }
     }
+    for (const b of H.beams) {
+      const e = b.from; b.t += dt; if (e.st !== 'wind' && e.st !== 'beam' || e.gone) { b.dead = true; continue; }
+      const on = b.t > b.arm, q = Math.min(1, (b.t - b.arm) / b.T) * b.legs, i = Math.min(b.legs - 1, Math.floor(q)), k = q - i; b.a = on ? i % 2 ? b.a1 + (b.a0 - b.a1) * k : b.a0 + (b.a1 - b.a0) * k : b.a0;
+      const dx = Math.sin(b.a), dz = Math.cos(b.a), sx = e.x + dx * e.r * 1.2, sz = e.z + dz * e.r * 1.2, y = e.y + H.BEAM; const o = e.r * 1.2, floor = W.floorAt(P.x, P.z, P.y + 0.3); b.len = Math.max(0.01, Math.min(24, W.ray(e.x, y, e.z, dx, 0, dz, 24 + o).t - o));
+      const w = on ? 0.24 + 0.05 * Math.sin(b.t * 50) : 0.02 + 0.025 * (Math.sin(b.t * (14 + b.t * 16)) > 0 ? 1 : 0); b.m.position.set(sx, y, sz); b.m.rotation.y = b.a; b.m.scale.set(w, w, b.len);
+      if (!on) continue; for (let n = 0; n < 5; n++) { const l = R() * b.len; FX.vapor(sx + dx * l, y + 0.1, sz + dz * l, 1.1, 0.3); } FX.spark(sx + dx * b.len, y, sz + dz * b.len, 1);
+      b.tick -= dt; const px = P.x - sx, pz = P.z - sz, l = px * dx + pz * dz, off = Math.abs(px * dz - pz * dx), lift = P.y - Math.min(y - H.BEAM, Math.max(floor, y - H.BEAM - 0.7));
+      if (b.tick <= 0 && b.len > 0.05 && l > -0.3 && l < b.len + 0.2 && off < 0.42 && lift < 0.42 && lift > -1.4) { b.tick = 0.7; H.on.hit(b.dmg, e.x, e.z, true); H.on.burn(); }
+      if (b.t > b.arm + b.T) b.dead = true;
+    }
     for (const b of H.bubbles) {
       b.t += dt; const p = b.m.position; if (b.t < 0.45) { p.x += b.vx * dt; p.z += b.vz * dt; p.y += 1.4 * dt; } else { tmp.set(P.x, P.y + 1.1, P.z).sub(p); const d = tmp.length(); p.addScaledVector(tmp, Math.min(1, (7 + b.t * 7) * dt / d)); if (d < 0.6) { b.dead = true; H.on.air(b.val); } } b.m.scale.setScalar(1 + Math.sin(b.t * 14) * 0.12);
     }
-    for (const k of ['rings', 'butts', 'clouds', 'globs', 'spits', 'bubbles']) { for (const o of H[k]) if (o.dead) { o.m.removeFromParent(); o.mk && o.mk.removeFromParent(); } H[k] = H[k].filter(o => !o.dead); }
+    for (const k of ['rings', 'butts', 'clouds', 'beams', 'globs', 'spits', 'bubbles']) { for (const o of H[k]) if (o.dead) { o.m.removeFromParent(); o.mk && o.mk.removeFromParent(); } H[k] = H[k].filter(o => !o.dead); }
   };
 })();
