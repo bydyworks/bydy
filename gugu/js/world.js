@@ -112,7 +112,8 @@
   function flowTo(x, z) {
     if (!flow) flowInit(); const r = G.BOOTH && G.BOOTH.r; if (r && x > r[0] - 0.4 && x < r[2] + 0.4 && z > r[1] - 0.4 && z < r[3] + 0.4) { x = Math.min(r[2] - 1, Math.max(r[0] + 1, x)); z = r[1] - 0.8; }   // 부스 안에 있으면 열린 쪽 앞으로 모인다
     const c = near(cell(x, z)); if (c < 0 || c === flow.c) return; flow.c = c; const { D, Q } = flow; D.fill(-1); D[c] = 0; Q[0] = c;
-    for (let a = 0, n = 1; a < n; a++) { const q = Q[a], i = q % FW; for (const [m, ok] of [[q + 1, i < FW - 1], [q - 1, i > 0], [q + FW, q < FW * (FH - 1)], [q - FW, q >= FW]]) if (ok && D[m] < 0 && steps(m, q)) { D[m] = D[q] + 1; Q[n++] = m; } }
+    let n = 1, a = 0; const spread = () => { for (; a < n; a++) { const q = Q[a], i = q % FW; for (const [m, ok] of [[q + 1, i < FW - 1], [q - 1, i > 0], [q + FW, q < FW * (FH - 1)], [q - FW, q >= FW]]) if (ok && D[m] < 0 && steps(m, q)) { D[m] = D[q] + 1; Q[n++] = m; } } }; spread();
+    if (n < 24) { for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const m = c + j * FW + i; if (m >= 0 && m < FW * FH && Math.abs(m % FW - c % FW) < 5 && flow.H[m] > -5 && D[m] < 0) { D[m] = 1 + Math.abs(i) + Math.abs(j); Q[n++] = m; } } spread(); }   // 항아리처럼 외딴 곳에 올라서면 그 둘레로 모인다
   }
   // 두 점 사이를 똑바로 걸어갈 수 있나
   function walkable(ax, az, bx, bz) { if (!flow) flowInit(); const l = Math.hypot(bx - ax, bz - az), n = Math.ceil(l / 0.3); let c = cell(ax, az); for (let i = 1; i <= n; i++) { const m = cell(ax + (bx - ax) * i / n, az + (bz - az) * i / n); if (m !== c) { if (!steps(c, m)) return false; c = m; } } return true; }
