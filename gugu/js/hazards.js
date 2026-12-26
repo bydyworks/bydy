@@ -85,7 +85,7 @@
       if (g.back) { for (const e of G.enemies()) if (near(e, g.m.position, 0.5)) { plop(16); H.on.gooFoe(e, g); break; } if (!g.dead && (g.t > 3 || g.t > 0.05 && cut(g, g.vx, g.vy, g.vz, dt))) plop(8); continue; }
       if (g.big && Math.hypot(g.x - P.x, g.z - P.z) < 0.6 && g.y > P.y && g.y < P.y + 1.95 && open(g)) { plop(12); H.on.goo(g.dmg, g.x - g.vx, g.z - g.vz); }
       else if (g.t > 0.1 && g.T - g.t > 0.1 && cut(g, g.vx, g.vy, g.vz, dt)) plop(6);
-      else if (g.t >= g.T) { g.x = g.tx; g.y = g.ty; g.z = g.tz; plop(g.big ? 14 : 5); if (g.big && Math.hypot(P.x - g.tx, P.z - g.tz) < 1.15 && Math.abs(P.y - g.ty) < 1 && open({ x: g.tx, y: g.ty + 0.6, z: g.tz })) H.on.goo(g.dmg, g.x - g.vx, g.z - g.vz); if (W.overlap(g.tx, g.ty + 0.05, g.tz, 0.05, 0.3) < 0) H.spit(g.tx, g.ty, g.tz, g.big ? 1.15 : 0.72); }
+      else if (g.t >= g.T) { g.x = g.tx; g.y = g.ty; g.z = g.tz; plop(g.big ? 14 : 5); if (g.big && Math.hypot(P.x - g.tx, P.z - g.tz) < 1.15 && Math.abs(P.y - g.ty) < 1 && open({ x: g.tx, y: g.ty + 0.6, z: g.tz })) H.on.goo(g.dmg, g.x - g.vx, g.z - g.vz); if (g.ty > -5 && W.overlap(g.tx, g.ty + 0.05, g.tz, 0.05, 0.3) < 0) H.spit(g.tx, g.ty, g.tz, g.big ? 1.15 : 0.72); }
     }
     for (const c of H.spits) { c.t += dt; const k = Math.min(1, 0.4 + c.t * 5) * (c.hp < 3 ? 0.8 : 1) * c.r; c.m.scale.set(k, 1, k); if (c.hp <= 0) { c.dead = true; FX.splash(c.x, c.y + 0.1, c.z, 0, 1, 0, 8, 0.9); H.on.clean(c); } }
     for (const c of H.clouds) {

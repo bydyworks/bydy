@@ -40,6 +40,14 @@
   .mark { position: absolute; transform: translate(-50%,-50%) scale(var(--s,1)); text-align: center; opacity: 0; font-size: 15px; } .mark i { display: block; width: 24px; height: 24px; margin: auto; background: #35d6ff; border: 3px solid #fff; border-radius: 2px 50% 50% 50%; transform: rotate(45deg); box-shadow: 0 0 0 2px #06222b; } .mark b { display: block; margin-top: 7px; } .mark.low i { animation: pulse .5s infinite alternate; } @keyframes pulse { to { transform: rotate(45deg) scale(1.45); } }
   .arrow { position: absolute; top: 43%; padding: 8px 12px; background: rgba(12,13,18,.72); color: #45dcff; font-size: 15px; } .arrow.target { top: 54%; color: #ff9a4a; } .arrow.l { left: calc(var(--l) + 4px); } .arrow.r { right: calc(var(--r) + 4px); } .arrow.l::before { content: "◀ "; } .arrow.r::after { content: " ▶"; }
   #boss { position: absolute; left: 50%; top: var(--t); width: min(42vw, 420px); transform: translateX(-50%); text-align: center; color: #ff9d8f; } #boss .track { height: 12px; border: 2px solid #0a0b0e; } #bossF { background: #e2412c; }
+  .arrow.goal { color: #ffe14f; }
+  #learn { position: absolute; left: 50%; top: var(--t); transform: translateX(-50%); width: min(380px, 44vw); padding: 7px 14px 8px; box-sizing: border-box; text-align: center; background: rgba(14,20,30,.84); border: 2px solid #7deaff; text-shadow: none; word-break: keep-all; }
+  #learn b { display: block; color: #ffe14f; font-size: 21px; line-height: 1.2; } #learn p { margin: 2px 0 6px; font-size: 14px; line-height: 1.4; color: #fff; } #learn.ok { border-color: #7be07a; } #learn.ok b { color: #7be07a; } #learn.ok p { visibility: hidden; }
+  #learnD { display: flex; justify-content: center; gap: 5px; margin-bottom: 4px; } #learnD i { width: 18px; height: 5px; background: #47505f; } #learnD .now { background: #ffe14f; } #learnD .did { background: #7be07a; }
+  #learnX { display: none; pointer-events: auto; position: absolute; left: var(--l); top: var(--t); min-height: 44px; padding: 0 14px; font-size: 13px; white-space: nowrap; color: #cfd6e2; background: rgba(14,20,30,.7); border: 0; } .touch #learnX .pc { display: none; } [data-learn] #learnX { display: block; }
+  [data-learn] #toast { top: calc(var(--t) + 104px); max-width: 26vw; }
+  #swipe { position: absolute; right: 20%; top: 58%; padding: 8px 16px; font-size: 18px; color: #ffe14f; background: rgba(14,20,30,.6); display: none; } .touch [data-learn="aim"] #swipe, .touch[data-learn="aim"] #swipe { display: block; animation: swp 1.1s ease-in-out infinite alternate; } @keyframes swp { from { transform: translateX(-34px); } to { transform: translateX(34px); } }
+  [data-learn="move"] #stick, [data-learn="mop"] #mop, [data-learn="wipe"] #mop { border-color: #ffe14f; animation: lrn .7s ease-in-out infinite alternate; } @keyframes lrn { from { box-shadow: 0 0 0 0 rgba(255,225,79,.8); } to { box-shadow: 0 0 0 14px rgba(255,225,79,.25); } }
   .arrow.attack { top: 32%; color: #fff; background: #c8321e; animation: blink .3s steps(2) infinite; }
   #smear { position: absolute; left: 50%; top: 50%; width: 130vmax; height: 130vmax; margin: -65vmax; opacity: 0; pointer-events: none; background: radial-gradient(ellipse 34% 22% at 50% 21%, rgba(226,214,170,.95), rgba(170,160,130,.6) 55%, transparent 100%); }
   #den { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: min(42vw, 360px); text-align: center; font-weight: 700; text-shadow: 2px 2px 0 #000; pointer-events: none; } #den b { font-size: 30px; color: #ffe14f; } #den span { font-size: 16px; } #den .track { height: 9px; background: rgba(0, 0, 0, .6); border: 2px solid #000; margin-top: 2px; } #den i { display: block; height: 100%; width: 0; background: linear-gradient(#b9f4ff, #35b6e8); transition: width .2s; }
@@ -76,7 +84,7 @@
   #turn { display: none; position: absolute; left: 0; right: 0; top: 34%; text-align: center; color: #ffe14f; }
   @media (orientation: landscape) { #shopL { grid-template-columns: repeat(3, 1fr); } @media (max-width: 800px) { #shopL { gap: 8px; } #shopL button { grid-template-columns: 64px 1fr; gap: 2px 9px; padding: 6px 9px; } #shopL u { width: 64px; height: 64px; } } @media (max-height: 400px) { #shop header { margin-bottom: 8px; } #overlay { gap: 8px; } #title { font-size: 34px; } #desc { font-size: 14px; line-height: 1.45; max-width: 38em; } #go { padding: 8px 22px; } #opts button { min-height: 36px; } } .touch .arrow.r { right: calc(var(--r) + 150px); } .touch.manual .arrow.r { right: calc(var(--r) + 178px); } .touch .arrow.l { left: calc(var(--l) + 138px); } }
   @media (orientation: landscape) {  .touch .arrow.r, .touch .arrow.attack.r { right: calc(var(--r) + 4px); } .touch.manual .arrow.r, .touch.manual .arrow.attack.r { right: calc(var(--r) + 98px); } }
-  @media (orientation: portrait) { #den { top: calc(var(--t) + 84px) !important; } #boss { top: calc(var(--t) + 94px); left: var(--l); transform: none; width: calc(100vw - 100px); } #toast { max-width: calc(100vw - 130px); } .touch:not(.play) #turn { display: block; top: 6%; } #overlay { background: rgba(10,11,16,.8); } #bar { left: 12px; right: 12px; gap: 10px; } #stick { bottom: 120px; } #mop { bottom: 74px; } #jump { right: calc(var(--r) + 8px); bottom: 166px; } #fire { bottom: 242px; } #swap { height: 190px; } #storyI { object-fit: contain; } #storyT { padding-right: 24px; padding-bottom: 90px; } #card { top: 150px; max-width: 90vw; } }
+  @media (orientation: portrait) { #den { top: calc(var(--t) + 84px) !important; } #boss { top: calc(var(--t) + 94px); left: var(--l); transform: none; width: calc(100vw - 100px); } #toast { max-width: calc(100vw - 130px); } .touch:not(.play) #turn { display: block; top: 6%; } #overlay { background: rgba(10,11,16,.8); } #bar { left: 12px; right: 12px; gap: 10px; } #stick { bottom: 120px; } #mop { bottom: 74px; } #jump { right: calc(var(--r) + 8px); bottom: 166px; } #fire { bottom: 242px; } #swap { height: 190px; } #storyI { object-fit: contain; } #storyT { padding-right: 24px; padding-bottom: 90px; } #card { top: 150px; max-width: 90vw; } #learn { top: calc(var(--t) + 56px); width: calc(100vw - 28px); } }
   @media (prefers-reduced-motion: reduce) { .mark.low i, .num.danger b { animation: none; } }
 </style>
 </head>
@@ -92,9 +100,10 @@
     <canvas id="map" class="hidden" width="156" height="120"></canvas>
     <div id="boss" class="hidden"><span id="bossN"></span><div class="track"><i id="bossF"></i></div></div>
     <div id="arrowW" class="arrow hidden">소화전</div><div id="arrowT" class="arrow hidden">비둘기</div>
-    <div id="arrowA" class="arrow hidden">위험</div>
+    <div id="arrowA" class="arrow hidden">위험</div><div id="arrowG" class="arrow hidden">이쪽</div>
     <div id="card"><div id="cardN"></div><div id="cardT"></div></div>
     <div id="toast"></div>
+    <div id="learn" class="hidden"><div id="learnD"></div><b id="learnT"></b><p id="learnS"></p></div><button id="learnX" class="ui" type="button">연습 건너뛰기<span class="pc"> (N)</span></button><div id="swipe">◀ 밀기 ▶</div>
     <div id="bar">
       <div class="num" id="airM"><div id="facebox"><div id="face"></div></div><div><small>공기</small><b id="air"></b></div></div>
       <div class="num" id="rageM"><svg viewBox="0 0 8 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="#7a1a06" d="M3 0h2v1h1v2h1v1h1v4h-1v1h-1v1H2V9H1V8H0V5h1V3h1V1h1z"/><path fill="#ff5a1f" d="M3 1h1v2h2v2h1v3H6v1H2V8H1V5h1V3h1z"/><path fill="#ffd34a" d="M4 4h1v2h1v2H5v1H3V8H2V6h1V5h1z"/></svg><div><small>분노</small><b id="rageN"></b></div></div>
@@ -107,7 +116,7 @@
   <div id="overlay" class="hidden ui">
     <h1 id="title">구구</h1><p id="desc"></p><div id="acts"><button id="go" type="button"></button><button id="shopB" type="button">상점</button></div>
     <div id="keys"><span class="pc">이동 WASD · 좌우 조준 마우스 · 발사 왼쪽 버튼 · 대걸레 오른쪽 버튼 또는 V · 점프 스페이스 · 무기 1 2 3 또는 휠 · 지도 Tab · 멈춤 P</span><span class="ph">왼쪽 이동 · 오른쪽 좌우로 밀면 조준, 발사는 저절로 · 톡 치면 한 발</span></div>
-    <div id="opts"><button id="ol" type="button"></button><button id="of" class="ph" type="button"></button><button id="os" type="button"></button><button id="oi" type="button"></button><button id="oq" type="button"></button><button id="oa" type="button"></button><button id="om" type="button"></button></div>
+    <div id="opts"><button id="ol" type="button"></button><button id="ot" type="button"></button><button id="of" class="ph" type="button"></button><button id="os" type="button"></button><button id="oi" type="button"></button><button id="oq" type="button"></button><button id="oa" type="button"></button><button id="om" type="button"></button></div>
   </div>
   <div id="shop" class="hidden ui"><header><h2>상점</h2><p>클린포인트 <b id="shopP"></b></p><button id="shopX" type="button">닫기</button></header><div id="shopL"></div></div>
   <div id="story" class="hidden ui"><img id="storyI" alt=""><div id="storyT"></div><button id="skip" type="button">건너뛰기</button></div>
@@ -120,6 +129,8 @@
 <script src="assets/cast.js"></script>
 <script src="js/textures.js"></script>
 <script src="js/level.js"></script>
+<script src="js/level2.js"></script>
+<script src="js/level3.js"></script>
 <script src="js/cast.js"></script>
 <script src="js/world.js"></script>
 <script src="js/models.js"></script>

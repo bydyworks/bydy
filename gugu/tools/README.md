@@ -12,11 +12,23 @@
 - 다른 게임의 이름·그림·맵·소리·캐릭터, 실제 상표는 쓰지 않는다.
 
 ## 순서
-1 점심시간(동네) → 2 지하철역 → 3 회식하는 밤 → 특별 너구리굴 → 4 연기에 잠긴 동네 → 5 연기의 근원. 순서표는 `js/cast.js`의 `G.ORDER`.
-앞으로: 3 먹자골목·노래방, 4 아파트 옥상, 5 거대한 담배 공장 맵.
+1 빌딩숲(`city`) → 2 지하철역(`sub`) → 3 먹자골목(`alley`) → 특별 너구리굴(`den`) → 4 옥상(`roof`) → 5 담배 공장(`plant`). 순서표는 `js/cast.js`의 `G.ORDER`.
+**맵도 캐릭터다**: 단계마다 구조가 다르고, 고유한 장치가 하나씩 있다. 같은 지도를 두 단계에 쓰지 않는다.
+| 지도 | 구조 | 장치 |
+|---|---|---|
+| city | 큰길 양쪽의 뚫린 로비, 광장, 테라스, 기둥 주차장 | 바닥분수 `FOUNT` |
+| sub | 높은 대합실과 승강장, 선로 | 급행 `TRAIN` |
+| alley | 골목 두 줄과 사거리, 뚫고 지나는 노래방과 고깃집 | 마이크 `MICS` |
+| den | 연기로 찬 넓은 방 하나 | 100마리와 환풍기 |
+| roof | 높이가 다른 옥상 여섯과 다리 | 낭떠러지 `VOID` (바닥 없는 곳은 floorAt이 -9) |
+| plant | 가마를 도는 넓은 홀과 높은 난간길 | 컨베이어 `BELTS` |
+
+1단계를 처음 시작하면 연습 일곱 걸음(걷기, 조준, 대걸레, 침 닦기, 물 채우기, 광장 가기, 바닥분수)이 먼저 나온다. `js/game.js`의 `LES`. 한 번 끝내면 저장되고, 첫 화면의 `연습` 단추로 다시 켠다.
+
+옛 동네(`town`)는 게임에 나오지 않고 `index.html#town`으로 여는 검사에만 쓴다.
 
 ## 파일
-- `js/level.js` 지도(`G.MAPS`): 상자로 짓는다. `FLOW`를 켜면 길찾기가 자동으로 된다. 바닥은 0 이상 2.9 이하, 층을 겹치지 않는다.
+- `js/level.js`(동네, 역, 굴) `js/level2.js`(빌딩숲, 골목) `js/level3.js`(옥상, 공장) 지도(`G.MAPS`): 상자로 짓는다. `FLOW`를 켜면 길찾기가 자동으로 된다. 바닥은 0 이상 2.9 이하, 층을 겹치지 않는다.
 - `js/world.js` 충돌·빛 굽기·길찾기, `js/cast.js` 비둘기·단계·이야기, `js/hazards.js` 연기 공격, `js/game.js` 진행
 - `js/models.js` 3D, `js/fx.js` 효과, `js/audio.js` 소리, `js/textures.js` 벽 그림과 간판, `js/shop.js` 상점
 - `assets/cast.js` 구운 3D 모델
@@ -25,5 +37,7 @@
 - `python3 tools/font.py` 화면 글자를 바꾼 뒤 꼭 실행
 - `python3 tools/cast.py <GLB 폴더> <이름>` 새 3D 악당 굽기
 - `node tools/tests/<이름>.js` 검사(Playwright 필요). 스크린샷은 `tools/tests/out/`
+- `node tools/tests/maps.js city|sub|alley|roof|plant [x,y,z,yaw ...]` 지도 점검: 길이 다 이어지나, 끼는 곳이 없나, 사진
+- `node tools/tests/learn.js` 연습을 끝까지 해 보기, `node tools/tests/fixes.js` 낭떠러지·다리·보스 길 검사(빨리 감기)
 - `bash tools/tests/bots.sh "ST=1"` 자동 플레이로 난이도 재기
 - `node tools/icons.js && python3 tools/icons.py` 무기 버튼 그림을 3D 무기에서 다시 찍기

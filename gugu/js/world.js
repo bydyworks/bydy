@@ -101,14 +101,17 @@
   const FN = 0.5, FW = 104, FH = 80; let flow = null;
   const cell = (x, z) => Math.min(FH - 1, Math.max(0, z / FN | 0)) * FW + Math.min(FW - 1, Math.max(0, x / FN | 0));
   function flowInit() {
-    const H = new Float32Array(FW * FH).fill(-9), w = Math.min(FW, G.SIZE[0] / FN), h = Math.min(FH, G.SIZE[1] / FN);
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = (i + 0.5) * FN, z = (j + 0.5) * FN, y = floorAt(x, z); if (overlap(x, y + 0.47, z, 0.36, 1.2) < 0) H[j * FW + i] = y; }
+    const H = new Float32Array(FW * FH).fill(-9), w = Math.min(FW, G.SIZE[0] / FN), h = Math.min(FH, G.SIZE[1] / FN), R = G.BOOTH && G.BOOTH.r;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = (i + 0.5) * FN, z = (j + 0.5) * FN, y = floorAt(x, z); if (overlap(x, y + 0.47, z, 0.36, 1.2) < 0 && !(R && x > R[0] - 0.4 && x < R[2] + 0.4 && z > R[1] - 0.4 && z < R[3] + 0.4)) H[j * FW + i] = y; }
+    // 낭떠러지 곁은 길로 치지 않는다: 다리와 옥상의 안쪽으로만 다닌다
+    if (G.VOID) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) for (let k = 0; k < 8; k++) if (floorAt((i + 0.5) * FN + Math.cos(k * 0.785) * 0.6, (j + 0.5) * FN + Math.sin(k * 0.785) * 0.6) < -5) { H[j * FW + i] = -9; break; }
     flow = { H, D: new Int16Array(FW * FH), Q: new Int32Array(FW * FH), c: -1 };
   }
   const steps = (a, b) => flow.H[a] > -5 && flow.H[b] > -5 && flow.H[b] - flow.H[a] < STEP && flow.H[a] - flow.H[b] < 2.7;
   function near(c) { if (flow.H[c] > -5) return c; let b = -1, bd = 99; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const n = c + j * FW + i, d = i * i + j * j; if (n >= 0 && n < FW * FH && flow.H[n] > -5 && d < bd) { bd = d; b = n; } } return b; }
   function flowTo(x, z) {
-    if (!flow) flowInit(); const c = near(cell(x, z)); if (c < 0 || c === flow.c) return; flow.c = c; const { D, Q } = flow; D.fill(-1); D[c] = 0; Q[0] = c;
+    if (!flow) flowInit(); const r = G.BOOTH && G.BOOTH.r; if (r && x > r[0] - 0.4 && x < r[2] + 0.4 && z > r[1] - 0.4 && z < r[3] + 0.4) { x = Math.min(r[2] - 1, Math.max(r[0] + 1, x)); z = r[1] - 0.8; }   // 부스 안에 있으면 열린 쪽 앞으로 모인다
+    const c = near(cell(x, z)); if (c < 0 || c === flow.c) return; flow.c = c; const { D, Q } = flow; D.fill(-1); D[c] = 0; Q[0] = c;
     for (let a = 0, n = 1; a < n; a++) { const q = Q[a], i = q % FW; for (const [m, ok] of [[q + 1, i < FW - 1], [q - 1, i > 0], [q + FW, q < FW * (FH - 1)], [q - FW, q >= FW]]) if (ok && D[m] < 0 && steps(m, q)) { D[m] = D[q] + 1; Q[n++] = m; } }
   }
   // 두 점 사이를 똑바로 걸어갈 수 있나
@@ -119,7 +122,7 @@
     for (let k = 0; k < look && D[c] > 0; k++) { let m = c; for (const n of [c + 1, c - 1, c + FW, c - FW]) if (n >= 0 && n < FW * FH && D[n] >= 0 && D[n] < D[m] && steps(c, n)) m = n; if (m === c) break; c = m; const p = [(c % FW + 0.5) * FN, ((c / FW | 0) + 0.5) * FN]; if (k > 0 && !walkable(x, z, p[0], p[1])) break; b = p; }
     return b;
   }
-  function floorAt(x, z, y = 2.9) { let t = 0; for (let i = 0, k = 0; i < N; i++, k += 6) if (x >= A[k] && x <= A[k + 3] && z >= A[k + 2] && z <= A[k + 5] && A[k + 4] <= y && A[k + 4] > t) t = A[k + 4]; return t; }
+  function floorAt(x, z, y = 2.9) { let t = G.VOID ? -9 : 0; for (let i = 0, k = 0; i < N; i++, k += 6) if (x >= A[k] && x <= A[k + 3] && z >= A[k + 2] && z <= A[k + 5] && A[k + 4] <= y && A[k + 4] > t) t = A[k + 4]; return t; }
 
   // ---------- 빛 ----------
   function light(st, lights, x, y, z, nx, ny, nz, out) {
@@ -168,7 +171,7 @@
       }
       if (performance.now() - t0 > 40) { progress(fi / faces.length * 0.9); await new Promise(r => setTimeout(r)); t0 = performance.now(); }
     }
-    for (let z = 0; z < GH; z++) for (let x = 0; x < GW; x++) { const fy = floorAt(x + 0.5, z + 0.5); light(st, lights, x + 0.5, fy + 1.1, z + 0.5, undefined, undefined, undefined, c); grid.set(c, (z * GW + x) * 3); }
+    for (let z = 0; z < GH; z++) for (let x = 0; x < GW; x++) { const fy = Math.max(0, floorAt(x + 0.5, z + 0.5)); light(st, lights, x + 0.5, fy + 1.1, z + 0.5, undefined, undefined, undefined, c); grid.set(c, (z * GW + x) * 3); }
     lmTex.needsUpdate = true; progress(1);
   }
 

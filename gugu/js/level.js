@@ -1,10 +1,10 @@
-// 지도. G.MAPS.town은 우리 동네, G.MAPS.sub은 지하철역, G.MAPS.den은 너구리굴. 단위는 미터, 상자(brush) [x0,y0,z0, x1,y1,z1]로 짓는다.
+// 지도. G.MAPS.town은 우리 동네, G.MAPS.sub은 지하철역, G.MAPS.den은 너구리굴. 빌딩숲과 먹자골목은 level2.js, 옥상과 공장은 level3.js. 단위는 미터, 상자(brush) [x0,y0,z0, x1,y1,z1]로 짓는다.
 // 가운데 광장과 흡연부스, 왼쪽 위 카페 데크, 왼쪽 골목, 오른쪽 주차장과 2층 데크, 아래쪽 큰길.
 (() => {
   'use strict';
   const G = window.GUGU; G.MAPS = {};
   // 이 이름들은 지금 지도의 것으로 바뀐다 (world.js의 use)
-  const KEYS = ['SIZE', 'CAM', 'PROPS', 'TREES', 'TABLES', 'LAMPS', 'POLES', 'HYDRANTS', 'BRUSHES', 'BOOTH', 'START', 'LEGAL', 'SPOTS', 'ZONES', 'LIGHTS', 'FANS', 'RAYS', 'FLOW', 'TRAIN', 'SECRET'], keep = name => { const m = G.MAPS[name] = { name }; for (const k of KEYS) { m[k] = G[k]; G[k] = undefined; } };
+  const KEYS = ['SIZE', 'CAM', 'PROPS', 'TREES', 'TABLES', 'LAMPS', 'POLES', 'HYDRANTS', 'BRUSHES', 'BOOTH', 'START', 'LEGAL', 'SPOTS', 'ZONES', 'LIGHTS', 'FANS', 'RAYS', 'FLOW', 'TRAIN', 'SECRET', 'FOUNT', 'MICS', 'SCREEN', 'BALLS', 'VOID', 'BELTS', 'RAILS'], keep = name => { const m = G.MAPS[name] = { name }; for (const k of KEYS) { m[k] = G[k]; G[k] = undefined; } };
   {
   const B = [];                                       // 상자
   const box = (x0, y0, z0, x1, y1, z1, tex, o = {}) => { B.push({ min: [x0, y0, z0], max: [x1, y1, z1], tex, ...o }); };
@@ -100,7 +100,7 @@
   G.HYDRANTS = [[17.2, P, 18.8], [3, P, 12.4], [48.9, P, 12.5], [47.6, 0, 35.2], [27, 0, 36.8], [16.5, P, 4.5], [34, P, 7.5], [39, T, 18.5], [13, 0, 31.5]];
 
   G.BRUSHES = B; G.SIZE = [52, 40]; G.CAM = [26, 22, 13, 10, 6.2, 17];
-  G.BOOTH = { x: 26, z: 15, y: P };
+  G.BOOTH = { x: 26, z: 15, y: P, r: [22, 12, 30, 17] };
   G.START = { x: 26, y: 0, z: 35, yaw: 0.32 };
   G.LEGAL = [[24, 14.2], [26, 13.6], [28, 14.4]];
   // 무기와 목캔디가 놓이는 자리
@@ -208,5 +208,5 @@
   G.LIGHTS = s => { const L = [], add = (x, y, z, r, c, k) => L.push({ x, y, z, r, c: c.map(v => v * k) }); for (const x of [14.2, 23.8]) add(x, 2.9, 15, 13, [1, 0.86, 0.6], 1.5); add(19, 3.2, 2, 11, [1, 0.5, 0.2], 1.1); add(2, 3, 11.2, 10, [1, 0.6, 0.25], 1); add(36, 3, 18.6, 10, [1, 0.3, 0.65], 1); for (const [x, y, z] of G.RAYS) add(x, y, z + 0.6, 12, [0.85, 0.95, 1], 0.8); add(19, 3, 27.6, 8, [1, 0.4, 0.3], 0.5); return L; };
   keep('den');
   }
-  G.useKeys = name => { for (const k of KEYS) G[k] = G.MAPS[name][k]; }; G.useKeys('town');
+  G.useKeys = name => { for (const k of KEYS) G[k] = G.MAPS[name][k]; }; G.keepMap = keep;
 })();

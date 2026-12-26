@@ -6,7 +6,7 @@ await p.addInitScript(()=>{const real=window.requestAnimationFrame.bind(window);
 await p.goto('http://localhost:'+process.env.PORT+'/');await p.waitForFunction(()=>window.GUGU&&GUGU.dbg&&GUGU.dbg.ready,null,{timeout:180000});
 await p.evaluate(()=>{const G=GUGU,D=G.dbg,W=G.world;D.rd.render=()=>{};window.__man=true;window.__t=performance.now()+1e5;
  // grid
- const N=0.5,GW=104,GH=80,H=[];const mk=()=>{H.length=0;for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const x=(i+.5)*N,z=(j+.5)*N;let y=W.floorAt(x,z);H.push(W.overlap(x,y+0.47,z,0.36,1.25)<0&&!(G.BOOTH&&x>21.4&&x<30.6&&z>11.4&&z<17.3)?y:null)}};mk();
+ const N=0.5,GW=104,GH=80,H=[];const mk=()=>{H.length=0;for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const x=(i+.5)*N,z=(j+.5)*N;let y=W.floorAt(x,z);H.push(y>-5&&W.overlap(x,y+0.47,z,0.36,1.25)<0&&!(G.BOOTH&&(r=>x>r[0]-.6&&x<r[2]+.6&&z>r[1]-.6&&z<r[3]+.6)(G.BOOTH.r))?y:null)}};mk();
  window.__path=(sx,sz,gx,gz)=>{const id=(x,z)=>Math.min(GH-1,Math.max(0,z/N|0))*GW+Math.min(GW-1,Math.max(0,x/N|0));const g=id(gx,gz),s=id(sx,sz),dist=new Int32Array(GW*GH).fill(-1);dist[g]=0;const Q=[g];
   for(let h=0;h<Q.length&&h<9000;h++){const c=Q[h],ci=c%GW,cj=c/GW|0;for(const[a,b2]of[[1,0],[-1,0],[0,1],[0,-1]]){const i=ci+a,j=cj+b2;if(i<0||j<0||i>=GW||j>=GH)continue;const n=j*GW+i;if(dist[n]>=0||H[n]===null)continue;if((H[c]??H[n])-H[n]>0.45)continue;dist[n]=dist[c]+1;Q.push(n)}}
   let c=s;if(dist[c]<0){let bd=1e9;for(let a=-3;a<=3;a++)for(let b2=-3;b2<=3;b2++){const n=c+a+b2*GW;if(n>=0&&n<GW*GH&&dist[n]>=0&&a*a+b2*b2<bd){bd=a*a+b2*b2;c=n}}if(bd===1e9)return null}
