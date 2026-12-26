@@ -11,7 +11,7 @@ await p.evaluate(()=>{const G=GUGU,D=G.dbg,W=G.world;D.rd.render=()=>{};window._
   for(let h=0;h<Q.length&&h<9000;h++){const c=Q[h],ci=c%GW,cj=c/GW|0;for(const[a,b2]of[[1,0],[-1,0],[0,1],[0,-1]]){const i=ci+a,j=cj+b2;if(i<0||j<0||i>=GW||j>=GH)continue;const n=j*GW+i;if(dist[n]>=0||H[n]===null)continue;if((H[c]??H[n])-H[n]>0.45)continue;dist[n]=dist[c]+1;Q.push(n)}}
   let c=s;if(dist[c]<0){let bd=1e9;for(let a=-3;a<=3;a++)for(let b2=-3;b2<=3;b2++){const n=c+a+b2*GW;if(n>=0&&n<GW*GH&&dist[n]>=0&&a*a+b2*b2<bd){bd=a*a+b2*b2;c=n}}if(bd===1e9)return null}
   for(let k=0;k<3;k++){let nb=c;for(const n of[c+1,c-1,c+GW,c-GW])if(n>=0&&n<GW*GH&&dist[n]>=0&&dist[n]<dist[nb])nb=n;c=nb}return[(c%GW+.5)*N,((c/GW|0)+.5)*N]};
- window.sim=async(o)=>{const S=D.S,P=D.P,I=G.input;Object.assign(S,{rage:0,air:100,water:100,score:0,killed:0,owned:[true,o.w===1,o.w===2],w:o.w||0,shots:0,hits:0,total:0});await D.loadStage(o.stage);mk();D.run();
+ window.sim=async(o)=>{const S=D.S,P=D.P,I=G.input;Object.assign(S,{air:100,water:100,score:0,killed:0,owned:[true,o.w===1,o.w===2],w:o.w||0,shots:0,hits:0,total:0});await D.loadStage(o.stage);mk();D.run();
   const poll=I.poll,ram0=window.__ram||0,dr0=window.__dr||0;I.poll=()=>{};const DT=1/30,seen=new Set(),T0={},kills={},blowsBy={};let r={mop:0,rings:0,vol:0,hits:0,ringAir:0,drain:0,t:0,see0:0,see1:0,see2:0,see3:0,firstVol:null,firstHit:null,minAir:100,flying:0},pa=100,first=new Map(),st=new Map(),delay=0,cur=null,side=1,sideT=0,stage=o.stage,dt2=0,wavet=[],pw=0,wp=null,wpT=0,lh=0,noh=0,lt=0,lx=0,lz=0,un=0,ua=0;
   while(G.playing&&r.t<o.max){const E=G.enemies().filter(e=>!e.legal&&e.st!=='dead');const ex=P.x,ez=P.z,dd=e=>Math.hypot(e.x-ex,e.z-ez);
    I.f=I.s=0;I.fire=false;I.dyaw=I.dpitch=0;

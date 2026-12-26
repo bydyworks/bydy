@@ -16,16 +16,20 @@ tt=hand('p398')[0]; ts=hand('p127')[0]
 C={'idle':('p342',2.2,20,0,None,False),'walk':('pigeon',12,14,0,1.0,False),'run':('p16',16,8,0,None,False),'blow':('p51',9.5,8,.27,.5,True),'hit':('p178',12,8,.08,.75,True),'die':('p608',12,9,0,.75,True),
    'charge':('p512',15,8,0,None,False),'throw':('p398',12,9,tt-.42,tt+.3,True),'slam':('p127',12,11,ts-.55,ts+.4,True)}
 FRAC={'blow','hit','die'}
+MOUTH={'man2':.72,'man3':.8}   # 입 높이 보정(사람만)
 def loop(f):
     g=S[f]; m=mesh(g); dur,at=SM[f]; z=pose(g,m,at(0)); z=z-z.mean(0); return min((np.abs((q:=pose(g,m,at(t)))-q.mean(0)-z).mean(),t) for t in np.arange(.8,dur,1/30))[1]
 WL=loop('pigeon')
 def cast(k,extra,size=256):
     g=GLB(D+k+'.glb'); m=mesh(g); N=nm(g); rest=pose(g,m); h=rest[:,1].max(); face=rest[(rest[:,1]>h*.72)]
-    W=world(g); hd=W[N['Head']][:3,3]; idx=np.where((rest[:,1]>hd[1]-.02*h)&(np.abs(rest[:,0]-hd[0])<.09*h))[0]; tip=idx[rest[idx,2].argmax()]
+    W=world(g); hd=W[N['Head']][:3,3]; idx=np.where((rest[:,1]>hd[1]-.02*h)&(np.abs(rest[:,0]-hd[0])<.09*h))[0]
+    if k.startswith('man'): y0=hd[1]+.055*h*MOUTH.get(k,1); idx=idx[np.abs(rest[idx,1]-y0)<.014*h]   # 사람은 코가 아니라 입
+    tip=idx[rest[idx,2].argmax()]
     frames=[];clips={};mouths=[]; js=g.j['skins'][m[5]]['joints']; names={g.j['nodes'][j]['name'] for j in js}
     hip=nodeTRS(g.j['nodes'][N['Hips']])[0]
-    for name in ['idle','walk','run','blow','hit','die']+extra:
-        f,fps,n,a,b,once=C[name]; s=S[f]; dur,at=SM[f]; sn=nm(s); hb=nodeTRS(S['pigeon'].j['nodes'][nm(S['pigeon'])['Hips']])[0]
+    man=k.startswith('man')   # 흡연부스 사람은 서서 피우고 움찔하기만 한다
+    for name in (['idle','hit'] if man else ['idle','walk','run','blow','hit','die']+extra):
+        f,fps,n,a,b,once=C[name]; fps,n=(fps*.6,n*3//5) if man else (fps,n); s=S[f]; dur,at=SM[f]; sn=nm(s); hb=nodeTRS(S['pigeon'].j['nodes'][nm(S['pigeon'])['Hips']])[0]
         a=a*dur if name in FRAC else a; b=dur if b is None else b*dur if name in FRAC else b; b=WL if name=='walk' else b; b=min(b,dur); clips[name]=[len(frames),n,fps,once]
         for i in range(n):
             o=at(a+(b-a)*i/(n-1 if once else n)); ov={}
@@ -40,6 +44,6 @@ def cast(k,extra,size=256):
     print(k,'nv',len(m[0]),'frames',len(frames),'beak',rest[tip].round(2)); return pack(k,frames,m[1],m[2],g.img(0),clips,mouths,size,160)
 O={}; EX={'rush':['charge'],'taxi':['throw'],'boss':['charge','slam','throw'],'king':['charge','slam','throw'],'chim':['slam']}
 for k in KEYS: O[k]=cast(k,EX.get(k,[]))
-F=HERE+'/../assets/cast.js'; L=open(F).read().split('\n'); head,body=L[:2],{l.split('"')[1]:l.rstrip(',') for l in L[2:] if l.startswith('"')}
+F=HERE+('/../assets/people.js' if KEYS and KEYS[0].startswith('man') else '/../assets/cast.js'); L=open(F).read().split('\n'); head,body=L[:2],{l.split('"')[1]:l.rstrip(',') for l in L[2:] if l.startswith('"')}
 for k,v in O.items(): body[k]=json.dumps(k)+': '+json.dumps(v)
 open(F,'w').write('\n'.join(head)+'\n'+',\n'.join(body.values())+'\n});\n'); print({k:len(json.dumps(v))//1024 for k,v in O.items()},'KB, 전체',list(body))

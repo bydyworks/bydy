@@ -49,6 +49,7 @@
     howl: () => { tone('sawtooth', 1900, 2500, 0.2, 1.1, 0, out, 0.12); tone('sine', 2450, 2380, 0.32, 1.3, 0.05, out, 0.1); tone('square', 610, 640, 0.12, 0.9, 0.1, out, 0.1); hiss('bandpass', 2400, 3000, 6, 0.4, 1, 0, out, 0.1); },
     chime: () => { [659, 784, 988, 784].forEach((f, i) => { tone('sine', f, f, 0.26, 0.42, i * 0.2, out, 0.01); tone('triangle', f * 2, f * 2, 0.05, 0.3, i * 0.2); }); hiss('lowpass', 140, 420, 1, 0.5, 4, 0.4, out, 2.5); },
     express: () => { hiss('lowpass', 500, 2600, 0.7, 1, 0.5, 0, out, 0.2); hiss('lowpass', 2600, 300, 0.7, 1, 2.6, 0.3, out, 0.1); tone('sawtooth', 330, 262, 0.22, 0.9); tone('sawtooth', 415, 330, 0.18, 0.9); for (let i = 0; i < 11; i++) { tone('sine', 85, 42, 0.7, 0.09, 0.2 + i * 0.19); tone('sine', 85, 42, 0.5, 0.09, 0.28 + i * 0.19); } },
+    yell: () => { for (const [f, v] of [[196, 0.4], [294, 0.28], [588, 0.14]]) { tone('sawtooth', f, f * 1.9, v, 0.28); tone('sawtooth', f * 1.9, f * 0.8, v, 0.9, 0.25); } hiss('bandpass', 900, 1500, 2, 0.4, 0.9, 0, out, 0.1); },
     rage: () => { tone('sawtooth', 82, 330, 0.4, 0.5); tone('sawtooth', 123, 495, 0.3, 0.5); hiss('lowpass', 400, 5000, 1, 0.6, 0.5, 0, out, 0.2); },
     cough: () => { for (const d of [0, 0.19]) { hiss('bandpass', 900, 420, 1.6, 0.8, 0.11, d); tone('sawtooth', 170, 95, 0.22, 0.1, d); } },
     hurry: () => { tone('square', 660, 660, 0.1, 0.09); tone('square', 660, 660, 0.1, 0.09, 0.16); },
