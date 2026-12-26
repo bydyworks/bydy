@@ -101,8 +101,8 @@
   G.BOOTH = { x: 26, z: 15, y: P };
   G.START = { x: 26, y: 0, z: 35, yaw: 0.32 };
   G.LEGAL = [[24, 14.2], [26, 13.6], [28, 14.4]];
-  // 무기와 회복 화분이 놓이는 자리
-  G.SPOTS = { rotary: [39, T, 22], ext: [7.6, P + 0.4, 6.2], plant: [[25, P, 9], [5, P, 20], [46, P, 14.6], [39, T, 25.6], [14, 0, 33]] };
+  // 무기와 목캔디가 놓이는 자리
+  G.SPOTS = { rotary: [39, T, 22], ext: [7.6, P + 0.4, 6.2], candy: [[5, P, 20], [46, P, 14.6], [39, T, 25.6], [14, 0, 33]] };
   // 비둘기 자리 (구역별)
   G.ZONES = {
     plaza: [[24.4, 24], [29, 22.4], [21, 9.4], [31, 10], [26, 20], [33, 17], [20, 14]],
@@ -110,15 +110,6 @@
     lot: [[40.6, 8], [44, 11], [48.4, 9], [40, 4], [46, 17.2]], deck: [[38.6, 18.6], [39.6, 25]],
     street: [[12, 31], [20, 34], [34, 31], [41, 34.5], [30, 35.4], [6, 32], [46, 31]], top: [[20, 5], [26, 6], [32, 7.6]],
   };
-  // 단계: 조명, 빛깔, 웨이브 구성 [구역, 종류]
-  G.STAGES = [
-    { name: '점심시간', sky: 'day', amb: [0.52, 0.56, 0.64], sun: [1.15, 1.02, 0.8], dir: [0.45, 0.8, 0.4], fog: 0xb7c4c8, dens: 0.008, lamp: 0, neon: 0.35,
-      waves: [[['plaza', 'n'], ['plaza', 'n'], ['cafe', 'n'], ['cafe', 'n'], ['street', 'n'], ['top', 'n']], [['alley', 'n'], ['lot', 'n'], ['lot', 'r'], ['deck', 'n'], ['plaza', 'r'], ['street', 'n'], ['top', 'n']]] },
-    { name: '퇴근길', sky: 'dusk', amb: [0.36, 0.28, 0.42], sun: [1.35, 0.68, 0.34], dir: [-0.75, 0.42, 0.5], fog: 0x8a5560, dens: 0.012, lamp: 0.8, neon: 0.9,
-      waves: [[['plaza', 'n'], ['plaza', 'r'], ['street', 'b'], ['cafe', 'n'], ['lot', 'n'], ['top', 'n']], [['alley', 'b'], ['deck', 'n'], ['deck', 'r'], ['plaza', 'n'], ['street', 'r'], ['lot', 'n']], [['plaza', 'b'], ['plaza', 'n'], ['cafe', 'r'], ['top', 'n'], ['street', 'n'], ['street', 'r']]] },
-    { name: '회식하는 밤', sky: 'night', amb: [0.13, 0.15, 0.28], sun: [0.16, 0.2, 0.38], dir: [0.3, 0.8, -0.5], fog: 0x15172e, dens: 0.017, lamp: 1.5, neon: 1.7,
-      waves: [[['plaza', 'b'], ['street', 'n'], ['street', 'n'], ['cafe', 'r'], ['lot', 'b'], ['top', 'n'], ['deck', 'n']], [['plaza', 'r'], ['plaza', 'r'], ['alley', 'b'], ['cafe', 'b'], ['lot', 'n'], ['top', 'r'], ['street', 'n'], ['street', 'b']], [['plaza', 'boss'], ['street', 'r'], ['lot', 'n'], ['cafe', 'n'], ['top', 'n']]] },
-  ];
   G.LIGHTS = s => {
     const L = [], add = (x, y, z, r, c, k) => k > 0.01 && L.push({ x, y, z, r, c: c.map(v => v * k) });
     for (const [x, z] of G.LAMPS) add(x, 4.6, z, 11, [1, 0.74, 0.42], s.lamp * 1.25);

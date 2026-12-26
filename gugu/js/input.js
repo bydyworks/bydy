@@ -2,11 +2,11 @@
 (() => {
   'use strict';
   const G = window.GUGU, $ = id => document.getElementById(id), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  const I = G.input = { f: 0, s: 0, fire: false, jump: false, dyaw: 0, dpitch: 0, touch: matchMedia('(pointer: coarse)').matches, slow: 1, sens: 1, invert: false, keys: Object.create(null), level: false };
+  const I = G.input = { f: 0, s: 0, fire: false, jump: false, melee: false, dyaw: 0, dpitch: 0, touch: matchMedia('(pointer: coarse)').matches, slow: 1, sens: 1, invert: false, keys: Object.create(null), level: false };
   if (I.touch) document.body.classList.add('touch');
   const K = I.keys; let mouseFire = false, edge = 0, move = null; const looks = new Map(), fires = new Set();
   const knob = $('knob'), stick = $('stick'), fire = $('fire');
-  I.reset = () => { for (const k in K) K[k] = false; mouseFire = false; edge = 0; move = null; looks.clear(); fires.clear(); I.jump = false; I.touchF = I.touchS = 0; fire.classList.remove('on'); $('jump').classList.remove('on'); knob.style.transform = ''; stick.style.cssText = ''; };
+  I.reset = () => { for (const k in K) K[k] = false; mouseFire = false; edge = 0; move = null; looks.clear(); fires.clear(); I.jump = false; I.melee = false; I.touchF = I.touchS = 0; fire.classList.remove('on'); $('jump').classList.remove('on'); knob.style.transform = ''; stick.style.cssText = ''; };
   I.touchF = I.touchS = 0;
   I.poll = dt => {
     I.f = (K.KeyW ? 1 : 0) - (K.KeyS ? 1 : 0) + I.touchF; I.s = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0) + I.touchS;
@@ -33,6 +33,7 @@
       if (el === fire) { fires.add(t.identifier); looks.set(t.identifier, { ...o, fire: true }); fire.classList.add('on'); }
       else if (el && el.id === 'jump') { I.jump = true; el.classList.add('on'); looks.set(t.identifier, { ...o, jump: true }); }
       else if (el && el.id === 'swap') G.nextWeapon();
+      else if (el && el.id === 'mop') { I.melee = true; looks.set(t.identifier, { ...o, jump: true }); }
       else if (t.clientX < innerWidth * 0.45 && !move) { move = { id: t.identifier, x: t.clientX, y: t.clientY }; stick.style.left = t.clientX - 58 + 'px'; stick.style.top = t.clientY - 58 + 'px'; stick.style.bottom = 'auto'; }
       else looks.set(t.identifier, o);
     }
@@ -62,15 +63,15 @@
     if (!G.playing || I.touch) { lx = e.clientX; ly = e.clientY; return; } const k = (locked() ? 0.0024 : 0.004) * I.sens, dx = locked() ? e.movementX : e.clientX - lx, dy = locked() ? e.movementY : e.clientY - ly; lx = e.clientX; ly = e.clientY;
     I.dyaw -= dx * k; I.dpitch -= dy * k * (I.invert ? -1 : 1); const m = innerWidth * 0.08; edge = locked() ? 0 : e.clientX < m ? -1 : e.clientX > innerWidth - m ? 1 : 0;
   });
-  addEventListener('mousedown', e => { if (G.playing && !I.touch && e.button === 0 && !e.target.closest('.ui')) { mouseFire = true; lx = e.clientX; ly = e.clientY; } });
+  addEventListener('mousedown', e => { if (G.playing && !I.touch && e.button === 2) I.melee = true; if (G.playing && !I.touch && e.button === 0 && !e.target.closest('.ui')) { mouseFire = true; lx = e.clientX; ly = e.clientY; } });
   addEventListener('mouseup', () => { mouseFire = false; }); document.addEventListener('mouseleave', () => { edge = 0; });
   addEventListener('wheel', e => { if (G.playing) G.nextWeapon(e.deltaY < 0 ? -1 : 1); }, { passive: true });
   addEventListener('contextmenu', e => e.preventDefault());
   // ----- 키보드 -----
   addEventListener('keydown', e => {
     if (e.code === 'Escape' && G.playing) return G.pause(); if (/^(Space|Arrow)/.test(e.code)) e.preventDefault(); if (e.repeat) return;
-    if (!G.playing) { if (e.code === 'Enter' || e.code === 'Space') G.go(); return; }
-    K[e.code] = true; if (e.code === 'Space') I.jump = true; if (e.code === 'KeyQ') G.nextWeapon(); if (e.code === 'Home') I.level = true; if (e.code === 'KeyP') G.pause();
+    if (!G.playing) { if (e.code === 'Enter' || e.code === 'Space') G.inStory() ? G.page() : G.go(); return; }
+    K[e.code] = true; if (e.code === 'Space') I.jump = true; if (e.code === 'KeyV' || e.code === 'KeyE') I.melee = true; if (e.code === 'KeyQ') G.nextWeapon(); if (e.code === 'Home') I.level = true; if (e.code === 'KeyP') G.pause();
     const n = /^Digit([123])$/.exec(e.code); if (n) G.setWeapon(+n[1] - 1);
   });
   addEventListener('keyup', e => { K[e.code] = false; });

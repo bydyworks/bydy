@@ -86,13 +86,14 @@
   // 하늘: 낮 / 노을 / 밤, 먼 건물 실루엣 포함
   G.SKY = {
     day: ['#5f93c4', '#a9c8dc', '#d8dcd2', '#6d7f8e', 0.05], dusk: ['#35305e', '#b0506a', '#f0a05a', '#3a2c40', 0.35], night: ['#070a1c', '#141a3a', '#3a2a55', '#0a0c18', 0.6],
+    smog: ['#4d5347', '#6f7565', '#9a9a80', '#4a4f45', 0.12], ember: ['#120709', '#4a1512', '#c2481a', '#140808', 0.5],
   };
   G.skyCanvas = name => cv(1024, 256, (g, w, h) => {
     const [a, b, c, sil, lit] = G.SKY[name];
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, a); gr.addColorStop(0.55, b); gr.addColorStop(0.85, c); gr.addColorStop(1, c);
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
     if (name === 'night') for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(255,255,255,${rnd() * 0.7})`; g.fillRect(rnd() * w, rnd() * h * 0.6, 1, 1); }
-    else for (let i = 0; i < 26; i++) { const x = rnd() * w, y = 30 + rnd() * 110; for (let k = 0; k < 6; k++) { g.fillStyle = name === 'day' ? 'rgba(255,255,255,.16)' : 'rgba(255,190,150,.14)'; const l = 40 + rnd() * 80; g.fillRect(x - l / 2 + rnd() * 30, y + k * 3, l, 4); } }
+    else for (let i = 0; i < 26; i++) { const x = rnd() * w, y = 30 + rnd() * 110; for (let k = 0; k < 6; k++) { g.fillStyle = name === 'day' ? 'rgba(255,255,255,.16)' : name === 'smog' ? 'rgba(40,44,36,.22)' : name === 'ember' ? 'rgba(20,6,6,.35)' : 'rgba(255,190,150,.14)'; const l = 40 + rnd() * 80; g.fillRect(x - l / 2 + rnd() * 30, y + k * 3, l, 4); } }
     for (let layer = 0; layer < 2; layer++) {
       let x = 0;
       while (x < w) {

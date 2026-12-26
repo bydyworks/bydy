@@ -78,7 +78,8 @@
     ext: () => assemble([{ g: cyl(0.1, 0.1, 0.52), c: 16, at: [0, 0, 0], rot: Zr, k: 'a' }, { g: cyl(0.045, 0.1, 0.24), c: 13, at: [0, 0.02, -0.46], rot: Zr, k: 'a' }, { g: bx(0.05, 0.1, 0.2), c: 13, at: [0, 0.13, -0.22], k: 'a' }, { g: bx(0.205, 0.205, 0.05), c: 18, at: [0, 0, 0.1], k: 'a' }], still, [0, 0.02, -0.6]),
   };
   const procHydrant = () => assemble([{ g: cyl(0.17, 0.2, 0.62), c: 16, at: [0, 0.36, 0], k: 'a' }, { g: new THREE.SphereGeometry(0.19, 8, 5, 0, 7, 0, PI / 2), c: 16, at: [0, 0.66, 0], k: 'a' }, { g: cyl(0.26, 0.26, 0.07), c: 16, at: [0, 0.035, 0], k: 'a' }, { g: cyl(0.09, 0.09, 0.52), c: 12, at: [0, 0.48, 0], rot: new THREE.Euler(0, 0, PI / 2), k: 'a' }, { g: cyl(0.11, 0.11, 0.16), c: 12, at: [0, 0.45, 0.2], rot: Zr, k: 'a' }, { g: cyl(0.05, 0.06, 0.1, 5), c: 12, at: [0, 0.88, 0], k: 'a' }], still, [0, 0, 0]);
-  const procPlant = () => assemble([{ g: cyl(0.2, 0.15, 0.28), c: 15, at: [0, 0.14, 0], k: 'a' }, ...[0, 1, 2, 3, 4, 5, 6].map(i => ({ g: bx(0.09, 0.5, 0.03), c: 5, at: [S(i * 0.9) * 0.12, 0.48, Math.cos(i * 0.9) * 0.12], rot: new THREE.Euler(Math.cos(i * 0.9) * 0.5, i, -S(i * 0.9) * 0.5), k: 'a' }))], { still: [12, 8, t => ({ root: { y: t * 2 * PI, py: S(t * 2 * PI) * 0.05 + 0.15 } })] }, [0, 0, 0]);
+  const procCandy = () => assemble([{ g: bx(0.3, 0.09, 0.2), c: 5, at: [0, 0, 0], k: 'a' }, { g: bx(0.31, 0.03, 0.21), c: 12, at: [0, 0.055, 0], k: 'a' }, ...[-0.08, 0, 0.08].map((x, i) => ({ g: new THREE.IcosahedronGeometry(0.045, 0), c: 17, at: [x, 0.13 + i % 2 * 0.03, 0], k: 'a' }))], still, [0, 0, 0]);
+  const procMop = () => assemble([{ g: cyl(0.025, 0.025, 0.9), c: 15, at: [0, 0, 0.1], rot: Zr, k: 'a' }, { g: bx(0.24, 0.1, 0.09), c: 18, at: [0, 0, -0.36], k: 'a' }, { g: cyl(0.09, 0.17, 0.3), c: 2, at: [0, 0, -0.52], rot: Zr, k: 'a' }], still, [0, 0, 0]);
 
   const b64 = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
   async function unpack(d) {
@@ -90,9 +91,10 @@
     return wrap({ nv: d.nv, frames, uv, idx: b64(d.idx, Uint16Array), clips: d.clips, map, mouth: d.mouth, mouths: d.mouths });
   }
   G.loadModels = async () => {
-    const D = window.GUGU_MODELS || {}, mk = { pigeon: procPigeon, bird: procBird, hydrant: procHydrant, plant: procPlant, ...procGun };
+    const D = window.GUGU_MODELS || {}, mk = { pigeon: procPigeon, bird: procBird, hydrant: procHydrant, candy: procCandy, mop: procMop, ...procGun };
     G.MODELS = {}; mk.truck = () => assemble([{ g: bx(2, 2.2, 5.2), c: 9, at: [0, 1.2, 0], k: 'a' }], still, [0, 0, 0]);
     for (const k in mk) G.MODELS[k] = D[k] ? await unpack(D[k]) : mk[k]();
+    for (const k in G.TYPES) { const n = G.TYPES[k].model; if (!G.MODELS[n]) G.MODELS[n] = D[n] ? await unpack(D[n]) : G.MODELS.pigeon; }
   };
 
   // 한 개체. play(이름), step(dt)
@@ -100,10 +102,10 @@
     constructor(model, o = {}) {
       this.m = G.MODELS[model]; const g = new THREE.BufferGeometry(), m = this.m;
       g.setAttribute('position', m.attr[0]); g.setAttribute('posB', m.attr[0]); g.setAttribute('uv', m.uvA); g.setIndex(m.idxA); g.boundingSphere = new THREE.Sphere(new V(0, 0.9, 0), 2.5);
-      this.u = { map: { value: m.map }, k: { value: 0 }, lit: { value: new V(1, 1, 1) }, flash: { value: new THREE.Vector4(1, 1, 1, 0) }, tint: { value: new V(1, 1, 1) }, wet: { value: 0 }, ...G.shared };
+      this.u = { map: { value: m.map }, k: { value: 0 }, lit: { value: new V(1, 1, 1) }, flash: { value: new THREE.Vector4(1, 1, 1, 0) }, tint: { value: new V(1, 1, 1) }, wet: { value: 0 }, shp: { value: new THREE.Vector2(1, 0) }, ...G.shared };
       this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
         uniforms: this.u, side: THREE.DoubleSide,
-        vertexShader: `attribute vec3 posB; uniform float k; varying vec2 vU; varying vec3 vW; varying float vD; void main(){ vU=uv; vec4 w=modelMatrix*vec4(mix(position,posB,k),1.); vW=w.xyz; vec4 e=viewMatrix*w; vD=-e.z; gl_Position=projectionMatrix*e; }`,
+        vertexShader: `attribute vec3 posB; uniform float k; uniform vec2 shp; varying vec2 vU; varying vec3 vW; varying float vD; void main(){ vU=uv; vec3 p=mix(position,posB,k); float cx=1.-smoothstep(.22,.34,abs(p.x)); p=mix(p,vec3(0.,1.4,0.)+(p-vec3(0.,1.4,0.))*shp.x,smoothstep(1.36,1.44,p.y)*cx); p.xz*=1.+shp.y*exp(-pow((p.y-.95)/.2,2.))*cx; vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; vec4 e=viewMatrix*w; vD=-e.z; gl_Position=projectionMatrix*e; }`,
         fragmentShader: `uniform sampler2D map; uniform vec3 lit,tint; uniform vec4 flash; uniform float wet; varying vec2 vU; ${G.GLSL_FOG}
           void main(){ vec3 n=normalize(cross(dFdx(vW),dFdy(vW))); if(!gl_FrontFacing&&false) n=-n; float s=.62+.3*n.y+.22*dot(n,normalize(vec3(.6,.2,.7)));
           vec3 t=texture2D(map,vU).rgb*tint; float sp=pow(max(0.,dot(n,normalize(cameraPosition-vW+vec3(0.,3.,0.)))),18.)*wet;
@@ -118,7 +120,7 @@
       if (once) { if (a >= n - 1) { a = n - 1; this.done = true; } b = Math.min(n - 1, b); } else { a %= n; b %= n; }
       this.fa = s + a; const at = this.mesh.geometry.attributes; at.position = this.m.attr[s + a]; at.posB = this.m.attr[s + b]; this.u.k.value = k;
     }
-    mouth(out) { const m = this.m, p = m.mouths ? m.mouths[this.fa] : m.mouth; return out.set(p[0], p[1], p[2]).applyMatrix4(this.mesh.matrixWorld); }
+    mouth(out) { const m = this.m, p = m.mouths ? m.mouths[this.fa] : m.mouth; const h = p[1] > 1.4 ? this.u.shp.value.x : 1; return out.set(p[0] * h, 1.4 + (p[1] - 1.4) * h, p[2] * h).applyMatrix4(this.mesh.matrixWorld); }
     free() { this.mesh.removeFromParent(); this.mesh.material.dispose(); }
   };
 })();
