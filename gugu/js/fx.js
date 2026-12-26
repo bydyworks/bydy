@@ -51,12 +51,6 @@
   };
   FX.spark = (x, y, z, n = 8) => { for (let i = 0; i < n; i++) FX.p(x, y, z, j(3), 1 + R() * 3, j(3), 0.25 + R() * 0.35, 0.05, 1, 0.55 + R() * 0.3, 0.1, 1, 0, 9); };
   // 소화기 물거품: 앞으로 뻗으며 부풀고 벽(d) 앞에서 멎는다. 사이사이 굵은 방울이 튄다
-  // 빨간 줄무늬(담배를 장난감 막대처럼). n은 줄 수
-  FX.candy = n => {
-    const c = document.createElement('canvas'), h = n * 16; c.width = 16; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#faf4e8'; g.fillRect(0, 0, 16, h); g.fillStyle = '#e8453c';
-    for (let k = -1; k < n; k++) { g.beginPath(); g.moveTo(0, k * 16); g.lineTo(16, k * 16 + 16); g.lineTo(16, k * 16 + 24); g.lineTo(0, k * 16 + 8); g.fill(); }
-    const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; return t;
-  };
   FX.foam = (x, y, z, dx, dy, dz, d) => {
     const s = 17 + R() * 9, w = R() < 0.5; FX.p(x + dx * 0.4, y + dy * 0.4, z + dz * 0.4, dx * s + j(0.9), dy * s + j(0.7), dz * s + j(0.9), Math.min(0.55, d / s * 1.15), 0.12, w ? 0.96 : 0.66, w ? 1 : 0.9, 1, 0.5, 1, 1.5, 2.1, 0.9);
     if (R() < 0.6) FX.p(x + dx * 0.3, y + dy * 0.3, z + dz * 0.3, dx * s * 0.8 + j(2.4), dy * s * 0.8 + j(1.6) + 1, dz * s * 0.8 + j(2.4), Math.min(0.6, d / s * 1.2), 0.025 + R() * 0.03, 0.82, 0.97, 1, 0.95, 0, 9);

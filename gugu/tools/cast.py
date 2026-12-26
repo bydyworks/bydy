@@ -17,7 +17,7 @@ C={'idle':('p342',2.2,20,0,None,False),'walk':('pigeon',12,14,0,1.0,False),'run'
    'charge':('p512',15,8,0,None,False),'throw':('p398',12,9,tt-.42,tt+.3,True),'slam':('p127',12,11,ts-.55,ts+.4,True)}
 FRAC={'blow','hit','die'}
 MOUTH={'man2':.72,'man3':.8}   # 입 높이 보정(사람만)
-BEAK={'gang':.815,'chief':.86,'tan':.855,'guard':.9}   # 앞머리나 모자챙이 부리보다 튀어나온 악당: 입 높이(키에 대한 비율)
+BEAK={'gang':.815,'chief':.86,'tan':.855,'guard':.872}   # 앞머리나 모자챙이 부리보다 튀어나온 악당: 입 높이(키에 대한 비율)
 def loop(f):
     g=S[f]; m=mesh(g); dur,at=SM[f]; z=pose(g,m,at(0)); z=z-z.mean(0); return min((np.abs((q:=pose(g,m,at(t)))-q.mean(0)-z).mean(),t) for t in np.arange(.8,dur,1/30))[1]
 WL=loop('pigeon')
