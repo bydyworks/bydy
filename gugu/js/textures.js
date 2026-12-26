@@ -49,6 +49,14 @@
       g.fillStyle = '#e9e4d8'; g.font = '700 25px Galmuri11, sans-serif'; g.textAlign = 'center'; g.fillText('소화전', w / 2, h / 2 + 9);
     },
     cross: (g, w, h) => { grit(g, w, h, '#4a4b4f', 18); g.fillStyle = 'rgba(226,226,218,.82)'; for (let x = 6; x < w; x += 32) g.fillRect(x, 4, 17, h - 8); },
+    // 지하철역
+    tile: (g, w, h) => { grit(g, w, h, '#7d8784', 10); for (let r = 0; r < 8; r++) for (let i = -1; i < 5; i++) { const v = 205 + rnd() * 26 | 0; g.fillStyle = r === 3 ? '#2d7f78' : `rgb(${v - 8},${v},${v - 10})`; g.fillRect(i * 32 + (r & 1) * 16 + 1, r * 16 + 1, 30, 14); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(i * 32 + (r & 1) * 16 + 2, r * 16 + 2, 28, 2); } g.fillStyle = 'rgba(70,55,30,.16)'; for (let i = 0; i < 9; i++) g.fillRect(rnd() * w, rnd() * h, 3, 30 + rnd() * 40); },
+    floor: (g, w, h) => { grit(g, w, h, '#8f918b', 20); for (let i = 0; i < 260; i++) { g.fillStyle = ['#6f726c', '#b2b3aa', '#5c5f5b'][i % 3]; g.fillRect(rnd() * w, rnd() * h, 2, 2); } g.fillStyle = 'rgba(0,0,0,.35)'; for (const q of [0, 64]) { g.fillRect(q, 0, 2, h); g.fillRect(0, q, w, 2); } },
+    ballast: (g, w, h) => { grit(g, w, h, '#3b3835', 40); for (let i = 0; i < 330; i++) { const v = 45 + rnd() * 60 | 0; g.fillStyle = `rgb(${v + 6},${v},${v - 4})`; g.fillRect(rnd() * w, rnd() * h, 4 + rnd() * 4, 3 + rnd() * 3); } g.fillStyle = '#4a3726'; g.fillRect(8, 0, 22, h); g.fillRect(72, 0, 22, h); },
+    black: (g, w, h) => { g.fillStyle = '#030304'; g.fillRect(0, 0, w, h); },
+    train: (g, w, h) => { grit(g, w, h, '#b9bfc0', 12); g.fillStyle = 'rgba(0,0,0,.16)'; for (let y = 6; y < h; y += 12) g.fillRect(0, y, w, 2); g.fillStyle = '#d9772b'; g.fillRect(0, h * 0.3, w, 20); g.fillStyle = '#2d7f78'; g.fillRect(0, h * 0.3 + 22, w, 6); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(0, 0, 2, h); },
+    gate: (g, w, h) => { grit(g, w, h, '#c9cdca', 12); g.fillStyle = '#20262b'; g.fillRect(14, 12, w - 28, 34); g.fillStyle = '#54e08a'; g.fillRect(48, 18, 32, 8); g.fillRect(56, 26, 16, 8); g.fillStyle = '#d9772b'; g.fillRect(0, h - 22, w, 14); },
+    poster: (g, w, h) => { grit(g, w, h, '#f0e3b8', 10); g.fillStyle = '#2d7f78'; g.fillRect(8, 8, w - 16, h - 16); g.fillStyle = '#f4efdc'; g.beginPath(); g.arc(64, 52, 30, 0, 7); g.fill(); g.fillStyle = '#5b6470'; g.beginPath(); g.ellipse(60, 56, 15, 19, 0, 0, 7); g.fill(); g.beginPath(); g.arc(66, 36, 10, 0, 7); g.fill(); g.fillStyle = '#e8892c'; g.fillRect(74, 34, 9, 5); g.fillStyle = '#111'; g.fillRect(67, 32, 3, 3); g.strokeStyle = '#d2362c'; g.lineWidth = 7; g.beginPath(); g.arc(64, 52, 32, 0, 7); g.moveTo(42, 74); g.lineTo(86, 30); g.stroke(); g.fillStyle = '#ffe9a8'; g.font = '700 17px Galmuri11, sans-serif'; g.textAlign = 'center'; g.fillText('맑은 공기', w / 2, 108); },
     // 아래는 AI 그림이 없을 때만 쓰는 대체 그림
     facade: (g, w, h) => { grit(g, w, h, '#a39683', 22); for (let r = 0; r < 2; r++) for (let i = 0; i < 2; i++) { g.fillStyle = '#1c2530'; g.fillRect(12 + i * 62, 12 + r * 62, 44, 34); g.fillStyle = 'rgba(160,190,210,.25)'; g.fillRect(12 + i * 62, 12 + r * 62, 44, 8); } },
     brick: (g, w, h) => { grit(g, w, h, '#4e3a33', 20); for (let r = 0; r < 16; r++) for (let i = -1; i < 9; i++) { g.fillStyle = ['#8a4234', '#7a3a2e', '#94503e'][(r * 7 + i * 5 + 9) % 3]; g.fillRect(i * 16 + (r & 1) * 8 + 1, r * 8 + 1, 14, 6); } },
@@ -60,13 +68,13 @@
     store: (g, w, h) => { grit(g, w, h, '#c8cdc8', 12); g.fillStyle = '#dfe9d8'; g.fillRect(6, 10, w - 12, h - 22); for (let r = 0; r < 4; r++) for (let i = 0; i < 12; i++) { g.fillStyle = ['#c43', '#3a8', '#37c', '#db4', '#b5c'][(r * 5 + i * 3) % 5]; g.fillRect(10 + i * 9, 18 + r * 23, 7, 15); } g.fillStyle = '#8b9290'; g.fillRect(w / 2 - 3, 6, 6, h - 12); },
   };
   // 1m당 몇 번 반복하는지
-  const SIZE = { facade: 8, brick: 4, asphalt: 6, paving: 3, shutter: 3.2, concrete: 3, deck: 3, store: 3.2, tactile: 1, crate: 0, vend: 0, glass: 0, hydrantpad: 0, cross: 4, leaf: 1.6, red: 2, white: 2, metal: 2, dark: 2, kerb: 1.5, tarp: 2, bark: 1.4, bag: 1 };   // 0 = 면에 꽉 채움
+  const SIZE = { facade: 8, brick: 4, asphalt: 6, paving: 3, shutter: 3.2, concrete: 3, deck: 3, store: 3.2, tactile: 1, crate: 0, vend: 0, glass: 0, hydrantpad: 0, cross: 4, leaf: 1.6, red: 2, white: 2, metal: 2, dark: 2, kerb: 1.5, tarp: 2, bark: 1.4, bag: 1, tile: 2.4, floor: 2.4, ballast: 2, black: 2, train: 0, gate: 0, poster: 0 };   // 0 = 면에 꽉 채움
 
   // 간판: 우리 가게 이름만 쓴다
   const SIGNS = {
     pc: ['구구PC방', '#ff3fa0', '#1c0716'], store: ['24시 모이마트', '#fff27a', '#0c5a3a'], sing: ['둥지노래방', '#58e6ff', '#0a1530'],
     hof: ['깃털호프', '#ffb13b', '#3a0f06'], cafe: ['카페 부리', '#ffe9c4', '#4a2a16'], park: ['주차장', '#ffffff', '#1c4fa8'],
-    nosmoke: ['금연구역', '#ffffff', '#c8231c'], booth: ['흡연부스', '#d8ffe0', '#0d7a35'], office: ['날개상사', '#dfe7ff', '#1c2230'], den: ['너구리굴', '#ffb45a', '#2a0f08'], gimbap: ['콩콩김밥', '#fff', '#d2501c'],
+    nosmoke: ['금연구역', '#ffffff', '#c8231c'], booth: ['흡연부스', '#d8ffe0', '#0d7a35'], office: ['날개상사', '#dfe7ff', '#1c2230'], sub: ['구구역', '#ffffff', '#2d7f78'], plat: ['타는 곳', '#ffe14f', '#1a1d22'], exit: ['나가는 곳', '#ffe14f', '#1a1d22'], den: ['너구리굴', '#ffb45a', '#2a0f08'], gimbap: ['콩콩김밥', '#fff', '#d2501c'],
   };
   function sign(key) {
     const [t, fg, bg] = SIGNS[key];

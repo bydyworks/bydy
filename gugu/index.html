@@ -44,6 +44,7 @@
   #smear { position: absolute; left: 50%; top: 50%; width: 130vmax; height: 130vmax; margin: -65vmax; opacity: 0; pointer-events: none; background: radial-gradient(ellipse 34% 22% at 50% 21%, rgba(226,214,170,.95), rgba(170,160,130,.6) 55%, transparent 100%); }
   #den { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: min(42vw, 360px); text-align: center; font-weight: 700; text-shadow: 2px 2px 0 #000; pointer-events: none; } #den b { font-size: 30px; color: #ffe14f; } #den span { font-size: 16px; } #den .track { height: 9px; background: rgba(0, 0, 0, .6); border: 2px solid #000; margin-top: 2px; } #den i { display: block; height: 100%; width: 0; background: linear-gradient(#b9f4ff, #35b6e8); transition: width .2s; }
   body:not(.play) :is(#den, #combo) { visibility: hidden; }
+  #rail { position: absolute; top: 24%; left: 50%; transform: translateX(-50%); padding: 5px 16px; background: #c8321e; color: #fff; font-weight: 700; font-size: 18px; border: 2px solid #ffe14f; opacity: 0; pointer-events: none; white-space: nowrap; } #rail.on { opacity: 1; animation: blink .5s steps(2) 10; } body:not(.play) #rail { visibility: hidden; }
   #combo { position: absolute; right: 25%; top: 21%; text-align: center; opacity: 0; pointer-events: none; transform: rotate(-6deg); font-weight: 700; color: #fff; text-shadow: 3px 3px 0 #000, -1px -1px 0 #000; } #combo b { display: block; font-size: 46px; line-height: 1; } #combo span { font-size: 18px; } #combo.on { opacity: 1; animation: cpop .16s; } #combo.c1 { color: #ffe14f; } #combo.c2 { color: #ff9a2f; } #combo.c2 b { font-size: 58px; } #combo.c3 { color: #ff4d3d; } #combo.c3 b { font-size: 68px; } @keyframes cpop { from { transform: rotate(-6deg) scale(1.55); } }
   #volt { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 60%, rgba(190, 240, 255, .25), rgba(60, 140, 255, .75)); } #volt.on { animation: volt .5s steps(6); } @keyframes volt { 0%, 30%, 62% { opacity: .9; } 14%, 46% { opacity: .15; } 100% { opacity: 0; } }
   #goo { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } #goo canvas { position: absolute; top: 2%; width: min(64vw, 112vh); image-rendering: pixelated; transform: translate(-50%, 0); animation: splat .18s; } #goo canvas.off { transition: .3s ease-in; translate: 90vw -20vh; rotate: 40deg; } @keyframes splat { from { scale: .4; } 70% { scale: 1.12; } }
@@ -78,7 +79,7 @@
 <body>
 <div id="wrap">
   <canvas id="view"></canvas>
-  <div id="haze"></div><div id="fury"></div><div id="smear"></div><div id="goo"></div><div id="volt"></div><div id="den" class="hidden"><b id="denN">0</b><span>/100</span><div class="track"><i id="denF"></i></div></div><div id="combo"><b id="comboN">0</b><span id="comboT">콤보</span></div>
+  <div id="haze"></div><div id="fury"></div><div id="smear"></div><div id="goo"></div><div id="volt"></div><div id="den" class="hidden"><b id="denN">0</b><span>/100</span><div class="track"><i id="denF"></i></div></div><div id="rail">열차가 들어옵니다</div><div id="combo"><b id="comboN">0</b><span id="comboT">콤보</span></div>
   <div class="hud" id="marks"></div>
   <div class="hud" id="pops"></div>
   <div class="hud">

@@ -1,0 +1,17 @@
+const { chromium } = require('playwright'); const D=(require('fs').mkdirSync(__dirname+'/out',{recursive:true}),__dirname+'/out/');
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const run=async(k,w,h)=>{const c=await b.newContext({viewport:{width:w,height:h},hasTouch:true,isMobile:true,deviceScaleFactor:1,userAgent:'Mozilla/5.0 (Linux; Android 15; SM-S938N) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36'});const p=await c.newPage();p.on('pageerror',e=>console.log(k,'ERR',e.stack.slice(0,500)));
+await p.addInitScript(()=>{Element.prototype.requestFullscreen=undefined;localStorage.setItem('gugu3','{"q":1,"snd":true}')});await p.goto('file://'+require('path').resolve(__dirname,'../..')+'/index.html');await p.waitForFunction(()=>GUGU.dbg&&GUGU.dbg.ready,null,{timeout:60000});await p.waitForTimeout(300);await p.screenshot({path:D+'T'+k+'0.png'});
+const cd=await c.newCDPSession(p),T=(type,pts)=>cd.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,y,id])=>({x,y,id}))}),st=()=>p.evaluate(()=>{const P=GUGU.player,S=GUGU.dbg.S;return{x:+P.x.toFixed(2),z:+P.z.toFixed(2),y:+P.y.toFixed(2),yaw:+P.yaw.toFixed(2),pitch:+P.pitch.toFixed(2),shots:S.shots,w:S.w,mode:GUGU.dbg.mode}}),wait=ms=>p.waitForTimeout(ms);
+await p.locator('#go').tap();await wait(500);await p.locator('#story').tap();await wait(450);const cap=await p.locator('#storyT').textContent();await p.locator('#skip').tap();await wait(400);console.log('이야기 2장:',cap);const o={start:await st()};
+// 왼쪽 스틱 전진 + 오른쪽 시선 동시에
+const lx=w*.18,ly=h*.72,rx=w*.62,ry=h*.45;await T('touchStart',[[lx,ly,1]]);await T('touchMove',[[lx,ly-60,1]]);await wait(500);o.walk=await st();
+await T('touchStart',[[lx,ly-60,1],[rx,ry,2]]);for(let i=1;i<=8;i++){await T('touchMove',[[lx,ly-60,1],[rx+i*6,ry-i*7,2]]);await wait(16)}await wait(100);o.look=await st();await p.screenshot({path:D+'T'+k+'1.png'});await T('touchEnd',[]);await wait(200);
+const box=async s=>{const r=await p.locator(s).boundingBox();return[r.x+r.width/2,r.y+r.height/2,r.width]};const ids=await p.evaluate(()=>[...document.querySelectorAll('button,[id^=b],#stick')].map(e=>e.id).filter(Boolean));o.ids=ids.join();
+for(const id of ['fire','jump','weapon'])if(ids.includes(id)){}
+const F=[w*.7,h*.35,0],J=await box('#jump');await T('touchStart',[[F[0],F[1],3]]);await wait(900);const a=await st();for(let i=1;i<=6;i++){await T('touchMove',[[F[0]-i*8,F[1]-i*4,3]]);await wait(16)}await wait(80);o.fire=a.shots;o.fireDrag=await st();await T('touchEnd',[]);
+await T('touchStart',[[J[0],J[1],4]]);await wait(120);o.jump=(await st()).y;await T('touchEnd',[]);await wait(500);
+await p.evaluate(()=>{GUGU.dbg.S.owned=[true,true,true]});const W=await box('#swap').catch(()=>null);if(W){await T('touchStart',[[W[0],W[1],5]]);await wait(60);await T('touchEnd',[]);await wait(500);o.weapon=(await st()).w}
+const M=await box('#mop');await T('touchStart',[[M[0],M[1],6]]);await wait(50);o.mopSeen=await p.evaluate(()=>GUGU.input.melee);await p.screenshot({path:D+'T'+k+'M.png'});await T('touchEnd',[]);await wait(300);
+o.sizes={mop:M[2],fire:F[2],jump:J[2],swap:W&&W[2]};await p.locator('#pause').tap();await wait(900);o.pause=(await st()).mode;await p.screenshot({path:D+'T'+k+'2.png'});await p.locator('#go').tap();await wait(300);o.resume=(await st()).mode;console.log(k,JSON.stringify(o));o};
+await Promise.all([run('L',832,384),run('P',384,750)]);await b.close()})();

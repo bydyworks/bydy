@@ -1,10 +1,10 @@
-// 지도. G.MAPS.town은 우리 동네, G.MAPS.den은 너구리굴. 단위는 미터, 상자(brush) [x0,y0,z0, x1,y1,z1]로 짓는다.
+// 지도. G.MAPS.town은 우리 동네, G.MAPS.sub은 지하철역, G.MAPS.den은 너구리굴. 단위는 미터, 상자(brush) [x0,y0,z0, x1,y1,z1]로 짓는다.
 // 가운데 광장과 흡연부스, 왼쪽 위 카페 데크, 왼쪽 골목, 오른쪽 주차장과 2층 데크, 아래쪽 큰길.
 (() => {
   'use strict';
   const G = window.GUGU; G.MAPS = {};
   // 이 이름들은 지금 지도의 것으로 바뀐다 (world.js의 use)
-  const KEYS = ['SIZE', 'CAM', 'PROPS', 'TREES', 'TABLES', 'LAMPS', 'POLES', 'HYDRANTS', 'BRUSHES', 'BOOTH', 'START', 'LEGAL', 'SPOTS', 'ZONES', 'LIGHTS', 'FANS', 'RAYS'], keep = name => { const m = G.MAPS[name] = { name }; for (const k of KEYS) { m[k] = G[k]; G[k] = undefined; } };
+  const KEYS = ['SIZE', 'CAM', 'PROPS', 'TREES', 'TABLES', 'LAMPS', 'POLES', 'HYDRANTS', 'BRUSHES', 'BOOTH', 'START', 'LEGAL', 'SPOTS', 'ZONES', 'LIGHTS', 'FANS', 'RAYS', 'FLOW', 'TRAIN', 'SECRET'], keep = name => { const m = G.MAPS[name] = { name }; for (const k of KEYS) { m[k] = G[k]; G[k] = undefined; } };
   {
   const B = [];                                       // 상자
   const box = (x0, y0, z0, x1, y1, z1, tex, o = {}) => { B.push({ min: [x0, y0, z0], max: [x1, y1, z1], tex, ...o }); };
@@ -124,6 +124,63 @@
     return L;
   };
   keep('town');
+  }
+
+  // 지하철역: 남쪽이 높은 대합실, 계단을 내려가면 승강장. 선로 둘 가운데 하나에는 급행이 지나간다
+  {
+  const B = [], box = (x0, y0, z0, x1, y1, z1, tex, o = {}) => { B.push({ min: [x0, y0, z0], max: [x1, y1, z1], tex, ...o }); }, W = 52, D = 40, C = 6, F = 1, H = 2.4;
+  const sgn = (x0, y0, z0, x1, y1, z1, key, side) => box(x0, y0, z0, x1, y1, z1, 'dark', { [side]: 'sign_' + key, glow: side, ghost: true });
+  // 바닥: 선로 0, 승강장 1, 대합실 2.4. 양 끝에 선로로 내려가는 계단 자리를 비워 둔다
+  box(0, -1, 9.5, W, 0, 17, 'ballast');
+  for (const [a, b] of [[2, 4], [8, 44], [48, 50]]) { box(a, -1, 17, b, F, 19, 'floor'); box(a, -1, 7.5, b, F, 9.5, 'floor'); }
+  box(2, -1, 19, 50, F, 29, 'floor'); box(2, -1, 4, 50, F, 7.5, 'floor'); box(2, -1, 29, 50, H, 38, 'floor');
+  for (const x of [4, 44]) for (let i = 0; i < 5; i++) { box(x, -1, 17 + i * 0.4, x + 4, 0.2 * (i + 1), 19, 'concrete'); box(x, -1, 7.5, x + 4, 0.2 * (i + 1), 9.5 - i * 0.4, 'concrete'); }
+  for (const [a, b] of [[8, 44]]) { box(a, F, 17.35, b, F + 0.015, 17.75, 'tactile', { ghost: true }); box(a, F, 8.75, b, F + 0.015, 9.15, 'tactile', { ghost: true }); }
+  for (const z of [10.4, 12, 14.7, 16.2]) box(1, 0, z, 51, 0.12, z + 0.1, 'metal', { ghost: true });
+  // 바깥 벽과 천장
+  box(0, 0, 38, W, C, D, 'tile'); box(0, 0, 0, 2, C, 9.5, 'tile'); box(0, 0, 17, 2, C, 38, 'tile'); box(50, 0, 0, W, C, 9.5, 'tile'); box(50, 0, 17, W, C, 38, 'tile');
+  for (const a of [0, 50]) { box(a, 4.4, 9.5, a + 2, C, 17, 'concrete'); box(a ? 51 : 0, 0, 9.5, a ? W : 1, 4.4, 17, 'black'); }
+  box(0, C, 0, W, C + 0.4, D, 'concrete');
+  // 북쪽 벽: 가운데 가짜 광고판 뒤에 숨은 방
+  box(2, 0, 0, 30, C, 4, 'tile'); box(37, 0, 0, 50, C, 4, 'tile'); box(30, 0, 0, 37, C, 1, 'brick'); box(30, F + 2.5, 1, 37, C, 4, 'tile'); box(30, 0, 3.8, 32.6, C, 4, 'tile'); box(34.4, 0, 3.8, 37, C, 4, 'tile'); box(30, -1, 1, 37, F, 4, 'concrete');
+  box(32.6, F, 3.86, 34.4, F + 2.5, 3.98, 'poster', { ghost: true, front: 'poster' });
+  for (const x of [6, 13, 20, 41, 46.6]) box(x, F + 0.2, 4, x + 1.8, F + 2.5, 4.06, 'poster', { glow: 'front', ghost: true });
+  box(30.2, F, 1.1, 31.2, F + 1.9, 2, 'metal', { front: 'vend', glow: 'front' }); box(35.6, F, 1.1, 36.8, F + 0.9, 2, 'crate'); box(35.9, F + 0.9, 1.2, 36.7, F + 1.6, 1.9, 'crate');
+  G.SECRET = { x0: 30, z0: 1, x1: 37, z1: 3.7 };
+  // 대합실에서 승강장으로: 넓은 계단 둘, 가운데는 뛰어내리는 자리
+  for (const x of [7, 37]) for (let i = 0; i < 7; i++) box(x, F, 26.2 + i * 0.4, x + 8, F + 0.2 * (i + 1), 29, 'concrete');
+  for (const [a, b] of [[2, 7], [15, 21], [31, 37], [45, 50]]) { box(a, H, 29, b, H + 0.15, 29.15, 'metal'); box(a, H + 0.15, 29.02, b, H + 0.95, 29.1, 'glass', { glass: true }); box(a, H + 0.95, 29, b, H + 1.05, 29.15, 'metal'); }
+  // 개찰구
+  for (let i = 0; i < 17; i++) { const x = 11.4 + i * 1.75; box(x, H, 32.6, x + 0.4, H + 1, 34.1, 'white', { front: 'gate', back: 'gate', top: 'metal' }); }
+  for (const [a, b] of [[2, 8.6], [43.4, 50]]) { box(a, H, 33.2, b, H + 1.05, 33.35, 'glass', { glass: true }); box(a, H + 1.05, 33.15, b, H + 1.12, 33.4, 'metal'); }
+  box(11.4, H + 2.55, 33.1, 39.8, H + 3.15, 33.5, 'dark'); for (const x of [16, 24.4, 32.8]) { sgn(x, H + 2.5, 33.5, x + 2.6, H + 3.15, 33.56, 'plat', 'front'); sgn(x, H + 2.5, 33.04, x + 2.6, H + 3.15, 33.1, 'exit', 'back'); }
+  // 기둥, 의자, 자판기, 매점
+  for (const x of [11, 20.4, 31, 40.4]) { box(x, F, 21.6, x + 0.8, C, 22.4, 'tile'); box(x - 0.06, F, 21.54, x + 0.86, F + 0.35, 22.46, 'dark'); box(x - 0.05, F + 1.7, 21.55, x + 0.85, F + 2.2, 22.45, 'dark', { front: 'sign_nosmoke', back: 'sign_nosmoke', left: 'sign_nosmoke', right: 'sign_nosmoke' }); }
+  for (const x of [15.6, 35.6]) box(x, H, 35.4, x + 0.8, C, 36.2, 'tile');
+  const seat = (x, y, z) => { box(x, y + 0.33, z, x + 2.8, y + 0.45, z + 0.55, 'tarp'); for (const a of [0.2, 2.4]) box(x + a, y, z + 0.1, x + a + 0.2, y + 0.33, z + 0.45, 'metal'); };
+  for (const x of [15, 34.4]) seat(x, F, 23.6); for (const x of [10, 24.5, 38]) seat(x, F, 4.2); seat(24.6, F, 27.6);
+  box(17.8, F, 28.1, 18.8, F + 1.9, 29, 'metal', { back: 'vend', glow: 'back' }); box(33, F, 28.1, 34, F + 1.9, 29, 'metal', { back: 'vend', glow: 'back' });
+  box(2, H, 34.6, 5.4, H + 2.7, 38, 'store', { top: 'metal' }); sgn(2.2, H + 2.7, 34.5, 5.6, H + 3.5, 38, 'store', 'right'); for (const x of [44, 45.4, 46.8]) box(x, H, 37.1, x + 1.1, H + 1.9, 38, 'metal', { back: 'vend', glow: 'back' });
+  sgn(22, H + 2, 37.9, 30, H + 3.4, 38, 'sub', 'back'); for (const x of [14.4, 33.6]) { box(x, C - 1.3, 19.9, x + 4, C - 0.5, 20.1, 'dark', { front: 'sign_sub', back: 'sign_sub', glow: 'front', ghost: true }); for (const a of [0.5, 3.4]) box(x + a, C - 0.5, 19.96, x + a + 0.06, C, 20.04, 'metal', { ghost: true }); }
+  // 멈춘 열차: 문이 양쪽으로 열려 북쪽 승강장과 선로를 잇는다
+  { const a = 12, b = 40, z0 = 9.72, z1 = 13, doors = [16, 25, 34], y = F; box(a, 0.3, z0, b, y, z1, 'dark'); box(a, y + 2.4, z0, b, y + 2.62, z1, 'white', { bottom: 'white' }); for (const x of [a, b - 0.12]) box(x, y, z0, x + 0.12, y + 2.4, z1, 'train');
+    let x = a; for (const d of [...doors, b]) { for (const [p, q] of [[z0, z0 + 0.12], [z1 - 0.12, z1]]) { box(x, y, p, d, y + 0.95, q, 'train'); box(x, y + 0.95, p, d, y + 1.85, q, 'glass', { glass: true }); box(x, y + 1.85, p, d, y + 2.4, q, 'white'); } if (d - x > 3) for (const z of [z0 + 0.12, z1 - 0.57]) box(x + 0.3, y, z, d - 0.3, y + 0.44, z + 0.45, 'red'); x = d + 2; }
+    for (const d of doors) for (const p of [z0, z1 - 0.12]) box(d, y + 2.1, p, d + 2, y + 2.4, p + 0.12, 'white'); for (let q = 14; q < 40; q += 4.5) box(q, y + 2.34, 11.2, q + 1.8, y + 2.4, 11.5, 'white', { glow: 'all', ghost: true }); for (const q of [18.6, 24.4, 27.6, 33.4]) box(q, y, 11.34, q + 0.05, y + 2.4, 11.39, 'metal', { ghost: true });
+    for (let i = 0; i < 4; i++) box(22.6 + i * 0.6, 0, 13, 27, 0.2 * (i + 1), 13.9, 'crate'); }
+  // 급행이 지나는 동안 시선과 물줄기를 막는 자리 (world.js gate)
+  box(1, 0, 14.15, 51, 3.5, 16.75, 'dark', { hidden: true, gate: true }); G.TRAIN = { z: 15.45, z0: 13.95, z1: 16.95, edge: 17.6, y: F, len: 54, every: 24, first: 14 };
+  G.LAMPS = []; for (const x of [7, 17, 26, 35, 45]) for (const [y, z] of [[C - 0.4, 24.4], [C - 0.4, 6.4], [C - 0.3, 31.4], [C - 0.3, 35.8]]) { G.LAMPS.push([x, y, z]); box(x - 1.4, y, z - 0.12, x + 1.4, y + 0.1, z + 0.12, 'white', { glow: 'all', ghost: true }); }
+  G.HYDRANTS = [[3, F, 21.6], [49, F, 21.6], [27.4, F, 5.2], [41.8, H, 36.9], [10, H, 36.9]];
+  for (const [x, y, z] of G.HYDRANTS) { box(x - 0.9, y - 0.1, z - 0.9, x + 0.9, y + 0.02, z + 0.9, 'hydrantpad', { ghost: true }); box(x - 0.22, y, z - 0.22, x + 0.22, y + 0.9, z + 0.22, 'red', { hidden: true }); }
+  G.PROPS = []; G.TREES = []; G.TABLES = []; G.BRUSHES = B; G.SIZE = [W, D]; G.CAM = [26, 22, 12, 5, 4.4, 13]; G.FLOW = true;
+  G.START = { x: 26, y: H, z: 36.4, yaw: 0 }; G.LEGAL = []; G.SPOTS = { rotary: [26, F, 24.6], ext: [30, F, 11.4], candy: [[4, H, 31], [48, F, 25], [33.5, F, 2.4], [47, F, 5.4]] };
+  // 구역 이름은 동네와 같게 둔다 (파도 구성을 그대로 쓰려고): plaza 승강장, street 대합실, cafe·lot 건너편, top 열차 안, alley 선로
+  G.ZONES = {
+    plaza: [[24, 23.4], [29, 20.6], [18, 20.4], [34, 20.6], [26, 19.4], [13.4, 24.4], [42.6, 20.4]], street: [[13, 30.6], [20, 31], [32, 30.8], [41, 31], [26, 30.4], [8, 31.4]],
+    cafe: [[9, 7], [14, 6.4], [19, 7], [22.4, 6]], lot: [[31, 7], [36, 6.2], [42, 7], [47, 6.4]], deck: [[5, 24.6], [47, 24]], top: [[21, 11.4], [30, 11.4], [37, 11.4]], alley: [[6, 12], [9.6, 15], [46, 12]],
+  };
+  G.LIGHTS = s => { const L = [], add = (x, y, z, r, c, k) => L.push({ x, y, z, r, c: c.map(v => v * k) }); G.LAMPS.forEach(([x, y, z], i) => add(x, y - 0.3, z, 10, i % 7 === 3 ? [1, 0.7, 0.45] : [0.86, 1, 0.98], 0.95)); for (const x of [15, 24, 33]) add(x, 3.1, 11.35, 7, [1, 0.95, 0.8], 0.8); add(33.5, 3, 2.4, 5, [1, 0.75, 0.35], 1); add(4, 4, 13, 8, [1, 0.3, 0.2], 0.7); add(48, 4, 13, 8, [1, 0.3, 0.2], 0.7); add(26, 4.6, 36.6, 8, [0.5, 0.8, 1], 0.6); return L; };
+  keep('sub');
   }
 
   // 너구리굴: 연기로 꽉 찬 지하 당구장. 넓은 방 하나에 기둥 여덟 개와 당구대 두 대

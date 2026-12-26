@@ -35,6 +35,9 @@
   return { solid, N, A, ON, OA, faces, AH, lmData, lmTex, grid: new Float32Array(GW * GH * 3) };
   }
 
+  // 지나가는 급행이 시선과 물줄기를 막는 구간 [x0, x1]. 몸이 닿는 것은 game.js stepTrain이 따로 처리한다
+  let gi = -1, g0 = 0, g1 = 0; function gate(x0, x1) { g0 = x0; g1 = x1; } const gateY = (a, b) => { A[gi * 6 + 1] = a; A[gi * 6 + 4] = b; };
+
   // 발밑이 (x,y,z)인 기둥(반지름 r, 키 h)이 겹치는 상자
   function overlap(x, y, z, r, h) {
     for (let i = 0, k = 0; i < N; i++, k += 6)
@@ -67,7 +70,7 @@
   }
   const hit = { t: 0, nx: 0, ny: 0, nz: 0, i: -1 };
   function ray(ox, oy, oz, dx, dy, dz, max) {
-    hit.t = max; hit.i = -1;
+    hit.t = max; hit.i = -1; const shut = gi >= 0 && g1 > g0; if (shut) { A[gi * 6] = g0; A[gi * 6 + 3] = g1; gateY(solid[gi].min[1], solid[gi].max[1]); }
     const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9);
     for (let i = 0, k = 0; i < N; i++, k += 6) {
       const x0 = (A[k] - ox) * ix, x1 = (A[k + 3] - ox) * ix, y0 = (A[k + 1] - oy) * iy, y1 = (A[k + 4] - oy) * iy, z0 = (A[k + 2] - oz) * iz, z1 = (A[k + 5] - oz) * iz;
@@ -77,6 +80,7 @@
       hit.t = near; hit.i = i; hit.nx = hit.ny = hit.nz = 0;
       if (near === ax) hit.nx = -Math.sign(dx); else if (near === ay) hit.ny = -Math.sign(dy); else hit.nz = -Math.sign(dz);
     }
+    if (shut) gateY(-99, -98);
     return hit;
   }
   const sees = (ax, ay, az, bx, by, bz) => { const dx = bx - ax, dy = by - ay, dz = bz - az, d = Math.hypot(dx, dy, dz); return !blockedRay(ax, ay, az, dx / d, dy / d, dz / d, d); };
@@ -91,6 +95,29 @@
       if (a <= b && b > 0.001 && a < max) return true;
     }
     return false;
+  }
+  // ---------- 길찾기 ----------
+  // 반 미터 칸마다 바닥 높이를 재 두고, 목표에서 거꾸로 번져 나간 거리로 어느 지도에서나 길을 찾는다
+  const FN = 0.5, FW = 104, FH = 80; let flow = null;
+  const cell = (x, z) => Math.min(FH - 1, Math.max(0, z / FN | 0)) * FW + Math.min(FW - 1, Math.max(0, x / FN | 0));
+  function flowInit() {
+    const H = new Float32Array(FW * FH).fill(-9), w = Math.min(FW, G.SIZE[0] / FN), h = Math.min(FH, G.SIZE[1] / FN);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = (i + 0.5) * FN, z = (j + 0.5) * FN, y = floorAt(x, z); if (overlap(x, y + 0.47, z, 0.36, 1.2) < 0) H[j * FW + i] = y; }
+    flow = { H, D: new Int16Array(FW * FH), Q: new Int32Array(FW * FH), c: -1 };
+  }
+  const steps = (a, b) => flow.H[a] > -5 && flow.H[b] > -5 && flow.H[b] - flow.H[a] < STEP && flow.H[a] - flow.H[b] < 2.7;
+  function near(c) { if (flow.H[c] > -5) return c; let b = -1, bd = 99; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const n = c + j * FW + i, d = i * i + j * j; if (n >= 0 && n < FW * FH && flow.H[n] > -5 && d < bd) { bd = d; b = n; } } return b; }
+  function flowTo(x, z) {
+    if (!flow) flowInit(); const c = near(cell(x, z)); if (c < 0 || c === flow.c) return; flow.c = c; const { D, Q } = flow; D.fill(-1); D[c] = 0; Q[0] = c;
+    for (let a = 0, n = 1; a < n; a++) { const q = Q[a], i = q % FW; for (const [m, ok] of [[q + 1, i < FW - 1], [q - 1, i > 0], [q + FW, q < FW * (FH - 1)], [q - FW, q >= FW]]) if (ok && D[m] < 0 && steps(m, q)) { D[m] = D[q] + 1; Q[n++] = m; } }
+  }
+  // 두 점 사이를 똑바로 걸어갈 수 있나
+  function walkable(ax, az, bx, bz) { if (!flow) flowInit(); const l = Math.hypot(bx - ax, bz - az), n = Math.ceil(l / 0.3); let c = cell(ax, az); for (let i = 1; i <= n; i++) { const m = cell(ax + (bx - ax) * i / n, az + (bz - az) * i / n); if (m !== c) { if (!steps(c, m)) return false; c = m; } } return true; }
+  // 목표 쪽으로 몇 칸 앞을 돌려준다. 길이 없으면 null
+  function flowNext(x, z, look = 7) {
+    if (!flow) return null; const { D } = flow; let c = near(cell(x, z)), b = null; if (c < 0 || D[c] < 0) return null;
+    for (let k = 0; k < look && D[c] > 0; k++) { let m = c; for (const n of [c + 1, c - 1, c + FW, c - FW]) if (n >= 0 && n < FW * FH && D[n] >= 0 && D[n] < D[m] && steps(c, n)) m = n; if (m === c) break; c = m; const p = [(c % FW + 0.5) * FN, ((c / FW | 0) + 0.5) * FN]; if (k > 0 && !walkable(x, z, p[0], p[1])) break; b = p; }
+    return b;
   }
   function floorAt(x, z, y = 2.9) { let t = 0; for (let i = 0, k = 0; i < N; i++, k += 6) if (x >= A[k] && x <= A[k + 3] && z >= A[k + 2] && z <= A[k + 5] && A[k + 4] <= y && A[k + 4] > t) t = A[k + 4]; return t; }
 
@@ -191,8 +218,8 @@
   }
   // 지도 바꾸기: 충돌, 빛, 자리표가 한꺼번에 바뀐다
   function use(name) {
-    const m = G.MAPS[name]; m.c ||= compile(m.BRUSHES, ...m.SIZE); ({ solid, N, A, ON, OA, faces, AH, lmData, lmTex, grid } = m.c); G.useKeys(name); G.MAP = name;
+    const m = G.MAPS[name]; m.c ||= compile(m.BRUSHES, ...m.SIZE); ({ solid, N, A, ON, OA, faces, AH, lmData, lmTex, grid } = m.c); G.useKeys(name); G.MAP = name; gi = solid.findIndex(b => b.gate); gate(0, 0); if (gi >= 0) gateY(-99, -98); flow = null;
     for (const k in G.MAPS) if (G.MAPS[k].group) G.MAPS[k].group.visible = k === name; Object.assign(G.world, { solid, faces: faces.length, atlas: [AW, AH] });
   }
-  G.world = { overlap, move, ray, sees, floorAt, bake, build, fallback, use }; use('town');
+  G.world = { overlap, move, ray, sees, floorAt, bake, build, fallback, use, gate, flowTo, flowNext, walkable, get flow() { if (!flow) flowInit(); return flow; } }; use('town');
 })();

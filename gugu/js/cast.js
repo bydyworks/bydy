@@ -28,8 +28,8 @@
   G.STAGES = [
     { name: '점심시간', sky: 'day', amb: [0.52, 0.56, 0.64], sun: [1.15, 1.02, 0.8], dir: [0.45, 0.8, 0.4], fog: 0xb7c4c8, dens: 0.008, lamp: 0, neon: 0.35, glow: 0,
       waves: ['n@street n@street n@plaza n@plaza n@plaza n@top', '!r@plaza r@street n@lot n@plaza n@plaza n@street n@top', 'r@plaza r@street r@lot n@plaza n@plaza n@deck n@cafe n@street'] },
-    { name: '퇴근길', sky: 'dusk', amb: [0.36, 0.28, 0.42], sun: [1.35, 0.68, 0.34], dir: [-0.75, 0.42, 0.5], fog: 0x8a5560, dens: 0.012, lamp: 0.8, neon: 0.9, glow: 0.18,
-      waves: ['!x@plaza n@street n@cafe n@lot r@top', '!b@plaza x@street n@plaza n@deck n@lot r@alley', '!g@plaza x@street n@top n@cafe r@plaza n@lot'] },
+    { name: '퇴근길 지하철역', map: 'sub', sky: 'night', amb: [0.37, 0.4, 0.43], sun: [0, 0, 0], dir: [0, 1, 0], fog: 0x4e5a5c, dens: 0.012, lamp: 1, neon: 0.5, glow: 0.12,
+      waves: ['!x@plaza n@street r@street n@plaza n@lot r@top n@plaza', '!b@plaza x@street n@plaza r@plaza n@lot r@alley n@street b@cafe', '!g@plaza x@street x@plaza r@top n@cafe r@plaza b@lot n@street n@plaza'] },
     { name: '회식하는 밤', sky: 'night', amb: [0.13, 0.15, 0.28], sun: [0.16, 0.2, 0.38], dir: [0.3, 0.8, -0.5], fog: 0x15172e, dens: 0.017, lamp: 1.5, neon: 1.7, glow: 0.4,
       waves: ['!v@plaza x@street n@plaza n@cafe n@top r@lot', '!t@top b@street v@lot x@plaza v@deck n@plaza', 'boss@plaza x@street n@lot g@top'] },
     { name: '연기에 잠긴 동네', sky: 'smog', amb: [0.4, 0.42, 0.36], sun: [0.42, 0.42, 0.3], dir: [0.2, 0.9, 0.3], fog: 0x7d8374, dens: 0.034, lamp: 0.9, neon: 1.2, glow: 0.42, strange: 1,
@@ -42,10 +42,10 @@
   G.STAGES.push({ name: '너구리굴', den: true, map: 'den', total: 100, sky: 'night', amb: [0.2, 0.19, 0.19], sun: [0, 0, 0], dir: [0, 1, 0], fog: 0x77746a, dens: 0.38, lamp: 1, neon: 1.2, glow: 0.12, waves: [[]] });
   G.ORDER = [0, 1, 2, 5, 3, 4];
   // 단계별 압박: 총소리에 깨는 거리, 눈으로 알아채는 거리, 아무도 안 덤빌 때 날아오기까지의 시간과 마릿수, 동시에 공격하는 수, 고리 피해와 속도
-  G.PRESS = { wake: [18, 18, 22, 20, 22, 30], sight: [18, 18, 18, 15, 18, 30], quiet: [1, 1.8, 2.5, 2.2, 3, 9], fly: [3, 2, 2, 2, 2, 0], cap: [3, 3, 3, 3, 3, 5], dmg: [8, 7, 6, 5, 5, 5], speed: [6.5, 6.75, 7.5, 7.5, 7.5, 6], pace: [0.95, 1.03, 0.95, 0.95, 0.9, 1], spit: [3.8, 3.8, 3.6, 3.4, 3.4, 9] }; // spit: 누군가 침을 뱉는 간격(초)
+  G.PRESS = { wake: [18, 18, 22, 20, 22, 30], sight: [18, 18, 18, 15, 18, 30], quiet: [1, 1.2, 2.5, 2.2, 3, 9], fly: [3, 3, 2, 2, 2, 0], cap: [3, 4, 3, 3, 3, 5], dmg: [8, 7, 6, 5, 5, 5], speed: [6.5, 6.75, 7.5, 7.5, 7.5, 6], pace: [0.95, 0.9, 0.95, 0.95, 0.9, 1], spit: [3.8, 3.8, 3.6, 3.4, 3.4, 9] }; // spit: 누군가 침을 뱉는 간격(초)
   G.STORY = {
     intro: [['st1', '금연구역 표지판 바로 아래. 누군가 내 얼굴에 연기를 뿜었다.'], ['st2', '참고, 참고, 또 참았는데… 오늘은 못 참겠다.'], ['st3', '화가 폭발한 순간, 바닥이 연기로 무너졌다.'], ['st4', '눈을 떠 보니 우리 동네인데… 전부 담배 피우는 비둘기다.']],
     end: [['st5', '연기 대왕이 꺼지자 하늘이 열렸다. 오랜만에 숨을 크게 쉰다. …그런데 저 비둘기, 뭘 물고 있지?']],
-    next: ['', '퇴근 시간입니다. 한 방에 안 쓰러지고 몸으로 <b>돌진</b>하는 녀석이 옵니다. 콧김을 뿜으면 옆으로 비키거나 대걸레로 쳐내세요. 침을 멀리 뱉는 <b>가래 반장</b>도 조심하세요.', '밤에는 <b>전자담배 힙스터</b>가 안개에 숨습니다. 푸른 불빛을 쏘면 감전됩니다. 마지막에 <b>골초 부장</b>이 기다립니다.', '부장을 껐는데 연기가 더 짙어졌습니다. 동네가 이상해지고 있습니다. 불을 붙여 주는 <b>라이터 총무</b>부터 잡으세요. 끝에는 <b>배터리 사장</b>이 있습니다.', '연기는 한곳에서 나오고 있었습니다. <b>연기 대왕</b>이 있는 곳으로 들어갑니다.', '지하에서 연기가 새어 나옵니다. 100마리가 모인 <b>너구리굴</b>입니다. 앞이 안 보이니 <b>빨간 담뱃불</b>을 보고 찾으세요. 끌수록 공기가 맑아집니다.'],
+    next: ['', '퇴근길 <b>지하철역</b>입니다. 급행이 지나갈 때 선로에 있으면 튕겨 나갑니다. 비둘기도 마찬가지입니다. 한 방에 안 쓰러지고 몸으로 <b>돌진</b>하는 녀석이 옵니다. 콧김을 뿜으면 옆으로 비키거나 대걸레로 쳐내세요. 침을 멀리 뱉는 <b>가래 반장</b>도 조심하세요.', '밤에는 <b>전자담배 힙스터</b>가 안개에 숨습니다. 푸른 불빛을 쏘면 감전됩니다. 마지막에 <b>골초 부장</b>이 기다립니다.', '부장을 껐는데 연기가 더 짙어졌습니다. 동네가 이상해지고 있습니다. 불을 붙여 주는 <b>라이터 총무</b>부터 잡으세요. 끝에는 <b>배터리 사장</b>이 있습니다.', '연기는 한곳에서 나오고 있었습니다. <b>연기 대왕</b>이 있는 곳으로 들어갑니다.', '지하에서 연기가 새어 나옵니다. 100마리가 모인 <b>너구리굴</b>입니다. 앞이 안 보이니 <b>빨간 담뱃불</b>을 보고 찾으세요. 끌수록 공기가 맑아집니다.'],
   };
 })();
