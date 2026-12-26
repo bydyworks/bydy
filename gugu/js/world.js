@@ -148,6 +148,12 @@
   G.GLSL_FOG = `uniform vec3 fogC; uniform float fogD; uniform vec4 dl[2]; uniform vec3 dc[2]; varying vec3 vW; varying float vD;
     vec3 dyn(){ vec3 s=vec3(0.); for(int i=0;i<2;i++){ float k=max(0.,1.-distance(vW,dl[i].xyz)/dl[i].w); s+=dc[i]*k*k; } return s; }
     vec3 fogged(vec3 c){ float f=1.-exp(-vD*fogD); return mix(c,fogC,clamp(f,0.,.9)); }`;
+  // 맵 셰이더를 못 받아들이는 그래픽칩이면 기본 재질로 바꿔서라도 그린다
+  const worldMeshes = [];
+  function fallback() {
+    lmTex.channel = 1;
+    for (const o of worldMeshes) { const m = o.material; if (!m.isShaderMaterial) continue; o.material = new THREE.MeshBasicMaterial({ map: m.uniforms.map.value, lightMap: lmTex, lightMapIntensity: 2 * Math.PI, transparent: m.transparent, depthWrite: m.depthWrite, side: m.side }); m.dispose(); }
+  }
   function build(scene) {
     const groups = {};
     for (const f of faces) (groups[f.tex + (f.b.glass ? '|g' : '')] ||= []).push(f);
@@ -166,15 +172,15 @@
         idx.push(...(flip2 ? [v0, v0 + 2, v0 + 1, v0, v0 + 3, v0 + 2] : [v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3]));
       }
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('lm', new THREE.Float32BufferAttribute(uv2, 2)); g.setIndex(idx);
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); { const a = new THREE.Float32BufferAttribute(uv2, 2); g.setAttribute('aLight', a); g.setAttribute('uv1', a); } g.setIndex(idx);
       const glass = key.endsWith('|g');
       const m = new THREE.ShaderMaterial({
-        uniforms: { map: { value: G.TEX[tex] }, lm: { value: lmTex }, ...shared }, transparent: glass, depthWrite: !glass, side: glass ? THREE.DoubleSide : THREE.FrontSide,
-        vertexShader: `attribute vec2 lm; varying vec2 vU,vL; varying vec3 vW; varying float vD; void main(){ vU=uv; vL=lm; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vec4 e=viewMatrix*w; vD=-e.z; gl_Position=projectionMatrix*e; }`,
-        fragmentShader: `uniform sampler2D map,lm; varying vec2 vU,vL; ${G.GLSL_FOG} void main(){ vec4 t=texture2D(map,vU); vec3 l=texture2D(lm,vL).rgb*2.; gl_FragColor=vec4(fogged(t.rgb*(l+dyn())),${glass ? 't.a' : '1.'}); }`,
+        uniforms: { map: { value: G.TEX[tex] }, lightTex: { value: lmTex }, ...shared }, transparent: glass, depthWrite: !glass, side: glass ? THREE.DoubleSide : THREE.FrontSide,
+        vertexShader: `attribute vec2 aLight; varying vec2 vU; varying vec2 vL; varying vec3 vW; varying float vD; void main(){ vU=uv; vL=aLight; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vec4 e=viewMatrix*w; vD=-e.z; gl_Position=projectionMatrix*e; }`,
+        fragmentShader: `uniform sampler2D map; uniform sampler2D lightTex; varying vec2 vU; varying vec2 vL; ${G.GLSL_FOG} void main(){ vec4 t=texture2D(map,vU); vec3 l=texture2D(lightTex,vL).rgb*2.; gl_FragColor=vec4(fogged(t.rgb*(l+dyn())),${glass ? 't.a' : '1.'}); }`,
       });
-      const mesh = new THREE.Mesh(g, m); mesh.renderOrder = glass ? 5 : 0; scene.add(mesh);
+      const mesh = new THREE.Mesh(g, m); worldMeshes.push(mesh); mesh.renderOrder = glass ? 5 : 0; scene.add(mesh);
     }
   }
-  G.world = { overlap, move, ray, sees, floorAt, bake, build, solid, faces: faces.length, atlas: [AW, AH] };
+  G.world = { overlap, move, ray, sees, floorAt, bake, build, fallback, solid, faces: faces.length, atlas: [AW, AH] };
 })();

@@ -43,7 +43,7 @@
     for (let i = 0; i < 10; i++) FX.p(x + j(0.3), y + j(0.5), z + j(0.3), j(2.4), j(1.5) + 0.8, j(2.4), 0.35 + R() * 0.35, 0.5, 0.92, 0.95, 0.97, 0.7, 1, 0, 1.6, 2);
   };
   FX.spark = (x, y, z, n = 8) => { for (let i = 0; i < n; i++) FX.p(x, y, z, j(3), 1 + R() * 3, j(3), 0.25 + R() * 0.35, 0.05, 1, 0.55 + R() * 0.3, 0.1, 1, 0, 9); };
-  FX.powder = (x, y, z, dx, dy, dz) => { const s = 9 + R() * 5; FX.p(x, y, z, dx * s + j(1.4), dy * s + j(1.2), dz * s + j(1.4), 0.5 + R() * 0.25, 0.14, 0.97, 0.98, 1, 0.6, 1, -0.4, 2.3, 2.4); };
+  FX.powder = (x, y, z, dx, dy, dz) => { const s = 9 + R() * 5; FX.p(x, y, z, dx * s + j(1.4), dy * s + j(1.2), dz * s + j(1.4), 0.5 + R() * 0.25, 0.12, 0.97, 0.98, 1, 0.3, 1, -0.4, 1.5, 2.4); };
   FX.tracer = (a, b, thick, speed = 60) => { const t = FX.tracers.find(o => o.life <= 0) || FX.tracers[0]; t.ax = a.x; t.ay = a.y; t.az = a.z; t.dx = b.x - a.x; t.dy = b.y - a.y; t.dz = b.z - a.z; t.len = Math.hypot(t.dx, t.dy, t.dz) || 0.01; t.s = -0.5 * R(); t.speed = speed; t.life = 1; t.thick = thick; t.tail = 0.9 + R() * 0.9; };
   let dc = 0;
   FX.wet = (x, y, z, nx, ny, nz, s) => { const i = dc = (dc + 1) % 90; FX.decals[i] = { life: 7, x: x + nx * 0.02, y: y + ny * 0.02, z: z + nz * 0.02, n: new T3.Vector3(nx, ny, nz), s, rot: R() * 6.3 }; };

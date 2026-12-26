@@ -10,7 +10,7 @@
   I.touchF = I.touchS = 0;
   I.poll = dt => {
     I.f = (K.KeyW ? 1 : 0) - (K.KeyS ? 1 : 0) + I.touchF; I.s = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0) + I.touchS;
-    I.fire = mouseFire || !!K.ControlLeft || !!K.KeyF || fires.size > 0;
+    I.fire = mouseFire || !!K.KeyF || fires.size > 0;
     I.dyaw += ((K.ArrowLeft ? 1 : 0) - (K.ArrowRight ? 1 : 0) - edge) * 2.4 * dt; I.dpitch += ((K.ArrowUp ? 1 : 0) - (K.ArrowDown ? 1 : 0)) * 1.6 * dt;
   };
   // ----- 터치 -----
@@ -31,7 +31,7 @@
     for (const t of e.changedTouches) {
       const el = t.target.closest ? t.target.closest('button') : null, o = { x: t.clientX, y: t.clientY, t: performance.now(), x0: t.clientX, y0: t.clientY };
       if (el === fire) { fires.add(t.identifier); looks.set(t.identifier, { ...o, fire: true }); fire.classList.add('on'); }
-      else if (el && el.id === 'jump') { I.jump = true; el.classList.add('on'); looks.set(t.identifier, o); }
+      else if (el && el.id === 'jump') { I.jump = true; el.classList.add('on'); looks.set(t.identifier, { ...o, jump: true }); }
       else if (el && el.id === 'swap') G.nextWeapon();
       else if (t.clientX < innerWidth * 0.45 && !move) { move = { id: t.identifier, x: t.clientX, y: t.clientY }; stick.style.left = t.clientX - 58 + 'px'; stick.style.top = t.clientY - 58 + 'px'; stick.style.bottom = 'auto'; }
       else looks.set(t.identifier, o);
@@ -45,13 +45,13 @@
         let dx = t.clientX - move.x, dy = t.clientY - move.y, d = Math.hypot(dx, dy); const RAD = 52;
         if (d > RAD) { move.x += dx * (1 - RAD / d); move.y += dy * (1 - RAD / d); dx *= RAD / d; dy *= RAD / d; d = RAD; stick.style.left = move.x - 58 + 'px'; stick.style.top = move.y - 58 + 'px'; }
         const m = clamp((d / RAD - 0.12) / 0.88, 0, 1) ** 1.2; I.touchS = d ? dx / d * m : 0; I.touchF = d ? -dy / d * m : 0; knob.style.transform = `translate(${dx}px,${dy}px)`;
-      } else { const o = looks.get(t.identifier); if (o && t.identifier === [...looks.keys()].pop()) look(t, o, o.fire); else if (o) { o.x = t.clientX; o.y = t.clientY; } }
+      } else { const o = looks.get(t.identifier); if (o) look(t, o, o.fire); }
     }
   }, { passive: false });
   const end = e => {
     for (const t of e.changedTouches) {
       if (move && t.identifier === move.id) stickEnd(); if (fires.delete(t.identifier) && !fires.size) fire.classList.remove('on');
-      const o = looks.get(t.identifier); if (o && !o.fire && performance.now() - o.t < 300 && Math.hypot(t.clientX - o.x0, t.clientY - o.y0) < 12) { const n = performance.now(); if (n - tapT < 280) I.level = true; tapT = n; }
+      const o = looks.get(t.identifier); if (o && !o.fire && !o.jump && performance.now() - o.t < 300 && Math.hypot(t.clientX - o.x0, t.clientY - o.y0) < 12) { const n = performance.now(); if (n - tapT < 280) I.level = true; tapT = n; }
       looks.delete(t.identifier); if (t.target.id === 'jump') t.target.classList.remove('on');
     }
   };
@@ -59,7 +59,7 @@
   // ----- 마우스 -----
   const locked = () => document.pointerLockElement === $('view'); let lx = 0, ly = 0;
   addEventListener('mousemove', e => {
-    if (!G.playing || I.touch) return; const k = (locked() ? 0.0024 : 0.004) * I.sens, dx = locked() ? e.movementX : e.clientX - lx, dy = locked() ? e.movementY : e.clientY - ly; lx = e.clientX; ly = e.clientY;
+    if (!G.playing || I.touch) { lx = e.clientX; ly = e.clientY; return; } const k = (locked() ? 0.0024 : 0.004) * I.sens, dx = locked() ? e.movementX : e.clientX - lx, dy = locked() ? e.movementY : e.clientY - ly; lx = e.clientX; ly = e.clientY;
     I.dyaw -= dx * k; I.dpitch -= dy * k * (I.invert ? -1 : 1); const m = innerWidth * 0.08; edge = locked() ? 0 : e.clientX < m ? -1 : e.clientX > innerWidth - m ? 1 : 0;
   });
   addEventListener('mousedown', e => { if (G.playing && !I.touch && e.button === 0 && !e.target.closest('.ui')) { mouseFire = true; lx = e.clientX; ly = e.clientY; } });
@@ -74,7 +74,7 @@
     const n = /^Digit([123])$/.exec(e.code); if (n) G.setWeapon(+n[1] - 1);
   });
   addEventListener('keyup', e => { K[e.code] = false; });
-  addEventListener('blur', () => { I.reset(); if (G.playing) G.pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { I.reset(); if (G.playing) G.pause(); } });
+  addEventListener('blur', () => { I.reset(); G.leave && G.leave(); }); addEventListener('focus', () => G.back && G.back()); document.addEventListener('visibilitychange', () => { I.reset(); if (document.hidden) G.leave && G.leave(); else G.back && G.back(); });
   addEventListener('orientationchange', I.reset);
   document.addEventListener('pointerlockchange', () => { if (!locked() && G.playing && I.wasLocked) { I.wasLocked = false; G.pause(); } else I.wasLocked = locked(); });
   I.lock = () => { if (I.touch) { const d = document.documentElement; try { const p = d.requestFullscreen && !document.fullscreenElement && d.requestFullscreen({ navigationUI: 'hide' }); if (p) p.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {}); } catch (e) { /* 막혀 있으면 그대로 */ } } else try { const p = $('view').requestPointerLock && $('view').requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* 막혀 있으면 일반 마우스 */ } };
