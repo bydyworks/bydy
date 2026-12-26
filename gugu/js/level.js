@@ -4,6 +4,14 @@
   'use strict';
   const G = window.GUGU; G.MAPS = {};
   // 이 이름들은 지금 지도의 것으로 바뀐다 (world.js의 use)
+  // 흡연구역: 유리 칸막이와 지붕, 초록 간판. r [x0,z0,x1,z1], open은 트인 쪽(n s e w), who는 그 안의 사람들(cast.js), at은 서 있는 자리
+  G.smokeBooth = (box, r, y, open, who, at) => {
+    const [a, b, c, d] = r, h = 2.3, X = (a + c) / 2, Z = (b + d) / 2, wall = { n: [a, b, c, b + 0.12], s: [a, d - 0.12, c, d], w: [a, b, a + 0.12, d], e: [c - 0.12, b, c, d] };
+    box(a, y, b, c, y + 0.02, d, 'dark', { ghost: true }); for (const k in wall) if (k !== open) { const [p, q, m, n] = wall[k]; box(p, y, q, m, y + h, n, 'glass', { glass: true }); }
+    for (const [x, z] of [[a, b], [c - 0.16, b], [a, d - 0.16], [c - 0.16, d - 0.16]]) box(x, y, z, x + 0.16, y + h, z + 0.16, 'metal'); box(a - 0.15, y + h, b - 0.15, c + 0.15, y + h + 0.18, d + 0.15, 'metal', { ghost: true });
+    const t = y + h + 0.18, side = { n: 'back', s: 'front', w: 'left', e: 'right' }[open], o = { [side]: 'sign_booth', glow: side, ghost: true }, l = 1.5; if (open === 'w') box(a - 0.1, t, Z - l, a, t + 0.75, Z + l, 'dark', o); else if (open === 'e') box(c, t, Z - l, c + 0.1, t + 0.75, Z + l, 'dark', o); else box(X - l, t, open === 'n' ? b - 0.1 : d, X + l, t + 0.75, open === 'n' ? b : d + 0.1, 'dark', o);
+    box(X - 0.16, y, Z - 0.16, X + 0.16, y + 0.75, Z + 0.16, 'metal', { top: 'black' }); G.BOOTH = { x: X, z: Z, y, r, open, who }; G.LEGAL = at;
+  };
   const KEYS = ['SIZE', 'CAM', 'PROPS', 'TREES', 'TABLES', 'LAMPS', 'POLES', 'HYDRANTS', 'BRUSHES', 'BOOTH', 'START', 'LEGAL', 'SPOTS', 'ZONES', 'LIGHTS', 'FANS', 'RAYS', 'FLOW', 'TRAIN', 'SECRET', 'FOUNT', 'MICS', 'SCREEN', 'BALLS', 'VOID', 'BELTS', 'RAILS'], keep = name => { const m = G.MAPS[name] = { name }; for (const k of KEYS) { m[k] = G[k]; G[k] = undefined; } };
   {
   const B = [];                                       // 상자
@@ -100,7 +108,7 @@
   G.HYDRANTS = [[17.2, P, 18.8], [3, P, 12.4], [48.9, P, 12.5], [47.6, 0, 35.2], [27, 0, 36.8], [16.5, P, 4.5], [34, P, 7.5], [39, T, 18.5], [13, 0, 31.5]];
 
   G.BRUSHES = B; G.SIZE = [52, 40]; G.CAM = [26, 22, 13, 10, 6.2, 17];
-  G.BOOTH = { x: 26, z: 15, y: P, r: [22, 12, 30, 17] };
+  G.BOOTH = { x: 26, z: 15, y: P, r: [22, 12, 30, 17], open: 's' };
   G.START = { x: 26, y: 0, z: 35, yaw: 0.32 };
   G.LEGAL = [[24, 14.2], [26, 13.6], [28, 14.4]];
   // 무기와 목캔디가 놓이는 자리
@@ -171,7 +179,7 @@
   G.LAMPS = []; for (const x of [7, 17, 26, 35, 45]) for (const [y, z] of [[C - 0.4, 24.4], [C - 0.4, 6.4], [C - 0.3, 31.4], [C - 0.3, 35.8]]) { G.LAMPS.push([x, y, z]); box(x - 1.4, y, z - 0.12, x + 1.4, y + 0.1, z + 0.12, 'white', { glow: 'all', ghost: true }); }
   G.HYDRANTS = [[3, F, 21.6], [49, F, 21.6], [29, F, 5.4], [41.8, H, 36.9], [10, H, 36.9], [9, F, 25], [20.6, F, 26], [40, F, 7], [8, F, 7], [33, H, 31]];
   G.PROPS = []; G.TREES = []; G.TABLES = []; G.BRUSHES = B; G.SIZE = [W, D]; G.CAM = [26, 22, 12, 5, 4.4, 13]; G.FLOW = true;
-  G.START = { x: 26, y: H, z: 36.4, yaw: 0 }; G.LEGAL = []; G.SPOTS = { rotary: [26, F, 24.6], ext: [30, F, 11.4], candy: [[4, H, 31], [48, F, 25], [33.5, F, 2.4], [47, F, 5.4]] };
+  G.START = { x: 26, y: H, z: 36.4, yaw: 0 }; G.smokeBooth(box, [2, 29.3, 6.2, 33.1], H, 'e', ['p5', 'p6', 'p7'], [[3, 30.3], [3.2, 32.1], [5.2, 30.5]]); G.SPOTS = { rotary: [26, F, 24.6], ext: [30, F, 11.4], candy: [[48, H, 31], [48, F, 25], [33.5, F, 2.4], [47, F, 5.4]] };
   // 구역 이름은 동네와 같게 둔다 (파도 구성을 그대로 쓰려고): plaza 승강장, street 대합실, cafe·lot 건너편, top 열차 안, alley 선로
   G.ZONES = {
     plaza: [[24, 23.4], [29, 20.6], [18, 20.4], [34, 20.6], [26, 19.4], [13.4, 24.4], [42.6, 20.4]], street: [[13, 30.6], [20, 31], [32, 30.8], [41, 31], [26, 30.4], [8, 31.4]],
