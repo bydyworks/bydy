@@ -225,5 +225,5 @@
     const m = G.MAPS[name]; m.c ||= compile(m.BRUSHES, ...m.SIZE); ({ solid, N, A, ON, OA, faces, AH, lmData, lmTex, grid } = m.c); G.useKeys(name); G.MAP = name; gi = solid.findIndex(b => b.gate); gate(0, 0); if (gi >= 0) gateY(-99, -98); flow = null;
     for (const k in G.MAPS) if (G.MAPS[k].group) G.MAPS[k].group.visible = k === name; Object.assign(G.world, { solid, faces: faces.length, atlas: [AW, AH] });
   }
-  G.world = { overlap, move, ray, sees, floorAt, bake, build, fallback, use, gate, flowTo, flowNext, walkable, get flow() { if (!flow) flowInit(); return flow; } }; use('town');
+  G.world = { overlap, move, ray, sees, floorAt, bake, build, fallback, use, gate, flowTo, flowNext, walkable, open: (x, z) => { if (!flow) flowInit(); const c = near(cell(x, z)); return c < 0 ? [x, z] : [(c % FW + 0.5) * FN, ((c / FW | 0) + 0.5) * FN]; }, get flow() { if (!flow) flowInit(); return flow; } }; use('town');
 })();

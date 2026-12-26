@@ -558,10 +558,17 @@
   // ---------- 연습 ----------
   // 1단계를 처음 할 때 하나씩 해 보며 배운다. 해내면 바로 다음으로 넘어가고, 그동안은 공기가 줄지 않고 비둘기도 덤비지 않는다
   let les = null, gate = null;
-  // 눈앞에서 가까운 순서로, 걸어갈 수 있고 둘레가 평평한 자리
+  // 몸이 들어가고 바닥 높이가 같고 가운데서 걸어갈 수 있는 자리인가
+  const fits = (c, x, z) => { const y = W.floorAt(...c); return Math.abs(W.floorAt(x, z) - y) < 0.02 && W.overlap(x, y + 0.05, z, 0.42, 1.8) < 0 && W.walkable(...c, x, z); };
+  // 눈앞에서 가까운 순서로, 걸어갈 수 있고 둘레가 평평한 자리. 좁은 곳이면 더 가까이, 그래도 없으면 가장 가까운 빈터
   function front(ls) {
-    const flat = (x, z) => { const y = W.floorAt(x, z); for (const [a, b] of [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5], [1, 1], [-1, -1]]) if (Math.abs(W.floorAt(x + a, z + b) - y) > 0.02 || W.overlap(x + a, y + 0.05, z + b, 0.1, 1.5) >= 0) return false; return W.walkable(P.x, P.z, x, z) && W.sees(P.x, P.y + 1.5, P.z, x, y + 1, z); };
-    for (const l of ls) for (const a of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4, 3.1]) { const x = P.x - Math.sin(P.yaw + a) * l, z = P.z - Math.cos(P.yaw + a) * l; if (flat(x, z)) return [x, z]; } return [26, 21];
+    const o = W.open(P.x, P.z), flat = (x, z, r) => { const c = [x, z]; for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7]]) if (!fits(c, x + a * r, z + b * r)) return false; return true; };
+    for (const [r, l2] of [[1.5, ls], [0.8, [5, 4, 3, 2.5, 6, 7]]]) for (const l of l2) for (const a of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4, 3.1]) { const x = P.x - Math.sin(P.yaw + a) * l, z = P.z - Math.cos(P.yaw + a) * l; if (W.walkable(...o, x, z) && W.sees(P.x, P.y + 1.5, P.z, x, W.floorAt(x, z) + 1, z) && flat(x, z, r)) return [x, z]; }
+    const D = q => Math.hypot(q[0] - P.x, q[1] - P.z); return Object.entries(G.ZONES).filter(([k]) => k !== 'booth').flatMap(([, v]) => v).filter(q => D(q) > 3 && flat(q[0], q[1], 0.8)).sort((p, q) => D(p) - D(q))[0] || [26, 21];
+  }
+  function flock() {
+    const q = front([8, 7, 9, 6, 5]); for (const [a, b] of [[0, 0], [1.1, 0.7], [-1.1, 0.6]]) { const [x, z] = [[a, b], [a, -b], [b, a], [-b, a], [b, -a], [a * 0.4, b * 0.4]].map(([a, b]) => [q[0] + a, q[1] + b]).find(p => fits(q, ...p)) || q; dummy(x, z, 'still', 60, 7); }
+    les.go = Math.hypot(q[0] - P.x, q[1] - P.z) > 12 || !W.sees(P.x, P.y + 1.5, P.z, q[0], W.floorAt(...q) + 1, q[1]) ? [q[0], W.floorAt(...q), q[1]] : null; les.at = q;
   }
   const LES = [
     { id: 'move', t: '걷기', d: () => I.touch ? '왼쪽 화면을 밀어 빛나는 곳까지 가세요' : 'W A S D로 빛나는 곳까지 가세요', on() { les.go = [26, 0, 20.4]; }, ok: () => atGo() },
@@ -574,9 +581,11 @@
     }, ok: () => { S.water = 0; return les.goo && !H.spits.length && !goos.length; } },
     { id: 'fill', t: '물 채우기', d: () => '파란 물방울을 따라가 소화전 옆에 서세요. 물을 채우면 소화전은 다른 곳으로 옮겨 갑니다', on() { const h = hyd.filter(h => h.at[1] < 0.3 && hydD(h) > 5).sort((a, b) => hydD(a) - hydD(b))[0]; h.on = true; h.run = false; h.left = 100; }, ok: () => S.water > 95 },
     { id: 'bget', t: '물폭탄 줍기', d: () => '보라색 물폭탄도 밟으면 줍습니다. 두 개까지 들고, 주우면 얼마 뒤 다른 곳에 또 생깁니다', on() { S.bomb = 0; bombOff(); const q = front([5, 6.5, 4, 8]); bombRise(q); les.go = [q[0], W.floorAt(...q), q[1]]; }, ok: () => S.bomb > 0 },
-    { id: 'bomb', t: '물폭탄 던지기', d: () => '비둘기가 모였다! ' + (I.touch ? '보라색 버튼을' : 'G를') + ' 눌러 던지세요. 가까운 비둘기에게 날아가 한꺼번에 적십니다', on() { S.bomb = Math.max(1, S.bomb); les.did = false; les.re = 0.8; const q = front([8, 7, 9, 6, 5]); for (const [a, b] of [[0, 0], [1.1, 0.7], [-1.1, 0.6]]) dummy(q[0] + a, q[1] + b, 'still', 60, 7); }, ok: dt => {
-      if (!les.did || flying.length) return false; if (!left()) return true;
-      if (!S.bomb && (les.re -= dt) < 0) { les.re = 0.8; S.bomb = 1; toast('빗나갔다! 비둘기를 보고 다시 던지세요', 'info', 2.2); } return false; } },
+    { id: 'bomb', t: '물폭탄 던지기', d: () => '비둘기가 모였다! ' + (I.touch ? '보라색 버튼을' : 'G를') + ' 눌러 던지세요. 가까운 비둘기에게 날아가 한꺼번에 적십니다', on() { S.bomb = Math.max(1, S.bomb); les.did = false; les.re = 0.8; flock(); }, ok: dt => {
+      if (flying.length) return false;
+      if (!les.did) { if (!left() && (les.re -= dt) < 0) { les.re = 0.8; flock(); gate.visible = !!les.go; if (les.go) gate.position.set(...les.go); toast('이번엔 물폭탄으로 꺼 보세요', 'info', 2.2); } return false; }   // 총이나 대걸레로 먼저 껐으면 다시 모인다
+      if (!left()) return true;
+      if (!S.bomb && (les.re -= dt) < 0) { les.re = 0.8; S.bomb = 1; for (const e of E) if (e.dummy && e.st !== 'dead' && e.y > W.floorAt(...les.at) + 3) Object.assign(e, { x: les.at[0], z: les.at[1], y: W.floorAt(...les.at) }); toast('빗나갔다! 비둘기를 보고 다시 던지세요', 'info', 2.2); } return false; } },
   ];
   const atGo = () => Math.hypot(P.x - les.go[0], P.z - les.go[2]) < 1.5, left = () => E.some(e => e.dummy && e.st !== 'dead');
   function dummy(x, z, kind, hp, up) { const e = spawn('plaza', 'n', !!up), y = W.floorAt(x, z); Object.assign(e, { x, z, y: y + (up || 0), home: [x, z], dummy: kind, hp, spT: 1e9, cool: 1e9, yaw: Math.atan2(P.x - x, P.z - z) }); return e; }
