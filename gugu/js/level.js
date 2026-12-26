@@ -12,7 +12,7 @@
     const t = y + h + 0.18, side = { n: 'back', s: 'front', w: 'left', e: 'right' }[open], o = { [side]: 'sign_booth', glow: side, ghost: true }, l = 1.5; if (open === 'w') box(a - 0.1, t, Z - l, a, t + 0.75, Z + l, 'dark', o); else if (open === 'e') box(c, t, Z - l, c + 0.1, t + 0.75, Z + l, 'dark', o); else box(X - l, t, open === 'n' ? b - 0.1 : d, X + l, t + 0.75, open === 'n' ? b : d + 0.1, 'dark', o);
     box(X - 0.16, y, Z - 0.16, X + 0.16, y + 0.75, Z + 0.16, 'metal', { top: 'black' }); G.BOOTH = { x: X, z: Z, y, r, open, who }; G.LEGAL = at;
   };
-  const KEYS = ['SIZE', 'CAM', 'PROPS', 'TREES', 'TABLES', 'LAMPS', 'POLES', 'HYDRANTS', 'BRUSHES', 'BOOTH', 'START', 'LEGAL', 'SPOTS', 'ZONES', 'LIGHTS', 'FANS', 'RAYS', 'FLOW', 'TRAIN', 'SECRET', 'FOUNT', 'MICS', 'SCREEN', 'BALLS', 'VOID', 'BELTS', 'RAILS'], keep = name => { const m = G.MAPS[name] = { name }; for (const k of KEYS) { m[k] = G[k]; G[k] = undefined; } };
+  const KEYS = ['SIZE', 'CAM', 'PROPS', 'TREES', 'TABLES', 'LAMPS', 'POLES', 'HYDRANTS', 'BRUSHES', 'BOOTH', 'START', 'LEGAL', 'SPOTS', 'ZONES', 'LIGHTS', 'FANS', 'RAYS', 'FLOW', 'TRAIN', 'SECRET', 'FOUNT', 'MICS', 'SCREEN', 'BALLS', 'VOID', 'BELTS', 'RAILS', 'ROLLS'], keep = name => { const m = G.MAPS[name] = { name }; for (const k of KEYS) { m[k] = G[k]; G[k] = undefined; } };
   {
   const B = [];                                       // 상자
   const box = (x0, y0, z0, x1, y1, z1, tex, o = {}) => { B.push({ min: [x0, y0, z0], max: [x1, y1, z1], tex, ...o }); };

@@ -17,7 +17,7 @@ C={'idle':('p342',2.2,20,0,None,False),'walk':('pigeon',12,14,0,1.0,False),'run'
    'charge':('p512',15,8,0,None,False),'throw':('p398',12,9,tt-.42,tt+.3,True),'slam':('p127',12,11,ts-.55,ts+.4,True)}
 FRAC={'blow','hit','die'}
 MOUTH={'man2':.72,'man3':.8}   # 입 높이 보정(사람만)
-BEAK={'gang':.815,'chief':.86,'tan':.855}   # 앞머리나 모자챙이 부리보다 튀어나온 악당: 입 높이(키에 대한 비율)
+BEAK={'gang':.815,'chief':.86,'tan':.855,'guard':.9}   # 앞머리나 모자챙이 부리보다 튀어나온 악당: 입 높이(키에 대한 비율)
 def loop(f):
     g=S[f]; m=mesh(g); dur,at=SM[f]; z=pose(g,m,at(0)); z=z-z.mean(0); return min((np.abs((q:=pose(g,m,at(t)))-q.mean(0)-z).mean(),t) for t in np.arange(.8,dur,1/30))[1]
 WL=loop('pigeon')
@@ -44,7 +44,7 @@ def cast(k,extra,size=256):
             if name in('die','slam','throw','idle','blow','hit'): p[:,1]-=p[:,1].min()
             frames.append(p); mouths.append(p[tip]+[0,-.01,0])
     print(k,'nv',len(m[0]),'frames',len(frames),'beak',rest[tip].round(2)); return pack(k,frames,m[1],m[2],g.img(0),clips,mouths,size,160)
-O={}; EX={**{k:['charge','slam','throw'] for k in ('gang','chief','tan')},'rush':['charge'],'taxi':['throw'],'boss':['charge','slam','throw'],'king':['charge','slam','throw'],'chim':['slam']}
+O={}; EX={**{k:['charge','slam','throw'] for k in ('gang','chief','tan','guard')},'rush':['charge'],'taxi':['throw'],'boss':['charge','slam','throw'],'king':['charge','slam','throw'],'chim':['slam']}
 for k in KEYS: O[k]=cast(k,EX.get(k,[]))
 for k,v in O.items(): open(HERE+'/../assets/m/'+k+'.js','w').write('(window.GUGU_MODELS = window.GUGU_MODELS || {})["'+k+'"] = '+json.dumps(v)+';\n')
 print({k:len(json.dumps(v))//1024 for k,v in O.items()},'KB')
