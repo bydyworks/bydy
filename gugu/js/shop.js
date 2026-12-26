@@ -18,6 +18,7 @@
   function draw() {
     $('shopP').textContent = D.cp.toLocaleString(); $('shopL').replaceChildren(...ITEMS.map(i => {
       const l = S.lv(i.id), max = l >= i.cost.length, b = document.createElement('button'); b.type = 'button'; b.disabled = max || D.cp < i.cost[l]; b.className = max ? 'max' : '';
+      const pic = document.createElement('u'); pic.style.backgroundPosition = ITEMS.indexOf(i) * 20 + '% 0'; b.append(pic);
       for (const [t, x] of [['b', i.name], ['span', i.text], ['i', i.use ? '가진 것 ' + l + '/' + i.cost.length : '■'.repeat(l) + '□'.repeat(i.cost.length - l)], ['em', max ? (i.use ? '가득' : '완료') : i.cost[l].toLocaleString()]]) { const n = document.createElement(t); n.textContent = x; b.append(n); }
       b.addEventListener('click', () => { if (performance.now() < openT) return; if (S.buy(i.id)) { openT = performance.now() + 250; G.audio.start(); G.audio.play('pick'); draw(); } }); return b;
     }));
