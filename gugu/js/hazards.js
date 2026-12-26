@@ -7,7 +7,7 @@
   const ringG = new THREE.TorusGeometry(0.24, 0.085, 6, 16); { const q = ringG.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), a = Math.atan2(y, x), l = Math.hypot(x, y), k = 1 + 0.32 * Math.sin(a * 5) * Math.cos(a * 3), m = (0.24 + (l - 0.24) * k) / l; q.setXYZ(i, x * m, y * m, q.getZ(i) * k); } }
   const basic = (c, o) => new THREE.MeshBasicMaterial({ map: puffT, color: c, transparent: true, opacity: o, depthWrite: o > 0.7, side: THREE.DoubleSide });
   const ringM = basic(0xdcdcd2, 0.8), hotM = basic(0xffa05a, 0.9), backM = basic(0x7deaff, 0.95), circG = new THREE.RingGeometry(0.86, 1, 28).rotateX(-Math.PI / 2), discG = new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2);
-  const markM = basic(0xff7a1f, 0.95), buttG = new THREE.CylinderGeometry(0.05, 0.05, 0.42, 6), buttM = basic(0xf4f1e6, 1), emberG = new THREE.SphereGeometry(0.1, 6, 5), emberM = basic(0xff5a14, 1), bubG = new THREE.IcosahedronGeometry(0.17, 1), bubM = basic(0x8fe9ff, 0.75);
+  const markM = basic(0xff7a1f, 0.95), buttG = new THREE.CylinderGeometry(0.075, 0.055, 0.44, 7), buttM = new THREE.MeshBasicMaterial({ map: FX.candy(3) }), emberG = new THREE.SphereGeometry(0.13, 7, 6), emberM = basic(0xff5a14, 1), bubG = new THREE.IcosahedronGeometry(0.17, 1), bubM = basic(0x8fe9ff, 0.75);
   const COL = { pink: [1, 0.76, 0.93], ash: [0.62, 0.6, 0.56], fire: [1, 0.5, 0.2] }, tmp = new V3(); const ground = {}; for (const k in COL) ground[k] = basic(new THREE.Color(...COL[k]), 0.3);
   // 침 자국: 연두색 만화 얼룩 세 가지
   const spitT = [0, 1, 2].map(() => {

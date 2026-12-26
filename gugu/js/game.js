@@ -280,11 +280,20 @@
     const a = e.a, m = a.mesh, g = 0.2 + G.STAGES[S.stage].glow; m.position.set(e.x, e.y, e.z); m.rotation.y = e.yaw; m.updateMatrixWorld(); a.step(dt);
     G.lightAt(e.x, e.z, lit); a.u.lit.value.set(lit[0] * 0.95 + g, lit[1] * 0.95 + g, lit[2] * 0.95 + g).multiplyScalar(G.shared.gain.value); a.u.flash.value.w = e.flash * 0.55; a.u.wet.value = e.wet; if (e.fired && !e.lit2) { e.lit2 = true; a.u.tint.value.set(e.tint[0] * 1.6, e.tint[1] * 0.95, e.tint[2] * 0.6); }
   }
-  // 담배: 비둘기마다 흰 막대와 빨간 불
-  const cigG = new THREE.CylinderGeometry(0.011, 0.011, 0.15, 5).rotateX(Math.PI / 2).translate(0, 0, 0.07), tipG = new THREE.SphereGeometry(0.017, 5, 4).translate(0, 0, 0.15);
+  // 담배: 만화처럼 뚱뚱하고 꺾인 막대에 주먹만 한 불덩이. 진짜 담배처럼 보이지 않게 한다(등급)
+  const cigG = cartoonCig(), tipG = new THREE.IcosahedronGeometry(0.06, 1).translate(0, 0.1, 0.32);
+  function cartoonCig() {
+    // [시작, 끝, 앞 굵기, 뒤 굵기, 색]: 주황 물부리, 빨간 줄무늬
+    const parts = [[-0.02, 0.07, 0.034, 0.03, 0xff8a1e], [0.07, 0.085, 0.038, 0.038, 0xffd84a], [0.085, 0.12, 0.036, 0.035, 0xffffff], [0.12, 0.15, 0.037, 0.036, 0xf0453c], [0.15, 0.185, 0.039, 0.037, 0xffffff], [0.185, 0.215, 0.041, 0.039, 0xf0453c], [0.215, 0.25, 0.043, 0.041, 0xffffff], [0.25, 0.28, 0.046, 0.043, 0xf0453c]], pos = [], col = [], c = new THREE.Color();
+    for (const [z0, z1, r1, r0, hex] of parts) {
+      const g = new THREE.CylinderGeometry(r1, r0, z1 - z0, 8).rotateX(Math.PI / 2).translate(0, 0, (z0 + z1) / 2).toNonIndexed(), p = g.attributes.position, n = g.attributes.normal; c.setHex(hex);
+      for (let i = 0; i < p.count; i++) { const z = p.getZ(i), k = 0.72 + 0.28 * n.getY(i); pos.push(p.getX(i), p.getY(i) + Math.max(0, z - 0.06) ** 2 * 1.7, z); col.push(c.r * k, c.g * k, c.b * k); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return g;
+  }
   let cigI, tipI, haloI; const haloC = { tan: 0xff2010, d1: 0xff4a12, d2: 0xff2a3a, d3: 0x2f9bff, d4: 0xffa21a }; const tipC = new THREE.Color(), mm = new THREE.Matrix4(), qq = new THREE.Quaternion(), YY = new V3(0, 1, 0), off = new THREE.Matrix4().makeScale(0, 0, 0);
   function drawCigs() {
-    let i = 0; for (const e of E) { if (e.st === 'dead' || e.gone || i > 39) continue; e.a.mouth(tmp); qq.setFromAxisAngle(YY, e.yaw); const s = e.s; const hid = e.gh > 0.5; const fog = hid || den && tmp.distanceTo(eye) > den.vis * 0.7; mm.compose(tmp, qq, tmp2.set(fog ? 0 : s, fog ? 0 : s, s)); cigI.setMatrixAt(i, mm); cigI.setColorAt(i, tipC.set(e.T.vape ? 0x2a3440 : 0xffffff)); const far = Math.max(1, tmp.distanceTo(eye) / 5) * (hid ? 2.6 + Math.sin(e.t * 9) * 0.6 : e.T.vape ? 1.5 : 1) * (den ? 1 + Math.min(1, Math.max(0, tmp.distanceTo(eye) - 2) * 0.15) * (0.6 + Math.sin(S.time * 3 + e.home[0] * 5) * 0.35) : 1); mm.compose(tmp, qq, tmp2.set(s * far, s * far, s)); tipI.setColorAt(i, tipC.set(e.broke ? 0x333333 : e.T.tip2 || 0xff5a14)); tipI.setMatrixAt(i++, mm); }
+    let i = 0; for (const e of E) { if (e.st === 'dead' || e.gone || i > 39) continue; e.a.mouth(tmp); qq.setFromAxisAngle(YY, e.yaw); const s = e.s; const hid = e.gh > 0.5; const fog = hid || den && tmp.distanceTo(eye) > den.vis * 0.7; mm.compose(tmp, qq, tmp2.set(fog ? 0 : s, fog ? 0 : s, s)); cigI.setMatrixAt(i, mm); cigI.setColorAt(i, tipC.set(e.T.vape ? 0x2a3440 : 0xffffff)); const far = Math.max(1, tmp.distanceTo(eye) / 12) * (hid ? 2.6 + Math.sin(e.t * 9) * 0.6 : 1) * (den ? 1 + Math.min(1, Math.max(0, tmp.distanceTo(eye) - 2) * 0.15) * (0.6 + Math.sin(S.time * 3 + e.home[0] * 5) * 0.35) : 1); mm.compose(tmp, qq, tmp2.set(s * far, s * far, s)); tipI.setColorAt(i, tipC.set(e.broke ? 0x333333 : e.T.tip2 || 0xff5a14)); tipI.setMatrixAt(i++, mm); }
     drawHalos();
     for (; i < 40; i++) { cigI.setMatrixAt(i, off); tipI.setMatrixAt(i, off); } cigI.instanceMatrix.needsUpdate = tipI.instanceMatrix.needsUpdate = true; if (tipI.instanceColor) tipI.instanceColor.needsUpdate = true; if (cigI.instanceColor) cigI.instanceColor.needsUpdate = true;
   }
@@ -493,7 +502,7 @@
     // 연기 바다
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(240, 240).rotateX(-Math.PI / 2), G.fogMat(new THREE.MeshBasicMaterial({ color: 0x8b907f, transparent: true, opacity: 0.93 }))); sea.position.set(26, -5, 20); G.MAPS.roof.group.add(sea);
     // 컨베이어와 그 위를 굴러가는 큰 담배
-    const m = G.MAPS.plant, paper = G.fogMat(new THREE.MeshBasicMaterial({ color: 0xcfc6b4 })), filt = G.fogMat(new THREE.MeshBasicMaterial({ color: 0xb86a28 })), hot = new THREE.MeshBasicMaterial({ color: 0xff6a1f }), cy = (a, b) => new THREE.CylinderGeometry(0.15, 0.15, b - a, 8).translate(0, (a + b) / 2, 0).rotateX(Math.PI / 2), g1 = cy(-0.45, 0.8), g2 = cy(-0.85, -0.45), g3 = cy(0.8, 0.87);
+    const m = G.MAPS.plant, paper = G.fogMat(new THREE.MeshBasicMaterial({ map: G.fx.candy(5), color: 0xd8cfc0 })), filt = G.fogMat(new THREE.MeshBasicMaterial({ color: 0xb86a28 })), hot = new THREE.MeshBasicMaterial({ color: 0xff6a1f }), cy = (a, b) => new THREE.CylinderGeometry(0.15, 0.15, b - a, 8).translate(0, (a + b) / 2, 0).rotateX(Math.PI / 2), g1 = cy(-0.45, 0.8), g2 = cy(-0.85, -0.45), g3 = cy(0.8, 0.87);
     m.BELTS.forEach((b, i) => {
       const t = G.TEX.belt.clone(); t.needsUpdate = true; t.repeat.set((b.x1 - b.x0) / 2.4 * Math.sign(b.v), 1); const top = new THREE.Mesh(new THREE.PlaneGeometry(b.x1 - b.x0, b.z1 - b.z0).rotateX(-Math.PI / 2), G.fogMat(new THREE.MeshBasicMaterial({ map: t, color: 0xb0a8a0 }))); top.position.set((b.x0 + b.x1) / 2, b.y + 0.012, (b.z0 + b.z1) / 2); m.group.add(top); const cigs = [];
       for (let k = 0; k < 9; k++) { const c = new THREE.Group(); c.add(new THREE.Mesh(g1, paper), new THREE.Mesh(g2, filt), new THREE.Mesh(g3, hot)); c.position.set(b.x0 + (k + 0.5) * (b.x1 - b.x0) / 9, b.y + 0.17, (b.z0 + b.z1) / 2); c.rotation.y = k * 0.7 % 0.5 - 0.25; m.group.add(c); cigs.push(c); } belts.push({ i, top, cigs, ...b });
@@ -874,7 +883,7 @@
       for (const [k, at] of G.PROPS) { const a = new G.Actor(k); a.mesh.position.set(...at); a.mesh.frustumCulled = false; g.add(a.mesh); a.mesh.updateMatrixWorld(); props.push({ a, m: name, at: [at[0] - 1.6, at[2]] }); }
       hydBuild(G.MAPS[name]);
     }
-    denBuild(G.MAPS.den); trainBuild(G.MAPS.sub); showBuild(); showBuild2(); W.use('town'); foliage(); strange(); cigI = new THREE.InstancedMesh(cigG, new THREE.MeshBasicMaterial({ color: 0xf4f1e6 }), 40); tipI = new THREE.InstancedMesh(tipG, new THREE.MeshBasicMaterial(), 40); cigI.frustumCulled = tipI.frustumCulled = false; scene.add(cigI, tipI); haloInit();
+    denBuild(G.MAPS.den); trainBuild(G.MAPS.sub); showBuild(); showBuild2(); W.use('town'); foliage(); strange(); cigI = new THREE.InstancedMesh(cigG, new THREE.MeshBasicMaterial({ vertexColors: true }), 40); tipI = new THREE.InstancedMesh(tipG, new THREE.MeshBasicMaterial(), 40); cigI.frustumCulled = tipI.frustumCulled = false; scene.add(cigI, tipI); haloInit();
     hudInit(); setup(); await loadStage(0); for (const im of ['st1', 'st2', 'st3', 'st4', 'st6']) new Image().src = 'art/' + im + '.webp'; mode = 'title'; ready = true; lockUntil = 0; G.loaded = true; $('loadS').textContent = ''; $('retry').classList.add('hidden'); G.restModels();
     overlay('구구', '', '시작', begin1); lockUntil = 0;
   }
@@ -887,7 +896,7 @@
   }
   // 이상한 세상: 건물 너머로 솟은 거대한 담배들
   function strange() {
-    const mat = c => new THREE.ShaderMaterial({ uniforms: { col: { value: new V3(...c) }, ...G.shared }, vertexShader: 'varying vec3 vW; varying float vD; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vec4 e=viewMatrix*w; vD=-e.z*.45; gl_Position=projectionMatrix*e; }', fragmentShader: `uniform vec3 col; ${G.GLSL_FOG} void main(){ vec3 n=normalize(cross(dFdx(vW),dFdy(vW))); float b=step(.5,fract(vW.y*.23+sin(vW.x)*.05)); gl_FragColor=vec4(fogged(col*(.55+.3*n.x+.25*n.y)*(1.-.08*b)),1.); }` }), paper = mat([0.8, 0.78, 0.72]), filt = mat([0.75, 0.42, 0.16]), ash = mat([0.3, 0.29, 0.28]), hot = new THREE.MeshBasicMaterial({ color: 0xff6a1f });
+    const mat = (c, red = 0) => new THREE.ShaderMaterial({ uniforms: { col: { value: new V3(...c) }, red: { value: red }, ...G.shared }, vertexShader: 'varying vec3 vW; varying float vD; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vec4 e=viewMatrix*w; vD=-e.z*.45; gl_Position=projectionMatrix*e; }', fragmentShader: `uniform vec3 col; uniform float red; ${G.GLSL_FOG} void main(){ vec3 n=normalize(cross(dFdx(vW),dFdy(vW))); float b=step(.5,fract(vW.y*.23+sin(vW.x)*.05)); gl_FragColor=vec4(fogged(mix(col,vec3(.78,.2,.16),red*step(.5,fract(vW.y*.16)))*(.55+.3*n.x+.25*n.y)*(1.-.08*b)),1.); }` }), paper = mat([0.8, 0.78, 0.72], 1), filt = mat([0.75, 0.42, 0.16]), ash = mat([0.3, 0.29, 0.28]), hot = new THREE.MeshBasicMaterial({ color: 0xff6a1f });
     for (const [x, z, r, h, lean, lv] of [[8, -6, 2.2, 24, 0.12, 1], [45, -8, 2.8, 30, -0.1, 1], [-8, 24, 2.4, 27, 0.08, 1], [60, 30, 2.6, 26, -0.14, 1], [27, -12, 4, 40, 0.03, 2], [14, 50, 3, 34, 0.1, 2], [42, 52, 2.5, 28, -0.08, 2]]) {
       const g = new THREE.Group(), add = (m, a, b, k = 1) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r * k, r * k, b - a, 10), m); c.position.y = (a + b) / 2; g.add(c); }; add(filt, 0, h * 0.3); add(paper, h * 0.3, h * 0.9); add(hot, h * 0.9, h * 0.94, 1.01); add(ash, h * 0.94, h, 0.9);
       g.position.set(x, 0, z); g.rotation.set(lean * 0.6, 0, lean); g.userData = { lv, top: new V3(x - Math.sin(lean) * h, h, z + Math.sin(lean * 0.6) * h), r }; g.visible = false; scene.add(g); decor.push(g);
