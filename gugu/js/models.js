@@ -1,0 +1,150 @@
+// 모델: 정점 위치를 프레임마다 저장해 두고 두 프레임 사이를 섞어 움직인다.
+// assets/models.js 에 구운 모델이 있으면 그걸 쓰고, 없으면 상자로 조립한 대체 모델을 쓴다.
+(() => {
+  'use strict';
+  const G = window.GUGU, V = THREE.Vector3, M4 = THREE.Matrix4;
+  const PAL = ['#6d7480', '#565c68', '#e9e6dc', '#8c1f24', '#5b6170', '#3f7a5a', '#6a4a86', '#e88a2c', '#3a2a20', '#2a62b0', '#f2f2ee', '#ff6a1f', '#d8b21f', '#17181c', '#2f6f78', '#b9793f', '#c4302a', '#8fd8ee', '#9aa0a8', '#0c0c0e'];
+  let palTex;
+  function palette() {
+    if (palTex) return palTex;
+    const c = document.createElement('canvas'); c.width = 160; c.height = 8; const g = c.getContext('2d');
+    PAL.forEach((p, i) => { g.fillStyle = p; g.fillRect(i * 8, 0, 8, 8); for (let k = 0; k < 14; k++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.25})`; g.fillRect(i * 8 + (Math.random() * 8 | 0), Math.random() * 8 | 0, 1, 1); } });
+    palTex = new THREE.CanvasTexture(c); palTex.magFilter = palTex.minFilter = THREE.NearestFilter; palTex.colorSpace = THREE.NoColorSpace; return palTex;
+  }
+  // 부품 {g: 도형, c: 색 번호, at: 위치, piv: 회전축 자리, k: 이름}
+  function assemble(parts, clips, mouth) {
+    const uv = [], idx = [], geos = [];
+    let nv = 0;
+    for (const p of parts) {
+      const g = p.g.index ? p.g.toNonIndexed() : p.g; geos.push(g); const n = g.attributes.position.count, q = g.attributes.uv;
+      for (let i = 0; i < n; i++) { uv.push((p.c + 0.1 + 0.8 * (q ? q.getX(i) : 0.5)) / PAL.length, 0.1 + 0.8 * (q ? q.getY(i) : 0.5)); idx.push(nv + i); }
+      nv += n;
+    }
+    const frames = [], out = {}, v = new V(), m = new M4(), e = new THREE.Euler();
+    for (const name in clips) {
+      const [count, fps, pose, once] = clips[name]; out[name] = [frames.length, count, fps, !!once];
+      for (let f = 0; f < count; f++) {
+        const t = f / (once ? count - 1 : count), P = pose(t), root = P.root || {}, a = new Float32Array(nv * 3); let o = 0;
+        const rm = new M4().makeRotationFromEuler(new THREE.Euler(root.x || 0, root.y || 0, root.z || 0)).setPosition(root.px || 0, root.py || 0, root.pz || 0);
+        parts.forEach((p, i) => {
+          const r = P[p.k] || [0, 0, 0], pv = p.piv || [0, 0, 0];
+          m.makeRotationFromEuler(e.set(r[0], r[1], r[2])).setPosition(pv[0], pv[1], pv[2]).premultiply(rm);
+          const pa = geos[i].attributes.position;
+          for (let j = 0; j < pa.count; j++) { v.fromBufferAttribute(pa, j); if (p.rot) v.applyEuler(p.rot); v.x += p.at[0] - pv[0]; v.y += p.at[1] - pv[1]; v.z += p.at[2] - pv[2]; v.applyMatrix4(m); a[o++] = v.x; a[o++] = v.y; a[o++] = v.z; }
+        });
+        frames.push(a);
+      }
+    }
+    return wrap({ nv, frames, uv: new Float32Array(uv), idx: new Uint16Array(idx), clips: out, map: palette(), mouth });
+  }
+  function wrap(m) {
+    m.attr = m.frames.map(f => new THREE.BufferAttribute(f, 3)); m.uvA = new THREE.BufferAttribute(m.uv, 2); m.idxA = new THREE.BufferAttribute(m.idx, 1); return m;
+  }
+  const bx = (x, y, z) => new THREE.BoxGeometry(x, y, z);
+  const taper = (g, k) => { const p = g.attributes.position; g.computeBoundingBox(); const h = g.boundingBox.max.y; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) { p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } return g; };
+  const cyl = (r0, r1, l, n = 8) => new THREE.CylinderGeometry(r0, r1, l, n);
+  const S = Math.sin, PI = Math.PI;
+
+  function procPigeon() {
+    const parts = [
+      { g: taper(bx(0.52, 0.66, 0.32), 1.12), c: 0, at: [0, 1.06, 0], k: 'body', piv: [0, 0.8, 0] }, { g: bx(0.16, 0.42, 0.02), c: 2, at: [0, 1.16, 0.175], k: 'body', piv: [0, 0.8, 0] }, { g: bx(0.07, 0.4, 0.02), c: 3, at: [0, 1.14, 0.19], k: 'body', piv: [0, 0.8, 0] },
+      { g: bx(0.12, 0.09, 0.02), c: 10, at: [0.1, 0.98, 0.19], k: 'body', piv: [0, 0.8, 0] },
+      { g: cyl(0.14, 0.22, 0.24), c: 5, at: [0, 1.46, 0.02], k: 'head', piv: [0, 1.4, 0] }, { g: new THREE.IcosahedronGeometry(0.2, 1), c: 4, at: [0, 1.65, 0.05], k: 'head', piv: [0, 1.4, 0] },
+      { g: cyl(0, 0.07, 0.2, 5), c: 13, at: [0, 1.63, 0.3], rot: new THREE.Euler(PI / 2 + 0.2, 0, 0), k: 'head', piv: [0, 1.4, 0] },
+      { g: new THREE.IcosahedronGeometry(0.055, 0), c: 7, at: [0.15, 1.7, 0.14], k: 'head', piv: [0, 1.4, 0] }, { g: new THREE.IcosahedronGeometry(0.055, 0), c: 7, at: [-0.15, 1.7, 0.14], k: 'head', piv: [0, 1.4, 0] },
+    ];
+    for (const s of [1, -1]) {
+      parts.push({ g: bx(0.2, 0.74, 0.24), c: 1, at: [0.14 * s, 0.4, 0], k: s > 0 ? 'legL' : 'legR', piv: [0.14 * s, 0.76, 0] }, { g: bx(0.19, 0.1, 0.34), c: 8, at: [0.14 * s, 0.05, 0.05], k: s > 0 ? 'legL' : 'legR', piv: [0.14 * s, 0.76, 0] });
+      parts.push({ g: bx(0.15, 0.6, 0.18), c: 0, at: [0.36 * s, 1.08, 0], k: s > 0 ? 'armL' : 'armR', piv: [0.34 * s, 1.36, 0] }, { g: bx(0.11, 0.13, 0.13), c: 7, at: [0.36 * s, 0.74, 0], k: s > 0 ? 'armL' : 'armR', piv: [0.34 * s, 1.36, 0] });
+    }
+    const T = 2 * PI, walk = (t, a) => ({ legL: [S(t * T) * a, 0, 0], legR: [-S(t * T) * a, 0, 0], armL: [-S(t * T) * a * 0.8, 0, 0.08], armR: [S(t * T) * a * 0.8, 0, -0.08], head: [S(t * T * 2) * 0.12, 0, 0], root: { py: Math.abs(S(t * T)) * 0.05 } });
+    return assemble(parts, {
+      idle: [8, 6, t => ({ armR: [-1.9 + S(t * T) * 0.12, 0, -0.35], armL: [0, 0, 0.1], head: [S(t * T) * 0.08, S(t * T) * 0.12, 0] })],
+      walk: [8, 9, t => walk(t, 0.55)], run: [8, 14, t => walk(t, 0.95)],
+      blow: [5, 9, t => ({ head: [-0.5 + t * 0.9, 0, 0], body: [-0.2 + t * 0.35, 0, 0], armL: [0.4, 0, 0.5], armR: [0.4, 0, -0.5] }), true],
+      hit: [4, 16, t => ({ body: [-0.55 * S(t * PI), 0.4 * S(t * PI), 0], head: [-0.8 * S(t * PI), 0, 0], armL: [-0.9, 0, 0.9], armR: [-0.7, 0, -1.1] }), true],
+      die: [8, 14, t => ({ root: { x: -1.5 * t, py: 0.3 * S(t * PI) }, armL: [-1.4, 0, 1.5], armR: [-1.4, 0, -1.5], legL: [-0.6 * t, 0, 0.2], legR: [-0.3 * t, 0, -0.2], head: [-0.5, 0, 0] }), true],
+    }, [0, 1.62, 0.4]);
+  }
+  function procBird() {
+    const parts = [{ g: new THREE.IcosahedronGeometry(0.16, 0), c: 4, at: [0, 0, 0], k: 'b' }, { g: new THREE.IcosahedronGeometry(0.09, 0), c: 5, at: [0, 0.12, 0.16], k: 'b' }, { g: cyl(0, 0.03, 0.09, 4), c: 7, at: [0, 0.11, 0.28], rot: new THREE.Euler(PI / 2, 0, 0), k: 'b' }, { g: bx(0.14, 0.02, 0.2), c: 1, at: [0, 0.02, -0.22], k: 'b' },
+      { g: bx(0.42, 0.02, 0.2), c: 18, at: [0.28, 0.05, 0], k: 'wl', piv: [0.08, 0.05, 0] }, { g: bx(0.42, 0.02, 0.2), c: 18, at: [-0.28, 0.05, 0], k: 'wr', piv: [-0.08, 0.05, 0] }];
+    return assemble(parts, { fly: [6, 20, t => ({ wl: [0, 0, S(t * 2 * PI)], wr: [0, 0, -S(t * 2 * PI)] })] }, [0, 0, 0]);
+  }
+  const still = { still: [1, 1, () => ({})] }, Zr = new THREE.Euler(PI / 2, 0, 0);
+  const procGun = {
+    pump: () => assemble([{ g: cyl(0.05, 0.05, 0.6), c: 13, at: [0, 0, -0.42], rot: Zr, k: 'a' }, { g: cyl(0.07, 0.055, 0.12), c: 12, at: [0, 0, -0.74], rot: Zr, k: 'a' }, { g: cyl(0.06, 0.06, 0.26), c: 12, at: [0, -0.07, -0.42], rot: Zr, k: 'a' }, { g: bx(0.12, 0.17, 0.42), c: 1, at: [0, -0.03, 0], k: 'a' }, { g: cyl(0.09, 0.09, 0.3), c: 17, at: [0, 0.14, -0.05], rot: Zr, k: 'a' }, { g: bx(0.07, 0.2, 0.09), c: 13, at: [0, -0.19, 0.12], k: 'a' }, { g: bx(0.08, 0.14, 0.3), c: 13, at: [0, -0.06, 0.34], k: 'a' }], still, [0, 0, -0.8]),
+    rotary: () => assemble([...[0, 1, 2, 3, 4, 5].map(i => ({ g: cyl(0.024, 0.024, 0.5, 6), c: 15, at: [Math.cos(i * PI / 3) * 0.065, S(i * PI / 3) * 0.065, -0.45], rot: Zr, k: 'a' })), { g: cyl(0.1, 0.1, 0.06), c: 18, at: [0, 0, -0.58], rot: Zr, k: 'a' }, { g: cyl(0.12, 0.12, 0.36), c: 14, at: [0, 0, -0.02], rot: Zr, k: 'a' }, { g: cyl(0.13, 0.13, 0.2), c: 9, at: [0, -0.18, 0.02], k: 'a' }, { g: bx(0.05, 0.05, 0.26), c: 13, at: [0, 0.18, 0], k: 'a' }], still, [0, 0, -0.72]),
+    ext: () => assemble([{ g: cyl(0.1, 0.1, 0.52), c: 16, at: [0, 0, 0], rot: Zr, k: 'a' }, { g: cyl(0.045, 0.1, 0.24), c: 13, at: [0, 0.02, -0.46], rot: Zr, k: 'a' }, { g: bx(0.05, 0.1, 0.2), c: 13, at: [0, 0.13, -0.22], k: 'a' }, { g: bx(0.205, 0.205, 0.05), c: 18, at: [0, 0, 0.1], k: 'a' }], still, [0, 0.02, -0.6]),
+  };
+  const procHydrant = () => assemble([{ g: cyl(0.17, 0.2, 0.62), c: 16, at: [0, 0.36, 0], k: 'a' }, { g: new THREE.SphereGeometry(0.19, 8, 5, 0, 7, 0, PI / 2), c: 16, at: [0, 0.66, 0], k: 'a' }, { g: cyl(0.26, 0.26, 0.07), c: 16, at: [0, 0.035, 0], k: 'a' }, { g: cyl(0.09, 0.09, 0.52), c: 12, at: [0, 0.48, 0], rot: new THREE.Euler(0, 0, PI / 2), k: 'a' }, { g: cyl(0.11, 0.11, 0.16), c: 12, at: [0, 0.45, 0.2], rot: Zr, k: 'a' }, { g: cyl(0.05, 0.06, 0.1, 5), c: 12, at: [0, 0.88, 0], k: 'a' }], still, [0, 0, 0]);
+  const procCandy = () => assemble([{ g: bx(0.3, 0.09, 0.2), c: 5, at: [0, 0, 0], k: 'a' }, { g: bx(0.31, 0.03, 0.21), c: 12, at: [0, 0.055, 0], k: 'a' }, ...[-0.08, 0, 0.08].map((x, i) => ({ g: new THREE.IcosahedronGeometry(0.045, 0), c: 17, at: [x, 0.13 + i % 2 * 0.03, 0], k: 'a' }))], still, [0, 0, 0]);
+  const procMop = () => assemble([{ g: cyl(0.025, 0.025, 0.9), c: 15, at: [0, 0, 0.1], rot: Zr, k: 'a' }, { g: bx(0.24, 0.1, 0.09), c: 18, at: [0, 0, -0.36], k: 'a' }, { g: cyl(0.09, 0.17, 0.3), c: 2, at: [0, 0, -0.52], rot: Zr, k: 'a' }], still, [0, 0, 0]);
+
+  const b64 = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
+  async function unpack(d) {
+    const q = b64(d.pos, Int16Array), frames = [];
+    for (let f = 0; f < d.count; f++) { const a = new Float32Array(d.nv * 3); for (let i = 0; i < a.length; i++) a[i] = q[f * a.length + i] * d.scale; frames.push(a); }
+    const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = d.tex; });
+    const map = new THREE.CanvasTexture(im); map.magFilter = THREE.NearestFilter; map.minFilter = THREE.NearestMipmapLinearFilter; map.colorSpace = THREE.NoColorSpace; map.flipY = false;
+    const u = b64(d.uv, Uint16Array), uv = new Float32Array(u.length); for (let i = 0; i < u.length; i++) uv[i] = u[i] / 65535;
+    return wrap({ nv: d.nv, frames, uv, idx: b64(d.idx, Uint16Array), clips: d.clips, map, mouth: d.mouth, mouths: d.mouths });
+  }
+  // 모델은 하나씩 따로 받는다(assets/m/이름.js). 처음에는 1단계에 나오는 것만 받고, 나머지는 첫 화면이 뜬 뒤에 받아 둔다.
+  // 멈추거나 실패하면 한 번 더 받아 보고, 그래도 안 되면 대신 쓸 모양으로 게임을 이어 간다
+  const D = window.GUGU_MODELS = window.GUGU_MODELS || {}, got = {}, WAIT = 40000;
+  const tag = n => new Promise(ok => { const s = document.createElement('script'), end = v => { clearTimeout(t); ok(v); }, t = setTimeout(() => end(false), WAIT); s.onload = () => end(true); s.onerror = () => end(false); s.src = 'assets/m/' + n + '.js'; document.head.append(s); });
+  const fetchM = n => got[n] = got[n] || (async () => { for (let i = 0; i < 2 && !D[n]; i++) { if (i) await new Promise(r => setTimeout(r, 600)); await tag(n); } got[n] = null; return !!D[n]; })();
+  const has = n => G.MODELS[n] && !G.MODELS[n].sub, open = {};
+  // 받아서 푼다. 푼 뒤에는 받은 글자를 버린다
+  const load = n => open[n] = open[n] || (async () => { try { if (!has(n) && await fetchM(n)) { G.MODELS[n] = await unpack(D[n]); D[n] = 0; } } catch (e) { console.error(n, e); } open[n] = null; })();
+  // 단계에 나오는 캐릭터와 흡연구역 사람들
+  const cast = i => { const s = G.STAGES[i], b = (G.MAPS[s.map] || {}).BOOTH, k = [...s.waves.flat().map(q => q[1].replace('!', '')), ...(s.den ? ['d1', 'd2', 'd3', 'd4'] : []), ...(b ? b.who || ['p1', 'p2', 'p3', 'p4'] : [])]; return [...new Set(k.map(q => G.TYPES[q].model))]; };
+  async function need(names, step) {
+    await Promise.all(names.map(async n => { await load(n); if (step) step(); }));
+    for (const n of names) if (!G.MODELS[n]) { const s = n.startsWith('man') && Object.keys(G.MODELS).find(k => k.startsWith('man')) || 'pigeon'; G.MODELS[n] = { ...G.MODELS[s], sub: true }; }
+  }
+  G.stageModels = (i, step) => { const L = cast(i).filter(n => !has(n)); let k = 0; return L.length ? need(L, () => step && step(++k / L.length)) : null; };
+  G.allModels = async () => { for (const i of G.ORDER) await G.stageModels(i); };
+  // 나머지는 차례로 하나씩 받아만 둔다. 푸는 일은 그 단계를 열 때 한다(노는 중에 끊기지 않게)
+  G.restModels = async () => { for (const i of G.ORDER) for (const n of cast(i)) if (!has(n) && !D[n]) await fetchM(n); };
+  G.loadModels = async step => {
+    const mk = { pigeon: procPigeon, bird: procBird, hydrant: procHydrant, candy: procCandy, mop: procMop, ...procGun };
+    G.MODELS = {}; mk.truck = () => assemble([{ g: bx(2, 2.2, 5.2), c: 9, at: [0, 1.2, 0], k: 'a' }], still, [0, 0, 0]);
+    const real = ['pigeon', 'pump', 'rotary', 'ext', 'hydrant', 'truck', 'mop'], first = cast(0).filter(n => !mk[n]), all = real.length + first.length; let k = 0; const up = () => step && step(++k / all);
+    await Promise.all(real.map(async n => { await load(n); up(); }));
+    for (const n in mk) if (!G.MODELS[n]) G.MODELS[n] = mk[n]();
+    await need(first, up);
+  };
+
+  // 한 개체. play(이름), step(dt)
+  G.Actor = class {
+    constructor(model, o = {}) {
+      this.m = G.MODELS[model] || G.MODELS.pigeon; const g = new THREE.BufferGeometry(), m = this.m;
+      g.setAttribute('position', m.attr[0]); g.setAttribute('posB', m.attr[0]); g.setAttribute('uv', m.uvA); g.setIndex(m.idxA); g.boundingSphere = new THREE.Sphere(new V(0, 0.9, 0), 2.5);
+      this.u = { map: { value: m.map }, k: { value: 0 }, lit: { value: new V(1, 1, 1) }, flash: { value: new THREE.Vector4(1, 1, 1, 0) }, tint: { value: new V(1, 1, 1) }, wet: { value: 0 }, shp: { value: new THREE.Vector2(1, 0) }, zap: { value: 0 }, gho: { value: 0 }, ...G.shared };
+      this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
+        uniforms: this.u, side: THREE.DoubleSide,
+        vertexShader: `attribute vec3 posB; uniform float k; uniform vec2 shp; varying vec2 vU; varying vec3 vW,vP; varying float vD; void main(){ vU=uv; vec3 p=mix(position,posB,k); vP=p; float cx=1.-smoothstep(.22,.34,abs(p.x)); p=mix(p,vec3(0.,1.4,0.)+(p-vec3(0.,1.4,0.))*shp.x,smoothstep(1.36,1.44,p.y)*cx); p.xz*=1.+shp.y*exp(-pow((p.y-.95)/.2,2.))*cx; vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; vec4 e=viewMatrix*w; vD=-e.z; gl_Position=projectionMatrix*e; }`,
+        fragmentShader: `uniform sampler2D map; uniform vec3 lit,tint; uniform vec4 flash; uniform float wet,zap,gho,time; varying vec2 vU; varying vec3 vP; ${G.GLSL_FOG}
+          float bone(vec3 n){ vec3 p=vP; float x=abs(p.x), f=abs(dot(n,normalize(cameraPosition-vW))), b=0.;
+            if(p.y>1.4){ b=step(length(vec2(x,p.y-1.56)),.17); b*=step(.045,length(vec2(x-.06,p.y-1.58))); b*=1.-step(p.y,1.46)*step(.4,fract(p.x*28.)); }
+            else if(x<.21&&p.y>.8){ b=max(step(x,.028),step(.35,sin(p.y*88.))*step(.98,p.y)*step(x,.19-(1.35-p.y)*.12)); b=max(b,step(abs(p.y-.88),.045)*step(x,.15)); }
+            else b=step(.9,f); return b; }
+          void main(){ if(gho>0.&&fract(sin(dot(floor(gl_FragCoord.xy/2.),vec2(12.99,78.23))+floor(time*12.))*43758.5)<gho) discard; vec3 n=normalize(cross(dFdx(vW),dFdy(vW))); if(!gl_FrontFacing&&false) n=-n; float s=.62+.3*n.y+.22*dot(n,normalize(vec3(.6,.2,.7)));
+          vec3 t=texture2D(map,vU).rgb*tint; float sp=pow(max(0.,dot(n,normalize(cameraPosition-vW+vec3(0.,3.,0.)))),18.)*wet;
+          vec3 c=t*(lit*s*(1.-.35*wet)+dyn()*1.2)+sp*.5; c=mix(c,flash.rgb,flash.a); if(zap>.5) c=mix(vec3(.02,.05,.2),vec3(.88,.98,1.),bone(n)); else if(zap>0.) c=c*.6+vec3(.15,.4,.75); gl_FragColor=vec4(${o.view ? 'c' : 'fogged(c)'},1.); }`,
+      }));
+      this.clip = null; this.t = 0; this.done = false; this.play(Object.keys(m.clips)[0]);
+    }
+    play(name, restart) { if (this.clip === name && !restart) return; this.clip = this.m.clips[name] ? name : Object.keys(this.m.clips)[0]; this.t = 0; this.done = false; this.step(0); }
+    step(dt) {
+      const [s, n, fps, once] = this.m.clips[this.clip]; this.t += dt * fps;
+      let a = Math.floor(this.t), b = a + 1; const k = this.t - a;
+      if (once) { if (a >= n - 1) { a = n - 1; this.done = true; } b = Math.min(n - 1, b); } else { a %= n; b %= n; }
+      this.fa = s + a; const at = this.mesh.geometry.attributes; at.position = this.m.attr[s + a]; at.posB = this.m.attr[s + b]; this.u.k.value = k;
+    }
+    mouth(out) { const m = this.m, p = m.mouths ? m.mouths[this.fa] : m.mouth; const h = p[1] > 1.4 ? this.u.shp.value.x : 1; return out.set(p[0] * h, 1.4 + (p[1] - 1.4) * h, p[2] * h).applyMatrix4(this.mesh.matrixWorld); }
+    free() { this.mesh.removeFromParent(); this.mesh.material.dispose(); }
+  };
+})();
