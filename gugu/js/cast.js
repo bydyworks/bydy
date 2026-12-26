@@ -9,6 +9,7 @@
     r: { name: '비행청년', tip: '푸드덕 날아다니며 두 발씩 쏜다', model: 'youth', hp: 60, s: 0.96, shape: [0.84, 1.08, 1, 0], v: 1.8, run: 6.2, score: 150, atk: 'hop', cool: 3.2, far: 18, keep: 8, wind: 0.5, pain: 1, fresh: 6 },
     x: { name: '돌진 박 대리', tip: '콧김을 뿜으면 옆으로 비켜라', model: 'rush', hp: 150, s: 1.12, shape: [1.16, 1, 0.92, 0], v: 1.6, run: 5.5, score: 250, atk: 'lunge', cool: 1.2, far: 4.5, keep: 0, wind: 0.6, pain: 0.5, fresh: 12, stiff: 0.2, noRegen: true },
     b: { name: '골초 과장', tip: '연기를 세 갈래로 뿜는다', model: 'fat', hp: 190, s: 1.2, shape: [1.28, 0.96, 0.95, 0.12], v: 0.9, run: 2.2, score: 250, atk: 'fan', cool: 3, far: 20, keep: 5, wind: 0.5, pain: 0.6, fresh: 10 },
+    g: { name: '가래 반장', tip: '카악~ 하면 피하거나 대걸레로 받아쳐라', model: 'phlegm', hp: 210, s: 1.22, shape: [1.18, 0.96, 1.08, 0.08], v: 0.9, run: 2.4, score: 350, atk: 'phlegm', cool: 3.8, far: 26, keep: 10, wind: 0.95, pain: 0.6, fresh: 12 },
     v: { name: '전자담배 힙스터', tip: '분홍 구름에서 빨리 나와라', model: 'vape', hp: 80, s: 0.95, shape: [1.02, 0.97, 1.2, 0], v: 1.2, run: 3.5, score: 200, atk: 'cloud', cool: 5, far: 16, keep: 9, wind: 0.6, pain: 1, fresh: 8, tip2: 0x4aa8ff },
     t: { name: '꽁초 기사', tip: '주황색 동그라미에서 벗어나라', model: 'taxi', hp: 90, s: 1.06, shape: [0.86, 1.1, 0.95, 0], v: 1, run: 2.5, score: 200, atk: 'butt', cool: 3.3, far: 22, keep: 11, wind: 0.5, pain: 1, fresh: 8 },
     l: { name: '라이터 총무', tip: '동료에게 불을 붙여 준다. 먼저 잡아라', model: 'light', hp: 55, s: 0.76, shape: [1.18, 0.92, 1.28, 0.1], v: 1.6, run: 5.5, score: 300, atk: 'ring', cool: 4, far: 18, keep: 10, wind: 0.42, pain: 1, fresh: 8, helper: true },
@@ -20,22 +21,22 @@
   const w = s => s.split(' ').map(q => { const [t, z] = q.split('@'); return [z, t]; });
   G.STAGES = [
     { name: '점심시간', sky: 'day', amb: [0.52, 0.56, 0.64], sun: [1.15, 1.02, 0.8], dir: [0.45, 0.8, 0.4], fog: 0xb7c4c8, dens: 0.008, lamp: 0, neon: 0.35, glow: 0,
-      waves: ['n@street n@street n@plaza n@plaza n@top', '!r@plaza n@lot n@plaza n@street n@alley n@top', 'r@plaza r@street n@plaza n@lot n@deck n@cafe n@street'] },
+      waves: ['n@street n@street n@plaza n@plaza n@plaza n@top', '!r@plaza r@street n@lot n@plaza n@plaza n@street n@top', 'r@plaza r@street r@lot n@plaza n@plaza n@deck n@cafe n@street'] },
     { name: '퇴근길', sky: 'dusk', amb: [0.36, 0.28, 0.42], sun: [1.35, 0.68, 0.34], dir: [-0.75, 0.42, 0.5], fog: 0x8a5560, dens: 0.012, lamp: 0.8, neon: 0.9, glow: 0.18,
-      waves: ['!x@plaza n@street n@cafe n@lot r@top', '!b@plaza x@street n@plaza n@deck n@lot r@alley', 'x@plaza x@street b@lot n@top n@cafe r@plaza'] },
+      waves: ['!x@plaza n@street n@cafe n@lot r@top', '!b@plaza x@street n@plaza n@deck n@lot r@alley', '!g@plaza x@street n@top n@cafe r@plaza n@lot'] },
     { name: '회식하는 밤', sky: 'night', amb: [0.13, 0.15, 0.28], sun: [0.16, 0.2, 0.38], dir: [0.3, 0.8, -0.5], fog: 0x15172e, dens: 0.017, lamp: 1.5, neon: 1.7, glow: 0.4,
-      waves: ['!v@plaza x@street n@plaza n@cafe n@top r@lot', '!t@top b@street v@lot x@plaza n@deck n@plaza', 'boss@plaza x@street n@lot n@cafe'] },
+      waves: ['!v@plaza x@street n@plaza n@cafe n@top r@lot', '!t@top b@street v@lot x@plaza n@deck n@plaza', 'boss@plaza x@street n@lot g@top'] },
     { name: '연기에 잠긴 동네', sky: 'smog', amb: [0.4, 0.42, 0.36], sun: [0.42, 0.42, 0.3], dir: [0.2, 0.9, 0.3], fog: 0x7d8374, dens: 0.034, lamp: 0.9, neon: 1.2, glow: 0.42, strange: 1,
-      waves: ['!l@plaza n@plaza n@street x@lot r@cafe', '!c@plaza t@top n@street n@cafe r@lot l@deck', 'c@plaza x@street x@lot b@plaza v@cafe t@deck l@top'] },
+      waves: ['!l@plaza n@plaza n@street x@lot r@cafe g@top', '!c@plaza t@top n@street n@cafe r@lot l@deck', 'c@plaza x@street x@lot b@plaza v@cafe t@deck l@top'] },
     { name: '연기의 근원', sky: 'ember', amb: [0.3, 0.17, 0.17], sun: [0.8, 0.34, 0.16], dir: [-0.4, 0.5, -0.6], fog: 0x3a1614, dens: 0.024, lamp: 0.7, neon: 1.3, glow: 0.6, strange: 2,
-      waves: ['x@plaza r@street r@top v@lot b@plaza n@cafe n@street', 'c@plaza l@top x@street x@plaza t@deck v@cafe n@lot', 'king@plaza l@top n@street n@lot'] },
+      waves: ['x@plaza r@street r@top v@lot b@plaza n@cafe n@street', 'c@plaza l@top x@street x@plaza t@deck v@cafe g@lot', 'king@plaza l@top n@street n@lot'] },
   ];
   for (const s of G.STAGES) s.waves = s.waves.map(w);
   // 단계별 압박: 총소리에 깨는 거리, 눈으로 알아채는 거리, 아무도 안 덤빌 때 날아오기까지의 시간과 마릿수, 동시에 공격하는 수, 고리 피해와 속도
-  G.PRESS = { wake: [14, 18, 22, 20, 22], sight: [14, 18, 18, 15, 18], quiet: [1, 1.8, 2.5, 2.2, 3], fly: [3, 2, 2, 2, 2], cap: [3, 3, 3, 3, 3], dmg: [8, 7, 6, 6, 6], speed: [6, 6.75, 7.5, 7.5, 7.5], pace: [1.15, 1.03, 0.95, 0.95, 0.9] };
+  G.PRESS = { wake: [18, 18, 22, 20, 22], sight: [18, 18, 18, 15, 18], quiet: [1, 1.8, 2.5, 2.2, 3], fly: [3, 2, 2, 2, 2], cap: [3, 3, 3, 3, 3], dmg: [8, 7, 6, 6, 6], speed: [6.5, 6.75, 7.5, 7.5, 7.5], pace: [0.95, 1.03, 0.95, 0.95, 0.9], spit: [3.8, 3.8, 3.6, 3.4, 3.4] }; // spit: 누군가 침을 뱉는 간격(초)
   G.STORY = {
     intro: [['st1', '금연구역 표지판 바로 아래. 누군가 내 얼굴에 연기를 뿜었다.'], ['st2', '참고, 참고, 또 참았는데… 오늘은 못 참겠다.'], ['st3', '화가 폭발한 순간, 바닥이 연기로 무너졌다.'], ['st4', '눈을 떠 보니 우리 동네인데… 전부 담배 피우는 비둘기다.']],
     end: [['st5', '연기 대왕이 꺼지자 하늘이 열렸다. 오랜만에 숨을 크게 쉰다. …그런데 저 비둘기, 뭘 물고 있지?']],
-    next: ['', '퇴근 시간입니다. 한 방에 안 쓰러지고 몸으로 <b>돌진</b>하는 녀석이 옵니다. 콧김을 뿜으면 옆으로 비키거나 대걸레로 쳐내세요.', '밤에는 바닥에 남는 구름과 던지는 꽁초가 더해집니다. 마지막에 <b>골초 부장</b>이 기다립니다.', '부장을 껐는데 연기가 더 짙어졌습니다. 동네가 이상해지고 있습니다. 불을 붙여 주는 <b>라이터 총무</b>부터 잡으세요.', '연기는 한곳에서 나오고 있었습니다. <b>연기 대왕</b>이 있는 곳으로 들어갑니다.'],
+    next: ['', '퇴근 시간입니다. 한 방에 안 쓰러지고 몸으로 <b>돌진</b>하는 녀석이 옵니다. 콧김을 뿜으면 옆으로 비키거나 대걸레로 쳐내세요. 침을 멀리 뱉는 <b>가래 반장</b>도 조심하세요.', '밤에는 바닥에 남는 구름과 던지는 꽁초가 더해집니다. 마지막에 <b>골초 부장</b>이 기다립니다.', '부장을 껐는데 연기가 더 짙어졌습니다. 동네가 이상해지고 있습니다. 불을 붙여 주는 <b>라이터 총무</b>부터 잡으세요.', '연기는 한곳에서 나오고 있었습니다. <b>연기 대왕</b>이 있는 곳으로 들어갑니다.'],
   };
 })();
