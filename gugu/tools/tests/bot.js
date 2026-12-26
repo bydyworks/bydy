@@ -17,14 +17,14 @@ await p.evaluate(()=>{const G=GUGU,D=G.dbg,W=G.world;D.rd.render=()=>{};window._
    I.f=I.s=0;I.fire=false;I.dyaw=I.dpitch=0;
    const vis=E.filter(e=>dd(e)<Math.min(D.den?Math.max(13,D.den.vis):99,o.w===2?7.5:16)&&W.sees(P.x,P.y+1.58,P.z,e.x,e.y+1.2*e.T.s,e.z)).sort((a,b)=>dd(a)-dd(b));
    if(!o.idle){let tg=vis[0];if(tg!==cur){cur=tg;delay=o.dl||0.35}delay-=DT;
-    let goal=null;const w=D.WEAPONS[S.w];if(S.water<12)dt2=1;if(S.water>95)dt2=0;
+    let goal=null;const w=D.WEAPONS[S.w];if(S.water<12&&!w.can)dt2=1;if(S.water>95)dt2=0;
     if(dt2){let h=G.dbg.hyd.filter(h=>h.on).map(h=>h.at).sort((a,b)=>Math.hypot(a[0]-ex,a[2]-ez)-Math.hypot(b[0]-ex,b[2]-ez))[0];if(h&&Math.hypot(h[0]-ex,h[2]-ez)>1.5)goal=[h[0],h[2]]}
-    else if(!tg||(dd(tg)>o.stop)){const n=tg||E.slice().sort((a,b)=>dd(a)-dd(b))[0];if(n)goal=[n.x,n.z]}
+    else if(!tg||(dd(tg)>(w.can?6:o.stop))){const n=tg||E.slice().sort((a,b)=>dd(a)-dd(b))[0];if(n)goal=[n.x,n.z]}
     const hs=S.hits;if(hs!==lh){lh=hs;noh=0}else if(tg&&!dt2)noh+=DT;else noh=0;if(tg&&!goal&&noh>2.5){goal=[tg.x,tg.z];if(noh>6)noh=0}
     lt+=DT;if(lt>1){if(goal&&Math.hypot(ex-lx,ez-lz)<0.6){un=0.8;ua=Math.random()*6.28;I.jump=true}lt=0;lx=ex;lz=ez}un-=DT;
     let mvx=0,mvz=0;if(un>0){mvx=Math.sin(ua);mvz=Math.cos(ua)}else if(goal){wpT-=DT;if(!wp||wpT<0){wpT=0.12;wp=__path(ex,ez,goal[0],goal[1])}if(wp){const l=Math.hypot(wp[0]-ex,wp[1]-ez)||1;mvx=(wp[0]-ex)/l;mvz=(wp[1]-ez)/l}}else{wp=null;if(o.strafe&&!dt2){sideT-=DT;if(sideT<0){sideT=0.6+Math.random()*0.8;side=-side}mvx=Math.cos(P.yaw)*side;mvz=-Math.sin(P.yaw)*side}}
     let ty,tp=0;if(tg&&!(dt2&&0)){const y=tg.y+tg.h*0.62;ty=Math.atan2(-(tg.x-ex),-(tg.z-ez));tp=Math.atan2(y-(P.y+1.58),dd(tg))}else if(mvx||mvz)ty=Math.atan2(-mvx,-mvz);
-    if(ty!==undefined){let q=(ty-P.yaw)%6.2832;if(q>3.1416)q-=6.2832;if(q<-3.1416)q+=6.2832;const mx=o.turn*DT;I.dyaw=Math.max(-mx,Math.min(mx,q*0.35));I.dpitch=Math.max(-mx,Math.min(mx,(tp-P.pitch)*0.35));if(tg&&delay<0&&Math.abs(q)<0.09&&S.water>=w.cost)I.fire=document.getElementById('cross').className!=='no'}
+    if(ty!==undefined){let q=(ty-P.yaw)%6.2832;if(q>3.1416)q-=6.2832;if(q<-3.1416)q+=6.2832;const mx=o.turn*DT;I.dyaw=Math.max(-mx,Math.min(mx,q*0.35));I.dpitch=Math.max(-mx,Math.min(mx,(tp-P.pitch)*0.35));if(tg&&delay<0&&Math.abs(q)<0.09&&(w.can?dd(tg)<w.range-1:S.water>=w.cost))I.fire=document.getElementById('cross').className!=='no'}
     const sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);I.f=(-sn*mvx-cs*mvz)*o.sp;I.s=(cs*mvx-sn*mvz)*o.sp;
    }
    if(vis[0]&&dd(vis[0])<2.6&&Math.random()<(o.slow?.05:.5)){I.melee=true;r.mop++}

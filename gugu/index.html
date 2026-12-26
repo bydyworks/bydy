@@ -26,7 +26,7 @@
   .num { display: flex; align-items: center; gap: 5px; } #waterM { margin-left: auto; } .num div { display: flex; align-items: center; gap: 4px; } .num small { font-size: max(11px, calc(var(--n) * .4)); white-space: nowrap; line-height: 1.1; color: #e9e6da; text-shadow: 0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000, 0 -1px 0 #000, 0 0 4px #000; }
   #overlay.ko { background: linear-gradient(90deg, rgba(10,8,12,.9) 30%, rgba(10,8,12,.35) 75%), url(art/st6.webp) center/cover; }
   .num b { font-size: var(--n); line-height: .95; letter-spacing: -1px; color: #ff9d2e; background: linear-gradient(#ffe27a 12%, #ff9d2e 45%, #c4470f 88%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 1px 0 #2b0d02) drop-shadow(1px 0 0 #2b0d02) drop-shadow(-1px 0 0 #2b0d02); }
-  #waterM b { background-image: linear-gradient(#d2fbff 12%, #38c9f2 45%, #0b5f9c 88%); filter: drop-shadow(0 1px 0 #03182b) drop-shadow(1px 0 0 #03182b) drop-shadow(-1px 0 0 #03182b); } .num.danger b, #waterM.danger b { background-image: linear-gradient(#ffb0a0 12%, #ff3f2a 45%, #8d0d06 88%); animation: blink .5s steps(2) infinite; }
+  #waterM b { background-image: linear-gradient(#d2fbff 12%, #38c9f2 45%, #0b5f9c 88%); filter: drop-shadow(0 1px 0 #03182b) drop-shadow(1px 0 0 #03182b) drop-shadow(-1px 0 0 #03182b); } #waterM.can b { background-image: linear-gradient(#fff 12%, #ffb08a 45%, #c4301c 88%); } #waterM.can svg { display: none; } .num.danger b, #waterM.danger b { background-image: linear-gradient(#ffb0a0 12%, #ff3f2a 45%, #8d0d06 88%); animation: blink .5s steps(2) infinite; }
   @keyframes blink { 50% { opacity: .35; } } .track { height: 6px; background: #08090b; margin-top: 4px; } .track i { display: block; height: 100%; background: #6fce4e; }
   #facebox { width: calc(var(--n) * 1.9); height: calc(var(--n) * 1.9); flex: none; overflow: hidden; background: #234a5c; border: 1px solid #0a1a22; box-sizing: border-box; } #face { width: 100%; height: 100%; background: url(art/face.png) 0 0/500% 100%; image-rendering: pixelated; }
   #face.nod { animation: nod .3s; } #face.ouch { animation: ouch .4s; } @keyframes nod { 40% { transform: translateY(6px) scale(1.06); } } @keyframes ouch { 20% { transform: translateX(-7px); filter: brightness(2) sepia(1); } 60% { transform: translateX(6px); } }
@@ -118,7 +118,7 @@
     <div id="learn" class="hidden"><div id="learnD"></div><b id="learnT"></b><p id="learnS"></p></div><button id="learnX" class="ui" type="button">연습 건너뛰기<span class="pc"> (N)</span></button><div id="swipe">◀ 밀기 ▶</div>
     <div id="bar">
       <div class="num" id="airM"><div id="facebox"><div id="face"></div></div><div><small>분노</small><b id="air"></b></div></div>
-      <div class="num" id="waterM"><div id="gunI"></div><div><small>물</small><b id="water"></b></div><svg viewBox="0 0 8 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="#06304a" d="M3 0h2v2h1v2h1v1h1v3H7v1H6v1H2V9H1V8H0V5h1V4h1V2h1z"/><path fill="#2fb9ea" d="M3 2h2v2h1v1h1v3H6v1H2V8H1V5h1V4h1z"/><path fill="#d6fbff" d="M2 5h1v2H2z"/></svg></div>
+      <div class="num" id="waterM"><div id="gunI"></div><div><small id="waterL">물</small><b id="water"></b></div><svg viewBox="0 0 8 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="#06304a" d="M3 0h2v2h1v2h1v1h1v3H7v1H6v1H2V9H1V8H0V5h1V4h1V2h1z"/><path fill="#2fb9ea" d="M3 2h2v2h1v1h1v3H6v1H2V8H1V5h1V4h1z"/><path fill="#d6fbff" d="M2 5h1v2H2z"/></svg></div>
     </div>
   </div>
   <div id="stick"><div id="knob"></div></div>

@@ -17,9 +17,9 @@
       fragmentShader: `varying vec4 vC; varying float vS; ${G.GLSL_FOG} void main(){ vec2 p=floor(gl_PointCoord*9.)/8.-.5; float r=length(p), a=vC.a; if(vS>1.5){ if(abs(p.x+p.y*.4)>.18||abs(p.y)>.5) discard; } else if(vS>.5){ if(r>.5) discard; a*=1.-r*1.3; } else if(r>.56) discard; gl_FragColor=vec4(fogged(vC.rgb),a); }`,
     }));
     pts.renderOrder = 8; scene.add(pts);
-    trM = new T3.InstancedMesh(new T3.BoxGeometry(1, 1, 1), new T3.MeshBasicMaterial({ color: 0x8fe9ff, transparent: true, opacity: 0.85 }), 80); trM.frustumCulled = false; trM.renderOrder = 7; scene.add(trM);
-    for (let i = 0; i < 80; i++) { FX.tracers.push({ life: 0 }); trM.setMatrixAt(i, zero); }
-    const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); x.fillStyle = '#fff';
+    trM = new T3.InstancedMesh(new T3.BoxGeometry(1, 1, 1), new T3.MeshBasicMaterial({ transparent: true, opacity: 0.85 }), 80); trM.frustumCulled = false; trM.renderOrder = 7; scene.add(trM);
+    for (let i = 0; i < 80; i++) { FX.tracers.push({ life: 0 }); trM.setMatrixAt(i, zero); trM.setColorAt(i, cA.set(0x8fe9ff)); }
+    jetInit(scene); const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); x.fillStyle = '#fff';
     for (let i = 0; i < 90; i++) { const a = R() * 7, r = R() ** 0.7 * 14; x.fillRect(16 + Math.cos(a) * r | 0, 16 + Math.sin(a) * r | 0, 3, 3); }
     const dt = new T3.CanvasTexture(c); dt.magFilter = T3.NearestFilter;
     dcM = new T3.InstancedMesh(new T3.PlaneGeometry(1, 1), G.fogMat(new T3.MeshBasicMaterial({ color: 0x0a141c, map: dt, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })), 90); dcM.frustumCulled = false; dcM.renderOrder = 2; scene.add(dcM);
@@ -50,8 +50,34 @@
     for (let i = 0; i < 10; i++) FX.p(x + j(0.3), y + j(0.5), z + j(0.3), j(2.4), j(1.5) + 0.8, j(2.4), 0.35 + R() * 0.35, 0.5, 0.92, 0.95, 0.97, 0.7, 1, 0, 1.6, 2);
   };
   FX.spark = (x, y, z, n = 8) => { for (let i = 0; i < n; i++) FX.p(x, y, z, j(3), 1 + R() * 3, j(3), 0.25 + R() * 0.35, 0.05, 1, 0.55 + R() * 0.3, 0.1, 1, 0, 9); };
-  FX.powder = (x, y, z, dx, dy, dz) => { const s = 9 + R() * 5; FX.p(x, y, z, dx * s + j(1.4), dy * s + j(1.2), dz * s + j(1.4), 0.5 + R() * 0.25, 0.12, 0.97, 0.98, 1, 0.3, 1, -0.4, 1.5, 2.4); };
-  FX.tracer = (a, b, thick, speed = 60) => { const t = FX.tracers.find(o => o.life <= 0) || FX.tracers[0]; t.ax = a.x; t.ay = a.y; t.az = a.z; t.dx = b.x - a.x; t.dy = b.y - a.y; t.dz = b.z - a.z; t.len = Math.hypot(t.dx, t.dy, t.dz) || 0.01; t.s = -0.5 * R(); t.speed = speed; t.life = 1; t.thick = thick; t.tail = 0.9 + R() * 0.9; };
+  // 소화기 물거품: 앞으로 뻗으며 부풀고 벽(d) 앞에서 멎는다. 사이사이 굵은 방울이 튄다
+  FX.foam = (x, y, z, dx, dy, dz, d) => {
+    const s = 17 + R() * 9, w = R() < 0.5; FX.p(x + dx * 0.4, y + dy * 0.4, z + dz * 0.4, dx * s + j(0.9), dy * s + j(0.7), dz * s + j(0.9), Math.min(0.55, d / s * 1.15), 0.12, w ? 0.96 : 0.66, w ? 1 : 0.9, 1, 0.5, 1, 1.5, 2.1, 0.9);
+    if (R() < 0.6) FX.p(x + dx * 0.3, y + dy * 0.3, z + dz * 0.3, dx * s * 0.8 + j(2.4), dy * s * 0.8 + j(1.6) + 1, dz * s * 0.8 + j(2.4), Math.min(0.6, d / s * 1.2), 0.025 + R() * 0.03, 0.82, 0.97, 1, 0.95, 0, 9);
+  };
+  // 물기둥: 총구에서 부채꼴로 퍼지는 물살 띠 여러 가닥. 저마다 흔들리고, 흰 물결 무늬가 앞으로 달린다
+  let jet = null, jetK = 0, jetL = 1; const JN = 13, JS = 12;
+  function jetInit(scene) {
+    const pos = [], ex = [], idx = []; for (let i = 0; i < JN; i++) { const h = i < 3 ? (i - 1) * 0.08 : ((i - 3) / (JN - 4) * 2 - 1), v = i < 3 ? 0 : Math.sin(i * 2.4) * 0.9; for (let k = 0; k <= JS; k++) for (const sd of [-1, 1]) { pos.push(sd, k / JS, i); ex.push(h, v, i < 3 ? 1 : 0); } for (let k = 0; k < JS; k++) { const a = i * (JS + 1) * 2 + k * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+    const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(pos, 3)); g.setAttribute('ex', new T3.Float32BufferAttribute(ex, 3)); g.setIndex(idx);
+    jet = new T3.Mesh(g, new T3.ShaderMaterial({
+      uniforms: { p0: { value: new T3.Vector3() }, dv: { value: new T3.Vector3() }, k: { value: 0 }, len: { value: 1 }, ...G.shared }, transparent: true, depthWrite: false, side: T3.DoubleSide,
+      vertexShader: `attribute vec3 ex; uniform vec3 p0,dv; uniform float len,time,k; varying vec3 vW; varying float vD,vZ,vS,vI,vC;
+        void main(){ float i=position.z, z=position.y*len; vec3 R=normalize(cross(dv,vec3(0.,1.,0.))), U=cross(R,dv); float w1=sin(time*23.+i*2.1-z*1.3), w2=sin(time*31.+i*4.7-z*1.7);
+          vec3 d=normalize(dv+R*(ex.x*.27+.02*w1*(1.-ex.z*.6))+U*(ex.y*.075+.015*w2)); vec3 w=p0+d*z; w.y-=z*z*.004; vec3 s=normalize(cross(d,cameraPosition-w)); w+=s*position.x*mix(.03+z*.062,.05+z*.05,ex.z)*(.6+.4*k);
+          vW=w; vZ=z; vS=position.x; vI=i; vC=ex.z; vec4 e=viewMatrix*vec4(w,1.); vD=-e.z; gl_Position=projectionMatrix*e; }`,
+      fragmentShader: `uniform float k,time,len; varying float vZ,vS,vI,vC; ${G.GLSL_FOG}
+        float hs(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); }
+        float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y); }
+        void main(){ float u=floor(vS*5.+.5)/5.; vec2 q=vec2(u*1.8+vI*7.,vZ*1.6-time*(21.+vC*9.)); float n=ns(q)*.6+ns(q*vec2(2.,2.3)+5.)*.4, e=1.-abs(vS); e=smoothstep(0.,.65,e+n*.5-.22);
+          vec3 c=mix(vec3(.36,.8,1.),vec3(.97,1.,1.),clamp(floor((n*1.3+vC*.35-abs(vS)*.35)*4.)/3.,0.,1.)); float a=e*mix(.42,.85,vC)*(.55+.6*n)*(1.-smoothstep(len*.7,len,vZ)*.75)*smoothstep(0.,.25,vZ+.12); gl_FragColor=vec4(fogged(c),clamp(a*k,0.,1.)); }`,
+    })); jet.frustumCulled = false; jet.renderOrder = 7; jet.visible = false; scene.add(jet);
+  }
+  // 매 프레임: 뿜는 중이면 on. 손을 떼면 짧게 사그라든다
+  FX.jet = (on, p, d, len, dt) => { jetK += ((on ? 1 : 0) - jetK) * Math.min(1, dt * (on ? 22 : 11)); if (jetK < 0.02) jetK = 0; jetL += (len - jetL) * Math.min(1, dt * 18); jet.visible = jetK > 0; const u = jet.material.uniforms; u.p0.value.copy(p); u.dv.value.copy(d); u.k.value = jetK * (0.92 + R() * 0.16); u.len.value = Math.max(0.5, jetL); };
+  // 벽이나 바닥에 부딪혀 옆으로 퍼지는 안개
+  FX.spray = (x, y, z, nx, ny, nz) => { for (let i = 0; i < 2; i++) FX.p(x + nx * 0.15, y + ny * 0.15, z + nz * 0.15, nx * 1.6 + j(2.6), ny * 1.6 + j(1.4) + 0.6, nz * 1.6 + j(2.6), 0.35 + R() * 0.3, 0.25, 0.86, 0.97, 1, 0.42, 1, 1, 2.2, 1.5); };
+  FX.tracer = (a, b, thick, speed = 60, c = 0x8fe9ff) => { const t = FX.tracers.find(o => o.life <= 0) || FX.tracers[0]; t.ax = a.x; t.ay = a.y; t.az = a.z; t.dx = b.x - a.x; t.dy = b.y - a.y; t.dz = b.z - a.z; t.len = Math.hypot(t.dx, t.dy, t.dz) || 0.01; t.s = -0.5 * R(); t.speed = speed; t.life = 1; t.thick = thick; t.tail = 0.9 + R() * 0.9; trM.setColorAt(FX.tracers.indexOf(t), cA.set(c)); trM.instanceColor.needsUpdate = true; };
   let dc = 0;
   FX.wet = (x, y, z, nx, ny, nz, s) => { const i = dc = (dc + 1) % 90; FX.decals[i] = { life: 7, x: x + nx * 0.02, y: y + ny * 0.02, z: z + nz * 0.02, n: new T3.Vector3(nx, ny, nz), s, rot: R() * 6.3 }; };
   // 지도가 바뀌면 남은 자국과 물방울을 지운다 (0으로 두면 마지막 모습이 남으므로 다음 step이 지우게 한다)

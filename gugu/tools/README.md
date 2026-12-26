@@ -43,5 +43,6 @@
 - `node tools/tests/maps.js city|sub|alley|roof|plant [x,y,z,yaw ...]` 지도 점검: 길이 다 이어지나, 끼는 곳이 없나, 사진
 - `node tools/tests/learn.js` 연습을 끝까지 해 보기, `node tools/tests/learn3.js` 연습 자리 검사, `node tools/tests/fixes.js` 낭떠러지·다리·보스 길 검사(빨리 감기)
 - `node tools/tests/loading.js` 느린 인터넷, 파일 실패, 3D를 못 켜는 기기에서도 '불러오는 중'에 갇히지 않나
+- `node tools/tests/boss.js` 단계마다 보스가 나오고, 공격하고, 지면 단계가 끝나나. 소화기 줍기와 버리기
 - `bash tools/tests/bots.sh "ST=1"` 자동 플레이로 난이도 재기
 - `node tools/icons.js && python3 tools/icons.py` 무기 버튼 그림을 3D 무기에서 다시 찍기
