@@ -1,12 +1,39 @@
 // 상자로 된 세계: 충돌, 광선, 빛 굽기(라이트맵), 그리기용 메시
 (() => {
   'use strict';
-  const G = window.GUGU, B = G.BRUSHES;
+  const G = window.GUGU;
+  // 지금 쓰는 지도. compile이 만든 묶음을 use가 바꿔 끼운다
+  let solid, N, A, ON, OA, faces, AH, lmData, lmTex, grid; const LUX = 0.5, AW = 1024, GW = 52, GH = 40;
+  // 면 6개: 축, 방향, 이름
+  const FACES = [[0, 1, 'right'], [0, -1, 'left'], [1, 1, 'top'], [2, 1, 'front'], [2, -1, 'back'], [1, -1, 'bottom']];
+  function compile(B, SX, SZ) {
   const solid = B.filter(b => !b.ghost), N = solid.length;
   const A = new Float32Array(N * 6);
   solid.forEach((b, i) => { A.set(b.min, i * 6); A.set(b.max, i * 6 + 3); });
   const occ = solid.filter(b => !b.glass && !b.hidden), ON = occ.length, OA = new Float32Array(ON * 6);
   occ.forEach((b, i) => { OA.set(b.min, i * 6); OA.set(b.max, i * 6 + 3); });
+  const faces = [];
+  let ax = 0, ay = 0, rowH = 0;
+  for (const b of B) {
+    if (b.hidden || b.nodraw) continue;
+    for (const [axis, dir, name] of FACES) {
+      const at = dir > 0 ? b.max[axis] : b.min[axis];
+      if (name === 'bottom' && at <= 0.61) continue;
+      if (axis === 0 && ((dir > 0 && at >= SX) || (dir < 0 && at <= 0)) || axis === 2 && ((dir > 0 && at >= SZ) || (dir < 0 && at <= 0))) continue;
+      const ua = axis === 0 ? 2 : 0, va = axis === 1 ? 2 : 1;
+      const w = b.max[ua] - b.min[ua], h = b.max[va] - b.min[va];
+      const lw = Math.min(110, Math.max(2, Math.round(w / LUX) + 1)), lh = Math.min(110, Math.max(2, Math.round(h / LUX) + 1));
+      if (ax + lw + 1 > AW) { ax = 0; ay += rowH + 1; rowH = 0; }
+      const f = { b, axis, dir, at, ua, va, w, h, lw, lh, lx: ax, ly: ay, tex: b[name] || (name === 'front' && b.sideTex) || b.tex, glow: b.glow === 'all' || b.glow === name };
+      ax += lw + 1; rowH = Math.max(rowH, lh); faces.push(f);
+    }
+  }
+  const AH = THREE.MathUtils.ceilPowerOfTwo(ay + rowH + 1);
+  const lmData = new Uint8Array(AW * AH * 4), lmTex = new THREE.DataTexture(lmData, AW, AH);
+  lmTex.magFilter = lmTex.minFilter = THREE.LinearFilter; lmTex.colorSpace = THREE.NoColorSpace;
+
+  return { solid, N, A, ON, OA, faces, AH, lmData, lmTex, grid: new Float32Array(GW * GH * 3) };
+  }
 
   // 발밑이 (x,y,z)인 기둥(반지름 r, 키 h)이 겹치는 상자
   function overlap(x, y, z, r, h) {
@@ -92,31 +119,7 @@
     out[0] = r; out[1] = g; out[2] = b;
   }
 
-  // 면 6개: 축, 방향, 이름
-  const FACES = [[0, 1, 'right'], [0, -1, 'left'], [1, 1, 'top'], [2, 1, 'front'], [2, -1, 'back'], [1, -1, 'bottom']];
-  const LUX = 0.5, AW = 1024;
-  const faces = [];
-  let ax = 0, ay = 0, rowH = 0;
-  for (const b of B) {
-    if (b.hidden || b.nodraw) continue;
-    for (const [axis, dir, name] of FACES) {
-      const at = dir > 0 ? b.max[axis] : b.min[axis];
-      if (name === 'bottom' && at <= 0.61) continue;
-      if (axis === 0 && ((dir > 0 && at >= 52) || (dir < 0 && at <= 0)) || axis === 2 && ((dir > 0 && at >= 40) || (dir < 0 && at <= 0))) continue;
-      const ua = axis === 0 ? 2 : 0, va = axis === 1 ? 2 : 1;
-      const w = b.max[ua] - b.min[ua], h = b.max[va] - b.min[va];
-      const lw = Math.min(110, Math.max(2, Math.round(w / LUX) + 1)), lh = Math.min(110, Math.max(2, Math.round(h / LUX) + 1));
-      if (ax + lw + 1 > AW) { ax = 0; ay += rowH + 1; rowH = 0; }
-      const f = { b, axis, dir, at, ua, va, w, h, lw, lh, lx: ax, ly: ay, tex: b[name] || (name === 'front' && b.sideTex) || b.tex, glow: b.glow === 'all' || b.glow === name };
-      ax += lw + 1; rowH = Math.max(rowH, lh); faces.push(f);
-    }
-  }
-  const AH = THREE.MathUtils.ceilPowerOfTwo(ay + rowH + 1);
-  const lmData = new Uint8Array(AW * AH * 4), lmTex = new THREE.DataTexture(lmData, AW, AH);
-  lmTex.magFilter = lmTex.minFilter = THREE.LinearFilter; lmTex.colorSpace = THREE.NoColorSpace;
-
   // 움직이는 사람·무기용 밝기 (1m 격자)
-  const GW = 52, GH = 40, grid = new Float32Array(GW * GH * 3);
   G.lightAt = (x, z, out) => { const i = (Math.min(GH - 1, Math.max(0, z | 0)) * GW + Math.min(GW - 1, Math.max(0, x | 0))) * 3; out[0] = grid[i]; out[1] = grid[i + 1]; out[2] = grid[i + 2]; return out; };
 
   // 조각내어 굽는다 (진행률을 보여 주려고)
@@ -144,15 +147,19 @@
 
   // ---------- 그리기 ----------
   // 모든 재질이 함께 쓰는 값: 안개와 순간 불빛 2개
-  const shared = G.shared = { fogC: { value: new THREE.Color() }, fogD: { value: 0.01 }, dl: { value: [new THREE.Vector4(0, -99, 0, 1), new THREE.Vector4(0, -99, 0, 1)] }, dc: { value: [new THREE.Vector3(), new THREE.Vector3()] }, time: { value: 0 } };
-  G.GLSL_FOG = `uniform vec3 fogC; uniform float fogD; uniform vec4 dl[2]; uniform vec3 dc[2]; varying vec3 vW; varying float vD;
+  const shared = G.shared = { fogC: { value: new THREE.Color() }, fogD: { value: 0.01 }, fogM: { value: 0.9 }, gain: { value: 1 }, dl: { value: [new THREE.Vector4(0, -99, 0, 1), new THREE.Vector4(0, -99, 0, 1)] }, dc: { value: [new THREE.Vector3(), new THREE.Vector3()] }, time: { value: 0 } };
+  G.GLSL_FOG = `uniform vec3 fogC; uniform float fogD,fogM; uniform vec4 dl[2]; uniform vec3 dc[2]; varying vec3 vW; varying float vD;
     vec3 dyn(){ vec3 s=vec3(0.); for(int i=0;i<2;i++){ float k=max(0.,1.-distance(vW,dl[i].xyz)/dl[i].w); s+=dc[i]*k*k; } return s; }
-    vec3 fogged(vec3 c){ float f=1.-exp(-vD*fogD); return mix(c,fogC,clamp(f,0.,.9)); }`;
+    vec3 fogged(vec3 c){ float f=1.-exp(-vD*fogD); return mix(c,fogC,clamp(f,0.,fogM)); }`;
+  // 기본 재질에도 같은 안개를 입힌다
+  G.fogMat = m => { m.onBeforeCompile = s => { for (const k of ['fogC', 'fogD', 'fogM']) s.uniforms[k] = shared[k];
+    s.vertexShader = s.vertexShader.replace('void main() {', 'varying float vD; void main() {').replace('#include <project_vertex>', '#include <project_vertex>\n vD=-mvPosition.z;');
+    s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform vec3 fogC; uniform float fogD,fogM; varying float vD; void main() {').replace('#include <dithering_fragment>', 'gl_FragColor.rgb=mix(gl_FragColor.rgb,fogC,clamp(1.-exp(-vD*fogD),0.,fogM));'); }; return m; };
   // 맵 셰이더를 못 받아들이는 그래픽칩이면 기본 재질로 바꿔서라도 그린다
-  const worldMeshes = [];
+  let worldMeshes = [];
   function fallback() {
-    lmTex.channel = 1;
-    for (const o of worldMeshes) { const m = o.material; if (!m.isShaderMaterial) continue; o.material = new THREE.MeshBasicMaterial({ map: m.uniforms.map.value, lightMap: lmTex, lightMapIntensity: 2 * Math.PI, transparent: m.transparent, depthWrite: m.depthWrite, side: m.side }); m.dispose(); }
+    for (const k in G.MAPS) G.MAPS[k].c.lmTex.channel = 1;
+    for (const o of worldMeshes) { const lmTex = o.userData.lm; const m = o.material; if (!m.isShaderMaterial) continue; o.material = new THREE.MeshBasicMaterial({ map: m.uniforms.map.value, lightMap: lmTex, lightMapIntensity: 2 * Math.PI, transparent: m.transparent, depthWrite: m.depthWrite, side: m.side }); m.dispose(); }
   }
   function build(scene) {
     const groups = {};
@@ -177,10 +184,15 @@
       const m = new THREE.ShaderMaterial({
         uniforms: { map: { value: G.TEX[tex] }, lightTex: { value: lmTex }, ...shared }, transparent: glass, depthWrite: !glass, side: glass ? THREE.DoubleSide : THREE.FrontSide,
         vertexShader: `attribute vec2 aLight; varying vec2 vU; varying vec2 vL; varying vec3 vW; varying float vD; void main(){ vU=uv; vL=aLight; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vec4 e=viewMatrix*w; vD=-e.z; gl_Position=projectionMatrix*e; }`,
-        fragmentShader: `uniform sampler2D map; uniform sampler2D lightTex; varying vec2 vU; varying vec2 vL; ${G.GLSL_FOG} void main(){ vec4 t=texture2D(map,vU); vec3 l=texture2D(lightTex,vL).rgb*2.; gl_FragColor=vec4(fogged(t.rgb*(l+dyn())),${glass ? 't.a' : '1.'}); }`,
+        fragmentShader: `uniform sampler2D map; uniform sampler2D lightTex; uniform float gain; varying vec2 vU; varying vec2 vL; ${G.GLSL_FOG} void main(){ vec4 t=texture2D(map,vU); vec3 l=texture2D(lightTex,vL).rgb*2.*gain; gl_FragColor=vec4(fogged(t.rgb*(l+dyn())),${glass ? 't.a' : '1.'}); }`,
       });
-      const mesh = new THREE.Mesh(g, m); worldMeshes.push(mesh); mesh.renderOrder = glass ? 5 : 0; scene.add(mesh);
+      const mesh = new THREE.Mesh(g, m); mesh.userData.lm = lmTex; worldMeshes.push(mesh); mesh.renderOrder = glass ? 5 : 0; scene.add(mesh);
     }
   }
-  G.world = { overlap, move, ray, sees, floorAt, bake, build, fallback, solid, faces: faces.length, atlas: [AW, AH] };
+  // 지도 바꾸기: 충돌, 빛, 자리표가 한꺼번에 바뀐다
+  function use(name) {
+    const m = G.MAPS[name]; m.c ||= compile(m.BRUSHES, ...m.SIZE); ({ solid, N, A, ON, OA, faces, AH, lmData, lmTex, grid } = m.c); G.useKeys(name); G.MAP = name;
+    for (const k in G.MAPS) if (G.MAPS[k].group) G.MAPS[k].group.visible = k === name; Object.assign(G.world, { solid, faces: faces.length, atlas: [AW, AH] });
+  }
+  G.world = { overlap, move, ray, sees, floorAt, bake, build, fallback, use }; use('town');
 })();

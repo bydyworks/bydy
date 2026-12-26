@@ -43,6 +43,7 @@
     zap: (v = 1) => { for (let i = 0; i < 9; i++) { tone('sawtooth', 110 + R() * 60, 60 + R() * 200, 0.26 * v, 0.05, i * 0.055); hiss('highpass', 3200, 6000, 1, 0.3 * v * R(), 0.03, i * 0.055); } tone('square', 60, 55, 0.2 * v, 0.5); },
     mist: () => { hiss('highpass', 900, 3600, 0.6, 0.6, 0.6, 0, out, 0.12); tone('sine', 1400, 500, 0.1, 0.5); }, heat: () => { tone('sawtooth', 140, 1150, 0.16, 1, 0, out, 0.2); hiss('bandpass', 900, 5200, 3, 0.4, 1, 0, out, 0.5); }, beam: () => { hiss('bandpass', 2600, 2100, 0.7, 0.7, 1.7, 0, out, 0.05); tone('sawtooth', 96, 88, 0.3, 1.8); tone('square', 193, 180, 0.08, 1.8); },
     burst: () => { tone('sine', 260, 45, 0.8, 0.2); hiss('lowpass', 5000, 400, 0.8, 0.8, 0.25); tone('triangle', 1800, 500, 0.2, 0.1); },
+    fan: () => { tone('sawtooth', 40, 150, 0.35, 1.6, 0, out, 0.4); hiss('lowpass', 300, 2600, 0.8, 0.9, 2.2, 0, out, 0.7); [392, 523, 659].forEach((f, i) => tone('square', f, f, 0.12, 0.14, 0.15 + i * 0.1)); },
     rage: () => { tone('sawtooth', 82, 330, 0.4, 0.5); tone('sawtooth', 123, 495, 0.3, 0.5); hiss('lowpass', 400, 5000, 1, 0.6, 0.5, 0, out, 0.2); },
     cough: () => { for (const d of [0, 0.19]) { hiss('bandpass', 900, 420, 1.6, 0.8, 0.11, d); tone('sawtooth', 170, 95, 0.22, 0.1, d); } },
     hurry: () => { tone('square', 660, 660, 0.1, 0.09); tone('square', 660, 660, 0.1, 0.09, 0.16); },

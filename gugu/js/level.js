@@ -1,8 +1,11 @@
-// 우리 동네 한 블록. 단위는 미터, 상자(brush) [x0,y0,z0, x1,y1,z1]로 짓는다.
+// 지도. G.MAPS.town은 우리 동네, G.MAPS.den은 너구리굴. 단위는 미터, 상자(brush) [x0,y0,z0, x1,y1,z1]로 짓는다.
 // 가운데 광장과 흡연부스, 왼쪽 위 카페 데크, 왼쪽 골목, 오른쪽 주차장과 2층 데크, 아래쪽 큰길.
 (() => {
   'use strict';
-  const G = window.GUGU;
+  const G = window.GUGU; G.MAPS = {};
+  // 이 이름들은 지금 지도의 것으로 바뀐다 (world.js의 use)
+  const KEYS = ['SIZE', 'CAM', 'PROPS', 'TREES', 'TABLES', 'LAMPS', 'POLES', 'HYDRANTS', 'BRUSHES', 'BOOTH', 'START', 'LEGAL', 'SPOTS', 'ZONES', 'LIGHTS', 'FANS', 'RAYS'], keep = name => { const m = G.MAPS[name] = { name }; for (const k of KEYS) { m[k] = G[k]; G[k] = undefined; } };
+  {
   const B = [];                                       // 상자
   const box = (x0, y0, z0, x1, y1, z1, tex, o = {}) => { B.push({ min: [x0, y0, z0], max: [x1, y1, z1], tex, ...o }); };
   const P = 0.6;                                      // 광장 높이 (길보다 60cm 위)
@@ -97,7 +100,7 @@
   G.HYDRANTS = [[17.2, P, 18.8], [3, P, 12.4], [48.9, P, 12.5], [47.6, 0, 35.2], [27, 0, 36.8]];
   for (const [x, y, z] of G.HYDRANTS) { box(x - 0.9, y - 0.1, z - 0.9, x + 0.9, y + 0.02, z + 0.9, 'hydrantpad', { ghost: true }); box(x - 0.22, y, z - 0.22, x + 0.22, y + 0.9, z + 0.22, 'red', { hidden: true }); }
 
-  G.BRUSHES = B;
+  G.BRUSHES = B; G.SIZE = [52, 40]; G.CAM = [26, 22, 13, 10, 6.2, 17];
   G.BOOTH = { x: 26, z: 15, y: P };
   G.START = { x: 26, y: 0, z: 35, yaw: 0.32 };
   G.LEGAL = [[24, 14.2], [26, 13.6], [28, 14.4]];
@@ -120,4 +123,36 @@
     add(3.4, 4, 21, 7, [1, 0.5, 0.25], s.lamp); add(39, 4.6, 22, 8, [1, 0.8, 0.55], s.lamp); add(46, 4, 20, 8, [0.6, 0.8, 1], s.lamp * 0.8);
     return L;
   };
+  keep('town');
+  }
+
+  // 너구리굴: 연기로 꽉 찬 지하 당구장. 넓은 방 하나에 기둥 여덟 개와 당구대 두 대
+  {
+  const B = [], box = (x0, y0, z0, x1, y1, z1, tex, o = {}) => { B.push({ min: [x0, y0, z0], max: [x1, y1, z1], tex, ...o }); }, C = 4.3, W = 38, D = 30;
+  box(0, -1, 0, W, 0, D, 'deck'); box(0, C, 0, W, C + 0.5, D, 'concrete');
+  for (const [a, b, c, d] of [[0, 0, W, 1], [0, D - 1, W, D], [0, 1, 1, D - 1], [W - 1, 1, W, D - 1]]) { box(a, 0, b, c, 1.1, d, 'shutter'); box(a, 1.1, b, c, C, d, 'brick'); }
+  for (const x of [8, 15, 23, 30]) for (const z of [8.6, 21.4]) { box(x - 0.4, 0, z - 0.4, x + 0.4, C, z + 0.4, 'concrete'); box(x - 0.46, 0, z - 0.46, x + 0.46, 0.5, z + 0.46, 'dark'); box(x - 0.45, 2.2, z - 0.45, x + 0.45, 2.75, z + 0.45, 'dark', { front: 'sign_nosmoke', back: 'sign_nosmoke', left: 'sign_nosmoke', right: 'sign_nosmoke' }); }
+  G.TABLES = [];
+  for (const x of [14.2, 23.8]) { box(x - 1.35, 0.62, 14.2, x + 1.35, 0.86, 15.8, 'bark'); box(x - 1.22, 0.86, 14.33, x + 1.22, 0.88, 15.67, 'leaf', { ghost: true }); for (const a of [-1.2, 1]) for (const b of [14.3, 15.5]) box(x + a, 0, b, x + a + 0.2, 0.62, b + 0.2, 'bark'); box(x - 0.9, 3.05, 14.8, x + 0.9, 3.2, 15.2, 'white', { glow: 'all', ghost: true }); box(x - 1, 3.2, 14.7, x + 1, 3.32, 15.3, 'dark', { ghost: true }); box(x - 0.03, 3.32, 14.97, x + 0.03, C, 15.03, 'dark', { ghost: true }); }
+  // 벽 쪽 소파와 자판기, 상자 더미
+  for (const [x, z, l] of [[4, 1, 5], [27, 1, 5], [4, 28.1, 5], [28, 28.1, 5]]) { box(x, 0, z, x + l, 0.42, z + 0.9, 'red'); box(x, 0.42, z < 9 ? z : z + 0.65, x + l, 0.95, z < 9 ? z + 0.25 : z + 0.9, 'red'); }
+  box(1, 0, 6, 1.9, 1.95, 7, 'metal', { right: 'vend', glow: 'right' }); box(36.1, 0, 22, 37, 1.95, 23, 'metal', { left: 'vend', glow: 'left' }); box(1, 0, 23.4, 1.9, 0.9, 24.3, 'crate'); box(1, 0.9, 23.5, 1.8, 1.7, 24.3, 'crate'); box(1.9, 0, 23.6, 2.7, 0.8, 24.4, 'crate'); box(35.9, 0, 5, 37, 1.1, 6.1, 'crate');
+  // 내려온 계단
+  for (let i = 0; i < 6; i++) box(17.2, 0, 28.9 - i * 0.02 - 0.35 * (5 - i) + 0, 20.8, 0.22 * (i + 1), 29, 'concrete');
+  const sgn = (x0, y0, z0, x1, y1, z1, key, side) => box(x0, y0, z0, x1, y1, z1, 'dark', { [side]: 'sign_' + key, glow: side, ghost: true });
+  sgn(15.5, 2.5, 1, 22.5, 4, 1.15, 'den', 'front'); sgn(1, 2.3, 9.4, 1.15, 3.9, 13, 'hof', 'right'); sgn(36.85, 2.3, 16.8, 37, 3.9, 20.4, 'pc', 'left'); sgn(17, 2.9, 28.85, 21, 3.9, 29, 'nosmoke', 'back');
+  // 높은 창문: 연기가 걷히면 햇빛이 든다
+  for (const x of [3.4, 11.2, 24.2, 32]) box(x, 3.05, 1, x + 2.6, 3.95, 1.06, 'white', { glow: 'front', ghost: true });
+  G.RAYS = [4.7, 12.5, 25.5, 33.3].map(x => [x, 3.5, 1.1]);
+  G.FANS = [[8, 3, 1.05, 0], [30, 3, 1.05, 0], [1.05, 3, 17.6, Math.PI / 2], [36.95, 3, 11.6, -Math.PI / 2]];
+  G.HYDRANTS = [[2.4, 0, 14.9], [35.6, 0, 15], [19, 0, 3]];
+  for (const [x, y, z] of G.HYDRANTS) { box(x - 0.9, y - 0.1, z - 0.9, x + 0.9, y + 0.02, z + 0.9, 'hydrantpad', { ghost: true }); box(x - 0.22, y, z - 0.22, x + 0.22, y + 0.9, z + 0.22, 'red', { hidden: true }); }
+  G.PROPS = []; G.TREES = []; G.BRUSHES = B; G.SIZE = [W, D]; G.CAM = [19, 15, 9, 6, 2.6, 15];
+  G.START = { x: 19, y: 0, z: 25.6, yaw: 0 }; G.LEGAL = []; G.SPOTS = { rotary: [19, 0, 11.6], ext: [9.5, 0, 15], candy: [[4, 0, 4], [34, 0, 4], [4, 0, 26], [34, 0, 26]] };
+  const den = []; for (let x = 4; x < 36; x += 3) for (let z = 4; z < 27; z += 3.2) if (!B.some(b => !b.ghost && b.max[1] > 0.1 && b.min[1] < 1.8 && x + 0.6 > b.min[0] && x - 0.6 < b.max[0] && z + 0.6 > b.min[2] && z - 0.6 < b.max[2])) den.push([x, z]);
+  G.ZONES = { den };
+  G.LIGHTS = s => { const L = [], add = (x, y, z, r, c, k) => L.push({ x, y, z, r, c: c.map(v => v * k) }); for (const x of [14.2, 23.8]) add(x, 2.9, 15, 13, [1, 0.86, 0.6], 1.5); add(19, 3.2, 2, 11, [1, 0.5, 0.2], 1.1); add(2, 3, 11.2, 10, [1, 0.6, 0.25], 1); add(36, 3, 18.6, 10, [1, 0.3, 0.65], 1); for (const [x, y, z] of G.RAYS) add(x, y, z + 0.6, 12, [0.85, 0.95, 1], 0.8); add(19, 3, 27.6, 8, [1, 0.4, 0.3], 0.5); return L; };
+  keep('den');
+  }
+  G.useKeys = name => { for (const k of KEYS) G[k] = G.MAPS[name][k]; }; G.useKeys('town');
 })();

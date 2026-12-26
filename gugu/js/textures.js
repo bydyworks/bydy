@@ -66,7 +66,7 @@
   const SIGNS = {
     pc: ['구구PC방', '#ff3fa0', '#1c0716'], store: ['24시 모이마트', '#fff27a', '#0c5a3a'], sing: ['둥지노래방', '#58e6ff', '#0a1530'],
     hof: ['깃털호프', '#ffb13b', '#3a0f06'], cafe: ['카페 부리', '#ffe9c4', '#4a2a16'], park: ['주차장', '#ffffff', '#1c4fa8'],
-    nosmoke: ['금연구역', '#ffffff', '#c8231c'], booth: ['흡연부스', '#d8ffe0', '#0d7a35'], office: ['날개상사', '#dfe7ff', '#1c2230'], gimbap: ['콩콩김밥', '#fff', '#d2501c'],
+    nosmoke: ['금연구역', '#ffffff', '#c8231c'], booth: ['흡연부스', '#d8ffe0', '#0d7a35'], office: ['날개상사', '#dfe7ff', '#1c2230'], den: ['너구리굴', '#ffb45a', '#2a0f08'], gimbap: ['콩콩김밥', '#fff', '#d2501c'],
   };
   function sign(key) {
     const [t, fg, bg] = SIGNS[key];
