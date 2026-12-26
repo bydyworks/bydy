@@ -1,0 +1,4 @@
+# GitHub Pages로 내보내지 않을 폴더. <구구>는 등급을 확인하고 공개를 정하기 전까지 홈페이지에 올리지 않는다
+exclude:
+  - gugu
+  - concept
