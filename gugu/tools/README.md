@@ -4,7 +4,7 @@
 브라우저에서 `index.html`을 열면 바로 돌아간다(빌드 없음). 갤럭시 가로 화면이 기준이다.
 
 ## 지키는 것
-- 게이지는 분노 하나. 연기를 맞을 때만 차고 100이면 뒷목 잡고 쓰러져 진다(폭발 없음). 코드의 `S.air`는 남은 참을성(100 - 분노).
+- 게이지는 폐 하나(`S.air`). 연기를 맞을 때만 줄고 0이면 콜록대다 쓰러져 진다. 얼굴 그림 `art/face.png`은 다섯 칸이고 뒤로 갈수록 창백하다.
 - 피와 죽음은 없다. 담배만 끈다. 흡연구역 안은 비둘기가 아니라 사람이고 쏘면 민원.
 - 화면은 고전 1인칭 게임처럼: 아래쪽 숫자, 발사 버튼 없음(자동 발사), 좌우만 조준. 밀기만 해서는 발사되지 않는다.
 - 소화전은 한 통(100)을 채우면 사라지고 6초 뒤 다른 자리에 솟는다. 한 번에 두 개만 켜진다. 물이 70 아래일 때만 채워진다.
@@ -43,6 +43,7 @@
 - `node tools/tests/<이름>.js` 검사(Playwright 필요). 스크린샷은 `tools/tests/out/`
 - `node tools/tests/maps.js city|sub|school|alley|roof|plant [x,y,z,yaw ...]` 지도 점검: 길이 다 이어지나, 끼는 곳이 없나, 사진
 - `node tools/tests/learn.js` 연습을 끝까지 해 보기, `node tools/tests/learn3.js` 연습 자리 검사, `node tools/tests/fixes.js` 낭떠러지·다리·보스 길 검사(빨리 감기)
+- `node tools/tests/sound.js [fx|mus]` 소리 파일을 다 받나, 모든 소리가 오류 없이 나나, 크기가 넘치지 않나. 녹음은 `out/snd_*.wav`
 - `node tools/tests/loading.js` 느린 인터넷, 파일 실패, 3D를 못 켜는 기기에서도 '불러오는 중'에 갇히지 않나
 - `node tools/tests/boss.js` 단계마다 보스가 나오고, 공격하고, 지면 단계가 끝나나. 소화기 줍기와 버리기
 - `node tools/tests/school.js` 큰 공: 물, 대걸레, 몸, 스탠드, 보스가 찬 공, 지도 밖으로 안 나가나

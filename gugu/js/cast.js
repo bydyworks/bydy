@@ -3,7 +3,7 @@
   'use strict';
   const G = window.GUGU;
   // hp 체력, s 크기, shape [너비, 키, 머리, 배] 비율, v 걷기, run 달리기, cool 공격 간격, atk 공격,
-  // far 공격 거리, keep 지키는 거리(0이면 끝까지 온다), wind 공격 예고 시간, pain 맞고 움찔할 확률, fresh 가까이서 끄면 나오는 맑은 공기(분노가 내려간다)
+  // far 공격 거리, keep 지키는 거리(0이면 끝까지 온다), wind 공격 예고 시간, pain 맞고 움찔할 확률, fresh 가까이서 끄면 나오는 맑은 공기(폐가 회복된다)
   G.TYPES = {
     n: { name: '김 대리', model: 'pigeon', hp: 70, s: 1, shape: [1, 1, 1, 0], v: 1.1, run: 4.2, score: 100, atk: 'ring', cool: 2.8, far: 20, keep: 8, wind: 0.42, pain: 1, fresh: 6 },
     r: { name: '비행청년', tip: '푸드덕 날아다니며 두 발씩 쏜다', model: 'youth', hp: 60, s: 0.96, shape: [0.84, 1.08, 1, 0], v: 1.8, run: 6.2, score: 150, atk: 'hop', cool: 3.2, far: 18, keep: 8, wind: 0.5, pain: 1, fresh: 6 },
@@ -61,7 +61,7 @@
     waves: ['x@street n@plaza n@plaza w@top n@deck w@cafe n@lot n@alley', '!t@deck w@plaza w@street b@plaza n@top x@lot n@alley n@street', 'g@deck t@top x@plaza b@street w@lot w@cafe n@plaza n@alley t@lot', 'guard@plaza w@street n@deck x@lot n@top n@cafe w@alley'].map(w) });
   G.ORDER = [0, 1, 6, 2, 5, 3, 4]; G.no = i => G.ORDER.filter(k => !G.STAGES[k].den).indexOf(i) + 1;   // 화면에 보이는 단계 번호
   // 단계별 압박: 총소리에 깨는 거리, 눈으로 알아채는 거리, 아무도 안 덤빌 때 날아오기까지의 시간과 마릿수, 동시에 공격하는 수, 고리 피해와 속도
-  G.PRESS = { hurt: [1, 0.95, 0.76, 0.46, 0.46, 0.75, 0.85], wake: [18, 18, 22, 20, 22, 30, 20], sight: [18, 18, 18, 15, 18, 30, 20], quiet: [1, 1.2, 2.5, 2.2, 3, 9, 1.6], fly: [3, 3, 2, 2, 2, 0, 3], cap: [3, 4, 3, 3, 3, 5, 4], dmg: [8, 7, 6, 5, 5, 5, 7], speed: [6.5, 6.75, 7.5, 7.5, 7.5, 6, 7], pace: [0.95, 0.9, 0.95, 0.95, 0.9, 1, 0.92], spit: [3.8, 3.8, 3.6, 3.4, 3.4, 9, 3.8] }; // hurt: 맞았을 때 분노가 차는 배율, spit: 누군가 침을 뱉는 간격(초)
+  G.PRESS = { hurt: [1, 0.95, 0.76, 0.46, 0.46, 0.75, 0.85], wake: [18, 18, 22, 20, 22, 30, 20], sight: [18, 18, 18, 15, 18, 30, 20], quiet: [1, 1.2, 2.5, 2.2, 3, 9, 1.6], fly: [3, 3, 2, 2, 2, 0, 3], cap: [3, 4, 3, 3, 3, 5, 4], dmg: [8, 7, 6, 5, 5, 5, 7], speed: [6.5, 6.75, 7.5, 7.5, 7.5, 6, 7], pace: [0.95, 0.9, 0.95, 0.95, 0.9, 1, 0.92], spit: [3.8, 3.8, 3.6, 3.4, 3.4, 9, 3.8] }; // hurt: 맞았을 때 폐가 상하는 배율, spit: 누군가 침을 뱉는 간격(초)
   G.STORY = {
     // 도입은 저절로 넘어가는 네 컷. [그림, 말, 초, 소리, 조금 뒤 소리]
     intro: [['st1', '후우우―', 1.5, 'puff'], ['st2', '콜록! …또?', 1.2, 'cough'], ['st3', '으아아아!!', 1.5, 'yell', 'rumble'], ['st4', '여긴… 어디야?', 1.3, 'wings']],

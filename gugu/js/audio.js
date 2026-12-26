@@ -1,23 +1,23 @@
-// 소리는 전부 코드로 만든다 (녹음 파일 없음)
+// 소리: 녹음한 효과음, 악기, 주변 소리(assets/snd/*.js, 굽는 법은 tools/sounds.py)를 튼다.
+// 아직 못 받았거나 받기에 실패하면 코드로 만든 소리(S)가 대신 난다
 (() => {
   'use strict';
-  const G = window.GUGU; let C, out, sfx, mus, gtr, noise, pm = 1; const R = Math.random;
+  const G = window.GUGU; let C, out, sfx, mus, gtr, amb, noise, pm = 1; const R = Math.random;
   const A = G.audio = { on: true, music: true, heat: 0, boss: false, ear: null };
   const shape = k => { const c = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; c[i] = Math.tanh(x * k) / Math.tanh(k); } return c; };
   A.start = () => {
     try {
       if (!C) {
         C = new (window.AudioContext || window.webkitAudioContext)(); const cp = C.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 5; cp.connect(C.destination);
-        // 효과음은 살짝 찌그러뜨리고 위를 깎아 옛날 게임처럼 거칠게, 기타는 많이 찌그러뜨려 따로 낸다
-        const ws = C.createWaveShaper(), lp = C.createBiquadFilter(); ws.curve = shape(1.6); lp.type = 'lowpass'; lp.frequency.value = 7800; sfx = out = C.createGain(); out.connect(ws).connect(lp).connect(cp); mus = C.createGain(); mus.connect(cp);
+        sfx = out = C.createGain(); out.connect(cp); mus = C.createGain(); mus.connect(cp); amb = C.createGain(); amb.connect(cp);
         const gs = C.createWaveShaper(), gf = C.createBiquadFilter(), gv = C.createGain(); gs.curve = shape(7); gf.type = 'lowpass'; gf.frequency.value = 3200; gv.gain.value = 0.42; gtr = C.createGain(); gtr.connect(gs).connect(gf).connect(gv).connect(mus); A.cut = gf;
         noise = C.createBuffer(1, C.sampleRate * 2, C.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = R() * 2 - 1;
-        next = C.currentTime + 0.1; setInterval(seq, 90);
+        next = C.currentTime + 0.1; setInterval(seq, 90); air();
       }
       C.resume(); A.set();
     } catch (e) { C = null; }
   };
-  A.set = () => { if (C) { out.gain.value = A.on ? 0.9 : 0; mus.gain.cancelScheduledValues(0); mus.gain.value = A.on && A.music ? MV : 0; } };
+  A.set = () => { if (C) { out.gain.value = A.on ? 0.9 : 0; amb.gain.value = A.on ? 0.42 : 0; mus.gain.cancelScheduledValues(0); mus.gain.value = A.on && A.music ? MV : 0; } };
   A.pause = p => { if (C) p ? C.suspend() : C.resume(); };
   const MV = 0.3, duck = (k, d) => { if (!A.on || !A.music) return; const t = C.currentTime; mus.gain.cancelScheduledValues(t); mus.gain.setTargetAtTime(MV * k, t, 0.01); mus.gain.setTargetAtTime(MV, t + d, 0.09); };
   const env = (g, t, v, a, d) => { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
@@ -70,8 +70,7 @@
     howl: () => { tone('sawtooth', 1900, 2500, 0.2, 1.1, 0, out, 0.12); tone('sine', 2450, 2380, 0.32, 1.3, 0.05, out, 0.1); tone('square', 610, 640, 0.12, 0.9, 0.1, out, 0.1); hiss('bandpass', 2400, 3000, 6, 0.4, 1, 0, out, 0.1); },
     chime: () => { [659, 784, 988, 784].forEach((f, i) => { tone('sine', f, f, 0.26, 0.42, i * 0.2, out, 0.01); tone('triangle', f * 2, f * 2, 0.05, 0.3, i * 0.2); }); hiss('lowpass', 140, 420, 1, 0.5, 4, 0.4, out, 2.5); },
     express: () => { hiss('lowpass', 500, 2600, 0.7, 1, 0.5, 0, out, 0.2); hiss('lowpass', 2600, 300, 0.7, 1, 2.6, 0.3, out, 0.1); tone('sawtooth', 330, 262, 0.22, 0.9); tone('sawtooth', 415, 330, 0.18, 0.9); for (let i = 0; i < 11; i++) { tone('sine', 85, 42, 0.7, 0.09, 0.2 + i * 0.19); tone('sine', 85, 42, 0.5, 0.09, 0.28 + i * 0.19); } },
-    yell: () => { duck(0.15, 1.1); for (const [f, v] of [[196, 0.4], [294, 0.28], [588, 0.14]]) { tone('sawtooth', f, f * 1.9, v, 0.28); tone('sawtooth', f * 1.9, f * 0.8, v, 0.9, 0.25); } hiss('bandpass', 900, 1500, 2, 0.4, 0.9, 0, out, 0.1); },
-    rage: () => { tone('sawtooth', 82, 330, 0.4, 0.5); tone('sawtooth', 123, 495, 0.3, 0.5); hiss('lowpass', 400, 5000, 1, 0.6, 0.5, 0, out, 0.2); },
+    fit: () => { for (const d of [0, 0.3, 0.75, 1.3]) for (const k of [0, 0.19]) { hiss('bandpass', 900, 420, 1.6, 0.8, 0.11, d + k); tone('sawtooth', 170, 95, 0.22, 0.1, d + k); } },
     cough: () => { for (const d of [0, 0.19]) { hiss('bandpass', 900, 420, 1.6, 0.8, 0.11, d); tone('sawtooth', 170, 95, 0.22, 0.1, d); } },
     hurry: () => { tone('square', 660, 660, 0.1, 0.09); tone('square', 660, 660, 0.1, 0.09, 0.16); },
     fill: () => tone('sine', 300 + G.S.water * 7, 380 + G.S.water * 8, 0.2, 0.09),
@@ -83,9 +82,61 @@
     jump: () => hiss('lowpass', 700, 300, 1, 0.22, 0.09), land: () => { tone('sine', 110, 50, 0.4, 0.09); hiss('lowpass', 900, 200, 1, 0.25, 0.08); }, step: () => hiss('lowpass', 520 + R() * 200, 200, 1, 0.12, 0.05),
     wave: () => { const n = root() * 2; for (const [f, d] of [[1, 0], [1.006, 0], [1.4142, 0.42], [1.0595, 0.42]]) { tone('sawtooth', n * f, n * f, 0.4, 0.7, d, gtr); } tone('sine', 110, 30, 1.1, 0.5); tone('sine', 110, 30, 1.1, 0.6, 0.42); hiss('lowpass', 300, 4200, 1, 0.45, 0.42, 0, out, 0.35); }, win: () => [392, 494, 587, 784, 988].forEach((f, i) => tone('square', f, f, 0.15, i === 4 ? 0.6 : 0.13, i * 0.12)), lose: () => [147, 139, 110, 73].forEach((f, i) => { tone('sawtooth', f, f * 0.98, 0.3, 0.5, i * 0.3); tone('sine', f / 2, f / 2.1, 0.5, 0.5, i * 0.3); }),
   };
+  // ---------- 녹음 소리 ----------
+  // bank.fx {이름: [소리, ...]}, bank.mus {악기: [[음높이Hz, 소리], ...]}, bank.amb_맵. 실패하면 false로 남는다
+  const D = window.GUGU_SND = window.GUGU_SND || {}, bank = A.bank = {}, got = {}, prev = {};
+  const tag = n => new Promise(ok => { const s = document.createElement('script'), end = () => { clearTimeout(t); ok(); }, t = setTimeout(end, 40000); s.onload = s.onerror = end; s.src = 'assets/snd/' + n + '.js'; document.head.append(s); });
+  const raw = b => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
+  let dec = null; const wave = b => (dec = dec || new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100)).decodeAudioData(raw(b));
+  const get = n => got[n] = got[n] || (async () => {
+    try {
+      for (let i = 0; i < 2 && !D[n]; i++) await tag(n); const d = D[n], o = {}; if (!d) throw new Error('no sound file'); delete D[n];
+      await Promise.all(Object.keys(d).map(async k => { o[k] = Array.isArray(d[k]) ? await Promise.all(d[k].map(async v => Array.isArray(v) ? [v[0], await wave(v[1])] : wave(v))) : d[k]; })); bank[n] = o;
+    } catch (e) { bank[n] = false; console.warn('sound', n, e); }
+  })();
+  // 첫 화면이 뜬 뒤 차례로 받는다. 지금 단계의 주변 소리도 이때 받는다
+  A.load = async () => { await get('fx'); if (room) await get('amb_' + room).then(air); await get('mus'); };
+  const pickN = (k, L) => { let i = R() * L.length | 0; if (L.length > 1 && i === prev[k]) i = (i + 1) % L.length; prev[k] = i; return L[i]; };
+  // 소리 하나: v 크기, p 빠르기(높이), dl 늦추기, d 길이(0이면 끝까지), a 서서히 커지는 시간
+  function smp(k, v = 1, p = 1, dl = 0, d = 0, a = 0) {
+    const s = C.createBufferSource(), g = C.createGain(), t = C.currentTime + dl; s.buffer = pickN(k, bank.fx[k]); s.playbackRate.value = p * pm; g.gain.setValueAtTime(a ? 0.0001 : v, t); if (a) g.gain.linearRampToValueAtTime(v, t + a);
+    s.connect(g).connect(out); s.start(t); if (d) { g.gain.setTargetAtTime(0, t + d, 0.05); s.stop(t + d + 0.3); }
+  }
+  // 누르는 동안 이어지는 소리: 부를 때마다 조금씩 늘린다
+  const held = {};
+  function hold(k, v, p, tail) {
+    const t = C.currentTime; let h = held[k]; if (!h || h.end < t) { const s = C.createBufferSource(), g = C.createGain(); s.buffer = bank.fx[k][0]; s.loop = true; s.loopStart = 0.08; s.loopEnd = s.buffer.duration - 0.08; g.gain.value = 0; s.connect(g).connect(sfx); s.start(t, 0.1 + R() * (s.buffer.duration - 0.3)); h = held[k] = { s, g }; }
+    h.s.playbackRate.setTargetAtTime(p, t, 0.05); h.g.gain.cancelScheduledValues(t); h.g.gain.setTargetAtTime(v, t, 0.015); h.g.gain.setTargetAtTime(0, t + tail, 0.05); h.end = t + tail + 0.3; h.s.stop(h.end);
+  }
+  // 악기 음 하나: 가장 가까운 높이의 녹음을 골라 맞춘다. f가 0이면 북처럼 높이가 없는 악기
+  function ins(k, f, v, d, dl = 0, a = 0.004, rel = 0.12, dest = mus, bend = 1) {
+    let L = bank.mus[k]; if (f) { const m = Math.min(...L.map(q => Math.abs(Math.log(q[0] / f)))); L = L.filter(q => Math.abs(Math.log(q[0] / f)) < m + 0.001); } const [hz, b] = pickN(k + f, L), s = C.createBufferSource(), g = C.createGain(), t = C.currentTime + dl, p = f ? f / hz : 1;
+    s.buffer = b; s.playbackRate.setValueAtTime(p, t); if (bend !== 1) s.playbackRate.exponentialRampToValueAtTime(p * bend, t + d); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.setTargetAtTime(0, t + Math.max(a, d), rel / 3); s.connect(g).connect(dest); s.start(t); s.stop(t + Math.max(a, d) + rel * 2);
+  }
+  const BRASS = { wave: 1, win: 1, lose: 1 }, N = {
+    pump: () => { duck(0.5, 0.12); smp('pump', 1.15); }, rack: () => smp('latch', 0.6), rotary: () => { smp('splat', 0.42, 1.25, 0, 0.09); smp('click', 0.16, 1.3, 0, 0.05); }, ext: () => hold('jet', 0.85, 1, 0.11),
+    clang: () => smp('metal', 0.6), whistle: () => smp('whistle', 0.5), slap: () => { smp('slap', 0.95); smp('punch', 0.4); }, crit: () => { N.slap(); smp('ding', 0.2, 1.5, 0, 0.12); }, splat: () => smp('splat', 0.26, 1.1), douse: () => smp('douse', 0.85),
+    alert: (p = 1) => smp('alert', 0.75, p), pain: (p = 1) => smp('pain', 0.6, p), dead: (p = 1) => smp('dead', 0.75, p), coo: (p = 1) => smp('coo', 0.42, p), wings: () => smp('wings', 0.55),
+    slam: () => { duck(0.3, 0.3); smp('slam', 1.3); }, ouch: () => { duck(0.45, 0.14); smp('punch', 0.9); smp('slap', 0.5, 0.8); }, puff: () => smp('puff', 0.55), ring: () => smp('puff', 0.45, 1.3, 0, 0.4), inhale: () => smp('breath', 0.5, 1, 0, 0.4), snort: () => smp('snort', 0.9, 0.85), lunge: () => { smp('swing', 0.6, 0.7); smp('alert', 0.4, 0.75, 0, 0.4); },
+    vape: () => smp('hiss', 0.45, 1.1), flick: () => smp('lighter', 0.55), throw: () => smp('swing', 0.5, 1.2), click: () => smp('click', 0.5, 1.3), rumble: () => smp('slam', 0.7, 0.55), swing: () => smp('swing', 0.7, 0.9), bonk: () => smp('wood', 0.9), breath: () => smp('gasp', 0.4),
+    hawk: (v = 1, p = 1) => smp('hawk', 0.8 * v, p), ptui: (v = 1) => smp('ptui', 0.75 * v), plop: (v = 1) => smp('squish', 0.5 * v), sticky: () => smp('squish', 0.4, 1.3), goo: () => { smp('squish', 0.9, 0.7); smp('plop', 0.4, 0.8); }, wash: () => smp('splash', 0.4, 1.3, 0, 0.35), wipe: () => { smp('cloth', 0.6, 1.2); smp('squish', 0.2, 1.6); },
+    zap: (v = 1) => smp('zap', 0.75 * v), mist: () => smp('hiss', 0.6, 0.85), heat: () => { smp('spark', 0.5, 1, 0, 1, 0.9); smp('motor', 0.45, 1.5, 0, 1, 0.8); }, beam: () => { smp('spray', 0.8, 0.8, 0, 1.7); smp('spark', 0.4, 0.8, 0, 1.7); }, burst: () => { smp('pop', 0.9, 0.8); smp('splash', 0.6); }, fan: () => { smp('motor', 0.8, 1, 0, 0, 0.6); smp('swing', 0.5, 0.5, 0.2); smp('coins', 0.4, 1, 0.3); },
+    bomb: () => { duck(0.45, 0.2); smp('bomb', 1.15); }, fount: () => { smp('splash', 0.8, 0.8); smp('flow', 0.6, 1, 0.1, 3, 0.2); }, chime: () => [659, 784, 988, 784].forEach((f, i) => smp('ding', 0.4, f / 880, i * 0.22)), express: () => { duck(0.4, 2.6); smp('train', 1.1); },
+    fit: () => { duck(0.1, 3); smp('fit', 1.1); }, cough: () => smp('cough', 0.8), hurry: () => { smp('tick', 0.6); smp('tick', 0.6, 0.8, 0.18); }, fill: () => hold('flow', 0.4, 0.8 + G.S.water * 0.006, 0.14), full: () => smp('ding', 0.4, 1.2), empty: () => smp('click', 0.5, 0.8),
+    bad: () => { smp('wood', 0.4, 0.8); smp('ding', 0.4, 0.62); smp('wood', 0.4, 0.65, 0.17); smp('ding', 0.4, 0.5, 0.17); }, pick: () => { smp('coins', 0.55); smp('ding', 0.32, 1.35, 0.04); }, swap: () => smp('belt', 0.5), jump: () => smp('cloth', 0.35), land: (v = 1) => { smp('land', 0.5 * v); smp('step', 0.7 * v, 0.8); }, step: () => smp('step', 0.3),
+    wave: () => { const n = root(); for (const [f, d] of [[1, 0], [1.4142, 0.42]]) { ins('trom', n * 2 * f, 0.6, d ? 0.8 : 0.34, d, 0.01, 0.3, sfx); ins('horn', n * f, 0.7, d ? 0.8 : 0.34, d, 0.01, 0.3, sfx); ins('timp', 0, 1, 1, d, 0.002, 0.3, sfx); ins('drum', 0, 0.9, 0.8, d, 0.002, 0.1, sfx); } },
+    win: () => { [[196, 0, 0.12], [247, 0.13, 0.12], [294, 0.26, 0.12], [392, 0.39, 0.9]].forEach(([f, d, l]) => { ins('trom', f, 0.5, l, d, 0.008, 0.2, sfx); ins('horn', f / 2, 0.5, l, d, 0.008, 0.2, sfx); }); for (const f of [247, 294, 588]) ins(f > 500 ? 'violin' : 'horn', f, 0.35, 0.9, 0.39, 0.02, 0.4, sfx); ins('timp', 0, 0.9, 1, 0.39, 0.002, 0.4, sfx); smp('coins', 0.4, 1, 0.5); },
+    lose: () => [[147, 0.3], [139, 0.3], [131, 0.3], [123, 1.1]].forEach(([f, l], i) => { ins('trom', f, 0.6, l, i * 0.38, 0.02, 0.15, sfx, i === 3 ? 0.89 : 0.98); if (i === 3) ins('timp', 0, 0.8, 1, 1.14, 0.002, 0.3, sfx); }),
+  };
+  // 주변 소리: 단계마다 다른 곳의 공기를 낮게 깐다. 앞뒤 여분(pad)은 건너뛰고 이음새 없이 돈다
+  let room = '', airS = null; A.room = k => { if (k === room) return; room = k; if (k && (C || got.fx)) get('amb_' + k).then(air); air(); };
+  function air() {
+    if (!C || airS && airS.k === room) return; const t = C.currentTime, b = bank['amb_' + room]; if (airS) { airS.g.gain.setTargetAtTime(0, t, 0.25); airS.s.stop(t + 1.5); airS = null; } if (!b) return;
+    const s = C.createBufferSource(), g = C.createGain(); s.buffer = b.d[0]; s.loop = true; s.loopStart = b.pad / 2; s.loopEnd = b.pad / 2 + b.len; g.gain.value = 0; g.gain.setTargetAtTime(1, t, 0.6); s.connect(g).connect(amb); s.start(t, b.pad / 2 + R() * b.len * 0.9); airS = { k: room, s, g };
+  }
   // 같은 소리도 매번 높이를 조금 바꾼다(줍기나 알림은 그대로). 거리로 작아지고 좌우로 갈린다
-  const DRY = { pick: 1, full: 1, fill: 1, win: 1, lose: 1, hurry: 1, chime: 1, wave: 1, breath: 1, howl: 1, express: 1, yell: 1, bad: 1 }, last = {}; let busy = [];
-  A.play = (n, ...a) => { if (C && A.on && C.state === 'running') try { const t = C.currentTime; if (t - (last[n] || -1) < 0.03) return; last[n] = t; pm = DRY[n] ? 1 : 0.93 + R() * 0.14; S[n](...a); } catch (e) { /* 소리가 안 나도 게임은 계속 */ } };
+  const DRY = { pick: 1, full: 1, fill: 1, win: 1, lose: 1, hurry: 1, chime: 1, wave: 1, breath: 1, howl: 1, express: 1, fit: 1, bad: 1 }, last = {}; let busy = [];
+  A.play = (n, ...a) => { if (C && A.on && C.state === 'running') try { const t = C.currentTime; if (t - (last[n] || -1) < 0.03) return; last[n] = t; pm = DRY[n] ? 1 : 0.93 + R() * 0.14; (bank.fx && (bank.mus || !BRASS[n]) && N[n] || S[n])(...a); } catch (e) { A.err = n + ': ' + e; } };   // 소리가 안 나도 게임은 계속
 
   A.at = (x, z, n, ...a) => {
     if (!C || !A.on || C.state !== 'running') return; let g, d = 0; if (A.ear) { const [ex, ez, yaw] = A.ear(), dx = x - ex, dz = z - ez; d = Math.hypot(dx, dz); const v = d < 4 ? 1 : 1 - (d - 4) / 26; if (v <= 0.02) return;
@@ -95,17 +146,30 @@
   };
 
   // 배경 음악: 직접 지은 곡. 근음 바로 위 반음과 트라이톤으로 조이고, 상황에 따라 마디마다 층이 쌓인다
-  // 0 아무도 못 봄: 심장 소리와 웅웅거림 / 1 들켰다: 기타와 하이햇 / 2 셋 이상: 드럼과 꽉 찬 화음 / 3 여섯 이상이나 분노 65: 16분음과 사이렌
+  // 0 아무도 못 봄: 낮은 첼로와 심장 같은 북 / 1 들켰다: 짧게 끊는 첼로 / 2 셋 이상: 큰북과 호른 / 3 여섯 이상이나 폐가 35 밑: 16분음과 높은 현
   let next = 0, beat = 0, lv = 0, calm = 0; const KEY = [[138, 0], [142, 2], [134, -2], [146, 3], [150, 1], [128, -3], [140, 1]], _ = null;   // 단계별 빠르기와 근음(D에서 반음)
   const RIFF = [[0, _, 0, 0, _, 1, 0, _, 0, 0, _, 6, _, 5, 1, _], [0, _, 0, 0, _, 1, 0, _, 3, _, 4, _, 5, _, 6, 6], [0, 0, _, 0, 0, _, 3, _, 1, 1, _, 1, 0, _, 6, 5], [0, 0, _, 0, 0, _, 1, _, 8, _, 6, _, 5, _, 1, _]], FORM = [0, 0, 0, 1, 0, 0, 0, 1, 2, 2, 2, 3, 2, 2, 3, 1];
   const KICK = { 0: 1, 3: 1, 6: 1, 8: 1, 11: 1 }, key = () => KEY[G.S && G.S.stage || 0] || KEY[0], root = () => 73.42 * 2 ** ((key()[1] + (A.boss ? 1 : 0)) / 12);
   A.level = () => lv;
+  // 실제 악기로 한 박(16분음)씩 연주한다
+  function band(i, bar, d, s, D, st) {
+    const n = RIFF[FORM[bar % 16]][i], end = bar % 8 === 7, acc = n > 0 || i === 0;
+    if (i === 0) { ins('cello', D, lv ? 0.4 : 0.6, s * 15, d, s * 1.5, 0.4); if (!lv || bar % 2) ins('cello', D * st(lv ? 13 : 7), lv ? 0.22 : 0.26, s * 14, d, s * 4, 0.4); }
+    if (!lv) { if (i === 0 || i === 3) ins('drum', 0, i ? 0.4 : 0.7, 0.5, d); if (i === 8 && bar % 2) { ins('violin', D * 4, 0.16, s * 8, d, s * 2, 0.5); if (bar % 4 === 3) ins('violin', D * st(25), 0.13, s * 8, d, s * 3, 0.5); } if (i === 12 && bar % 4 === 1) ins('wood', 0, 0.2, 0.2, d); return; }
+    if (n !== _) { const f = D * st(n), v = acc ? 0.95 : 0.6; ins('spic', f, v, 0.45, d); ins('spic', f * 2, v * (lv > 1 ? 0.7 : 0.45), 0.4, d); if (lv > 2 && acc) ins('trom', f * 2, 0.32, s * 1.4, d, 0.01, 0.1); }
+    if (lv < 2) { if (i % 8 === 0) ins('drum', 0, 0.75, 0.6, d); if (i % 8 === 4) ins('wood', 0, 0.35, 0.2, d); if (i % 4 === 2) ins('tamb', 0, 0.12, 0.15, d); return; }
+    if (i === 0 && bar % 2 === 0 || i === 10 && bar % 4 === 3) for (const k of [12, 19]) ins('horn', D * st(k + (i ? 1 : 0)), 0.42, s * 7, d, 0.02, 0.3);
+    if (KICK[i]) ins('drum', 0, 1, 0.5, d); if (i === 4 || i === 12) { ins('tamb', 0, 0.5, 0.3, d); ins('wood', 0, 0.3, 0.2, d); } else if (i % 2 === 0) ins('tamb', 0, 0.16, 0.12, d);
+    if (i === 0 || lv > 2 && i === 8 || end && i > 11) ins('timp', 0, end && i > 11 ? 0.45 + (i - 12) * 0.12 : 0.7, 0.6, d);
+    if (lv > 2 && i === 0) { ins('violin', D * (bar % 2 ? st(30) : 8), 0.24, s * 7, d, s * 1.5, 0.2); ins('violin', D * st(bar % 2 ? 31 : 25), 0.22, s * 7, d + s * 8, s * 1.5, 0.2); }
+  }
   function seq() {
     if (!C || C.state !== 'running') return; const s = 60 / (key()[0] + (A.boss ? 8 : 0)) / 4; if (next < C.currentTime - 0.3) next = C.currentTime;
     while (next < C.currentTime + 0.25) {
       const i = beat % 16, bar = beat / 16 | 0, d = Math.max(0, next - C.currentTime), D = root(), st = k => 2 ** (k / 12);
       if (i === 0) { const want = !G.playing ? 0 : A.boss ? 3 : A.heat; if (want >= lv) { lv = want; calm = 0; } else if (++calm > 1) { lv--; calm = 0; } A.cut.frequency.setTargetAtTime([900, 1900, 3000, 4600][lv], C.currentTime + d, 0.1); }   // 올라갈 때는 바로, 내려갈 때는 두 마디 기다렸다가
-      if (A.on && A.music) {
+      if (A.on && A.music && bank.mus) band(i, bar, d, s, D, st);
+      else if (A.on && A.music && bank.mus === false) {
         const n = RIFF[FORM[bar % 16]][i], end = bar % 8 === 7;
         if (i === 0) { tone('sawtooth', D, D, 0.16, s * 15, d, mus, s * 2); tone('sawtooth', D * 1.008, D * 1.008, 0.16, s * 15, d, mus, s * 2); tone('triangle', D * st(lv ? 13 : 7), D * st(lv ? 13 : 7), 0.12, s * 14, d, mus, s * 5); }
         if (!lv) { if (i === 0 || i === 3) tone('sine', 92, 40, i ? 0.6 : 0.95, 0.16, d, mus); if (i === 8 && bar % 2) for (const k of [24, 25]) tone('sine', D * st(k), D * st(k), 0.09, s * 7, d, mus, s); }

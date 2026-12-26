@@ -5,10 +5,10 @@
   const ITEMS = G.ITEMS = [
     { id: 'tank', name: '큰 물통', text: '물이 15% 덜 닳는다', cost: [4000, 9000, 16000] },
     { id: 'power', name: '센 노즐', text: '물줄기가 12% 세진다', cost: [5000, 11000, 20000] },
-    { id: 'mask', name: '방진 마스크', text: '분노가 12% 덜 찬다', cost: [4000, 9000, 16000] },
+    { id: 'mask', name: '방진 마스크', text: '폐가 12% 덜 상한다', cost: [4000, 9000, 16000] },
     { id: 'shoes', name: '새 운동화', text: '6% 빨라진다', cost: [3000, 8000] },
     { id: 'mop', name: '긴 대걸레', text: '더 멀리, 더 세게 닦는다', cost: [3000, 8000] },
-    { id: 'candy', name: '비상 목캔디', text: '분노 80 넘으면 저절로 -35', cost: [1500, 1500, 1500], use: true },
+    { id: 'candy', name: '비상 목캔디', text: '폐가 20 아래면 저절로 +35', cost: [1500, 1500, 1500], use: true },
   ];
   const D = { cp: 0, lv: {} }; try { const d = JSON.parse(localStorage.getItem(KEY) || '{}'); D.cp = Math.max(0, +d.cp || 0); for (const i of ITEMS) D.lv[i.id] = Math.min(i.cost.length, Math.max(0, (d.lv && d.lv[i.id]) | 0)); } catch (e) { /* 저장 못 해도 됨 */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { /* 저장 못 해도 됨 */ } };
