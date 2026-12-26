@@ -90,17 +90,37 @@
     const u = b64(d.uv, Uint16Array), uv = new Float32Array(u.length); for (let i = 0; i < u.length; i++) uv[i] = u[i] / 65535;
     return wrap({ nv: d.nv, frames, uv, idx: b64(d.idx, Uint16Array), clips: d.clips, map, mouth: d.mouth, mouths: d.mouths });
   }
-  G.loadModels = async () => {
-    const D = window.GUGU_MODELS || {}, mk = { pigeon: procPigeon, bird: procBird, hydrant: procHydrant, candy: procCandy, mop: procMop, ...procGun };
+  // 모델은 하나씩 따로 받는다(assets/m/이름.js). 처음에는 1단계에 나오는 것만 받고, 나머지는 첫 화면이 뜬 뒤에 받아 둔다.
+  // 멈추거나 실패하면 한 번 더 받아 보고, 그래도 안 되면 대신 쓸 모양으로 게임을 이어 간다
+  const D = window.GUGU_MODELS = window.GUGU_MODELS || {}, got = {}, WAIT = 40000;
+  const tag = n => new Promise(ok => { const s = document.createElement('script'), end = v => { clearTimeout(t); ok(v); }, t = setTimeout(() => end(false), WAIT); s.onload = () => end(true); s.onerror = () => end(false); s.src = 'assets/m/' + n + '.js'; document.head.append(s); });
+  const fetchM = n => got[n] = got[n] || (async () => { for (let i = 0; i < 2 && !D[n]; i++) { if (i) await new Promise(r => setTimeout(r, 600)); await tag(n); } got[n] = null; return !!D[n]; })();
+  const has = n => G.MODELS[n] && !G.MODELS[n].sub, open = {};
+  // 받아서 푼다. 푼 뒤에는 받은 글자를 버린다
+  const load = n => open[n] = open[n] || (async () => { try { if (!has(n) && await fetchM(n)) { G.MODELS[n] = await unpack(D[n]); D[n] = 0; } } catch (e) { console.error(n, e); } open[n] = null; })();
+  // 단계에 나오는 캐릭터와 흡연구역 사람들
+  const cast = i => { const s = G.STAGES[i], b = (G.MAPS[s.map] || {}).BOOTH, k = [...s.waves.flat().map(q => q[1].replace('!', '')), ...(s.den ? ['d1', 'd2', 'd3', 'd4'] : []), ...(b ? b.who || ['p1', 'p2', 'p3', 'p4'] : [])]; return [...new Set(k.map(q => G.TYPES[q].model))]; };
+  async function need(names, step) {
+    await Promise.all(names.map(async n => { await load(n); if (step) step(); }));
+    for (const n of names) if (!G.MODELS[n]) { const s = n.startsWith('man') && Object.keys(G.MODELS).find(k => k.startsWith('man')) || 'pigeon'; G.MODELS[n] = { ...G.MODELS[s], sub: true }; }
+  }
+  G.stageModels = (i, step) => { const L = cast(i).filter(n => !has(n)); let k = 0; return L.length ? need(L, () => step && step(++k / L.length)) : null; };
+  G.allModels = async () => { for (const i of G.ORDER) await G.stageModels(i); };
+  // 나머지는 차례로 하나씩 받아만 둔다. 푸는 일은 그 단계를 열 때 한다(노는 중에 끊기지 않게)
+  G.restModels = async () => { for (const i of G.ORDER) for (const n of cast(i)) if (!has(n) && !D[n]) await fetchM(n); };
+  G.loadModels = async step => {
+    const mk = { pigeon: procPigeon, bird: procBird, hydrant: procHydrant, candy: procCandy, mop: procMop, ...procGun };
     G.MODELS = {}; mk.truck = () => assemble([{ g: bx(2, 2.2, 5.2), c: 9, at: [0, 1.2, 0], k: 'a' }], still, [0, 0, 0]);
-    for (const k in mk) G.MODELS[k] = D[k] ? await unpack(D[k]) : mk[k]();
-    for (const k in G.TYPES) { const n = G.TYPES[k].model; if (!G.MODELS[n]) G.MODELS[n] = D[n] ? await unpack(D[n]) : G.MODELS.pigeon; }
+    const real = ['pigeon', 'pump', 'rotary', 'ext', 'hydrant', 'truck', 'mop'], first = cast(0).filter(n => !mk[n]), all = real.length + first.length; let k = 0; const up = () => step && step(++k / all);
+    await Promise.all(real.map(async n => { await load(n); up(); }));
+    for (const n in mk) if (!G.MODELS[n]) G.MODELS[n] = mk[n]();
+    await need(first, up);
   };
 
   // 한 개체. play(이름), step(dt)
   G.Actor = class {
     constructor(model, o = {}) {
-      this.m = G.MODELS[model]; const g = new THREE.BufferGeometry(), m = this.m;
+      this.m = G.MODELS[model] || G.MODELS.pigeon; const g = new THREE.BufferGeometry(), m = this.m;
       g.setAttribute('position', m.attr[0]); g.setAttribute('posB', m.attr[0]); g.setAttribute('uv', m.uvA); g.setIndex(m.idxA); g.boundingSphere = new THREE.Sphere(new V(0, 0.9, 0), 2.5);
       this.u = { map: { value: m.map }, k: { value: 0 }, lit: { value: new V(1, 1, 1) }, flash: { value: new THREE.Vector4(1, 1, 1, 0) }, tint: { value: new V(1, 1, 1) }, wet: { value: 0 }, shp: { value: new THREE.Vector2(1, 0) }, zap: { value: 0 }, gho: { value: 0 }, ...G.shared };
       this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({

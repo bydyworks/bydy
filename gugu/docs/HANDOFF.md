@@ -5,7 +5,7 @@
 ## 지금 상태
 - 플레이 링크(비공개): https://claude.ai/artifact/6wc59ZTUbJK5vM7vL9Yq3E . 고치면 새로 만들지 말고 같은 링크를 업데이트한다. 바뀐 파일만 올린다.
 - 단계 5개 + 너구리굴, 상점, 연습 9걸음, 분노 게이지 하나(100이면 뒷목 잡고 패배, 폭발 없음).
-- 흡연구역은 너구리굴을 뺀 다섯 단계에 있다. 안의 사람은 단계별로 다르다: `js/cast.js`의 p1~p16, 모양은 `assets/people.js`, 자리는 `G.smokeBooth`(`js/level.js`).
+- 흡연구역은 너구리굴을 뺀 다섯 단계에 있다. 안의 사람은 단계별로 다르다: `js/cast.js`의 p1~p16, 모양은 `assets/m/man*.js`, 자리는 `G.smokeBooth`(`js/level.js`).
 - 음악은 `js/audio.js`가 상황(`A.heat` 0~3, 보스)에 따라 층을 쌓는다. 적의 소리는 `A.at(x, z, 이름)`으로 거리와 좌우가 갈린다.
 - 오프닝: 저절로 넘어가는 네 컷(`G.STORY.intro`) → 하늘에서 떨어짐 → 눈앞의 첫 비둘기.
 

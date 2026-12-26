@@ -34,7 +34,7 @@
 - `js/level.js`(동네, 역, 굴) `js/level2.js`(빌딩숲, 골목) `js/level3.js`(옥상, 공장) 지도(`G.MAPS`): 상자로 짓는다. `FLOW`를 켜면 길찾기가 자동으로 된다. 바닥은 0 이상 2.9 이하, 층을 겹치지 않는다.
 - `js/world.js` 충돌·빛 굽기·길찾기, `js/cast.js` 비둘기·단계·이야기, `js/hazards.js` 연기 공격, `js/game.js` 진행
 - `js/models.js` 3D, `js/fx.js` 효과, `js/audio.js` 소리, `js/textures.js` 벽 그림과 간판, `js/shop.js` 상점
-- `assets/cast.js` 구운 3D 비둘기, `assets/people.js` 흡연구역 사람들
+- `assets/m/<이름>.js` 구운 3D 모델 하나씩(비둘기, 흡연구역 사람 man1~16, 무기, 소화전). 처음에는 1단계에 나오는 것만 받고 나머지는 뒤에서 받는다(`js/models.js`의 `G.stageModels`)
 
 ## 도구
 - `python3 tools/font.py` 화면 글자를 바꾼 뒤 꼭 실행
@@ -42,5 +42,6 @@
 - `node tools/tests/<이름>.js` 검사(Playwright 필요). 스크린샷은 `tools/tests/out/`
 - `node tools/tests/maps.js city|sub|alley|roof|plant [x,y,z,yaw ...]` 지도 점검: 길이 다 이어지나, 끼는 곳이 없나, 사진
 - `node tools/tests/learn.js` 연습을 끝까지 해 보기, `node tools/tests/learn3.js` 연습 자리 검사, `node tools/tests/fixes.js` 낭떠러지·다리·보스 길 검사(빨리 감기)
+- `node tools/tests/loading.js` 느린 인터넷, 파일 실패, 3D를 못 켜는 기기에서도 '불러오는 중'에 갇히지 않나
 - `bash tools/tests/bots.sh "ST=1"` 자동 플레이로 난이도 재기
 - `node tools/icons.js && python3 tools/icons.py` 무기 버튼 그림을 3D 무기에서 다시 찍기

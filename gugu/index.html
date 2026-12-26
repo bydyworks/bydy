@@ -91,7 +91,7 @@
   #title { margin: 0; font-size: clamp(38px, 11vmin, 96px); line-height: 1; color: #ffe14f; text-shadow: 0 5px 0 #7a2412; } #desc { margin: 0; max-width: 30em; font-size: 16px; line-height: 1.6; word-break: keep-all; } #desc b { color: #ffe14f; }
   #go { font-size: 21px; padding: 12px 26px; background: #ff5a2a; border: 0; border-bottom: 5px solid #97290c; color: #fff; } #go:focus-visible, #opts button:focus-visible { outline: 3px solid #7deaff; }
   #keys { font-size: 13px; color: #aeb2c0; } .touch #keys .pc, #keys .ph { display: none; } .touch #keys .ph { display: inline; } #opts { display: flex; flex-wrap: wrap; gap: 6px; } #opts button { font-size: 13px; min-height: 40px; padding: 0 12px; background: #2b2e39; border: 0; border-bottom: 3px solid #14151a; color: #dfe2ec; }
-  #load { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; background: #101116; text-align: center; font-size: 20px; } #load .track { width: 240px; height: 12px; background: #2b2e39; } #loadF { background: #35d6ff; width: 0; }
+  #load { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; background: #101116; text-align: center; font-size: 20px; } #load .track { width: 240px; height: 12px; margin: 0 auto; background: #2b2e39; } #loadS { margin: 0; min-height: 1.4em; font-size: 14px; color: #aeb2c0; } #retry { justify-self: center; min-height: 48px; padding: 0 24px; background: #ff5a2a; border: 0; border-bottom: 4px solid #97290c; } #loadF { background: #35d6ff; width: 0; }
   #turn { display: none; position: absolute; left: 0; right: 0; top: 34%; text-align: center; color: #ffe14f; }
   @media (orientation: landscape) { #shopL { grid-template-columns: repeat(3, 1fr); } @media (max-width: 800px) { #shopL { gap: 8px; } #shopL button { grid-template-columns: 64px 1fr; gap: 2px 9px; padding: 6px 9px; } #shopL u { width: 64px; height: 64px; } } @media (max-height: 400px) { #shop header { margin-bottom: 8px; } #overlay { gap: 8px; } #title { font-size: 34px; } #desc { font-size: 14px; line-height: 1.45; max-width: 38em; } #go { padding: 8px 22px; } #opts button { min-height: 36px; } } .touch .arrow.r { right: calc(var(--r) + 150px); } .touch.manual .arrow.r { right: calc(var(--r) + 178px); } .touch .arrow.l { left: calc(var(--l) + 138px); } }
   @media (orientation: landscape) {  .touch .arrow.r, .touch .arrow.attack.r { right: calc(var(--r) + 4px); } .touch.manual .arrow.r, .touch.manual .arrow.attack.r { right: calc(var(--r) + 98px); } }
@@ -131,13 +131,21 @@
   </div>
   <div id="shop" class="hidden ui"><header><h2>상점</h2><p>클린포인트 <b id="shopP"></b></p><button id="shopX" type="button">닫기</button></header><div id="shopL"></div></div>
   <div id="story" class="hidden ui"><img id="storyI" alt=""><div id="storyT"></div><button id="skip" type="button">건너뛰기</button></div>
-  <div id="load"><div id="loadT">불러오는 중</div><div class="track"><i id="loadF" class="wait" style="display:block;height:100%"></i></div></div>
+  <div id="load"><div id="loadT">불러오는 중</div><div class="track"><i id="loadF" class="wait" style="display:block;height:100%"></i></div><p id="loadS"></p><button id="retry" class="hidden" type="button">다시 시도</button></div>
   <div id="turn">폰을 가로로 돌리면 더 넓게 보입니다</div>
 </div>
+<script>
+// 받다가 멈추거나 실패하면 '불러오는 중'에 갇히지 않고 까닭과 다시 시도 단추를 보여 준다
+(() => {
+  const G = window.GUGU = window.GUGU || {}, $ = id => document.getElementById(id); let failed = false;
+  G.fail = t => { if (failed || G.loaded) return; failed = true; $('loadT').textContent = t; $('loadS').textContent = ''; $('loadF').parentNode.classList.add('hidden'); $('retry').classList.remove('hidden'); };
+  $('retry').onclick = () => location.reload();
+  addEventListener('error', e => { const s = e.target; if (s && s.tagName === 'SCRIPT') { if (!/assets\/m\//.test(s.src)) G.fail('게임 파일을 받지 못했습니다. 인터넷 연결을 확인해 주세요'); } else if (!s || s === window) G.fail('게임을 시작하지 못했습니다'); }, true);
+  setTimeout(() => { if (!G.loaded && !failed) { $('loadS').textContent = '인터넷이 느리면 조금 더 걸립니다'; $('retry').classList.remove('hidden'); } }, 20000);
+})();
+</script>
 <script src="lib/three.min.js"></script>
 <script src="assets/tex.js"></script>
-<script src="assets/models.js"></script>
-<script src="assets/cast.js"></script><script src="assets/people.js"></script>
 <script src="js/textures.js"></script>
 <script src="js/level.js"></script>
 <script src="js/level2.js"></script>

@@ -16,7 +16,7 @@
   const MOP = { dmg: 85, range: 2.9, cos: 0.35, knock: 11, cd: 0.62, hit: 0.1, reach: 3.6 };
 
   // ---------- 화면 ----------
-  const canvas = $('view'), rd = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  const canvas = $('view'), rd = (() => { try { return new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); } catch (e) { G.fail('이 브라우저에서 3D 화면을 켤 수 없습니다. 크롬이나 사파리에서 열어 주세요'); throw e; } })();
   const Q = G.shop, up1 = (id, k) => 1 + Q.lv(id) * k, cost = w => w.cost * up1('tank', -0.15); let badShader = false; G.shaderErrors = [];
   rd.debug.onShaderError = (gl, pr, vsh, fsh) => { const src = gl.getShaderSource(fsh) || ''; G.shaderErrors.push([gl.getProgramInfoLog(pr), gl.getShaderInfoLog(vsh), gl.getShaderInfoLog(fsh)].join(' ').trim()); if (src.includes('lightTex')) badShader = true; console.error(G.shaderErrors.at(-1)); };
   rd.outputColorSpace = THREE.LinearSRGBColorSpace; rd.autoClear = false; THREE.ColorManagement.enabled = false;
@@ -757,7 +757,8 @@
   let stageBase = 0;
   async function loadStage(i) {
     mode = 'load'; stageBase = S.score; S.stage = i; S.wave = 0; const st = G.STAGES[i]; $('load').classList.remove('hidden'); $('loadT').textContent = st.name + ' 준비 중'; clearAll(); den = null; $('den').classList.add('hidden'); $('combo').className = ''; W.use(st.map || 'town'); mapInit(); G.shared.gain.value = 1; G.shared.fogM.value = 0.9;
-    await W.bake(st, p => { $('loadF').className = ''; $('loadF').style.width = p * 100 + '%'; }); G.shared.fogC.value.set(st.fog); G.skyTop.material.color.set(G.SKY[st.sky][0]); G.shared.fogD.value = st.dens; if (skyM.material.map) skyM.material.map.dispose(); const t = new THREE.CanvasTexture(G.skyCanvas(st.sky)); t.magFilter = THREE.NearestFilter; t.wrapS = THREE.RepeatWrapping; t.repeat.x = 2; t.colorSpace = THREE.NoColorSpace; skyM.material.map = t; skyM.material.needsUpdate = true;
+    const bar = p => { $('loadF').className = ''; $('loadF').style.width = p * 100 + '%'; }, more = G.stageModels(i, bar); if (more) { bar(0); await more; }
+    await W.bake(st, bar); G.shared.fogC.value.set(st.fog); G.skyTop.material.color.set(G.SKY[st.sky][0]); G.shared.fogD.value = st.dens; if (skyM.material.map) skyM.material.map.dispose(); const t = new THREE.CanvasTexture(G.skyCanvas(st.sky)); t.magFilter = THREE.NearestFilter; t.wrapS = THREE.RepeatWrapping; t.repeat.x = 2; t.colorSpace = THREE.NoColorSpace; skyM.material.map = t; skyM.material.needsUpdate = true;
     spawnLegal(); S.time = 0; quiet = noiseT = smearT = 0; mopT = 9; mopHit = true; ungoo(true); spitG = 4; stuck = mopup = false; S.spitN = S.spitC = 0; flowT = 0; found = false; trainReset(); showReset(); bombReset(); hydReset(); if (st.den) denStart(st); else wave(); if (!S.owned[1]) item('rotary', G.SPOTS.rotary); if (i > 0 && !S.owned[2]) item('ext', G.SPOTS.ext); for (const p of [...G.SPOTS.candy].sort(() => R() - 0.5).slice(0, i > 2 ? 3 : 2)) item('candy', p); for (const o of decor) { o.visible = (st.strange || 0) >= o.userData.lv; o.position.y = G.VOID ? -6 : 0; }
     for (const p of props) { if (p.m !== G.MAP) continue; G.lightAt(p.at[0], p.at[1], lit); p.a.u.lit.value.set(lit[0] + 0.1, lit[1] + 0.1, lit[2] + 0.1); if (p.mat) p.mat.color.setRGB(...lit.map(v => Math.min(1.2, v + 0.1))); }
     Object.assign(P, { x: G.START.x, y: G.START.y, z: G.START.z, yaw: G.START.yaw, pitch: 0, vx: 0, vy: 0, vz: 0, ground: true }); eyeY = P.y; safe = [P.x, P.y, P.z]; waveT = 0; S.water = 100; S.complaints = 0; S.combo = 0; haze = shake = 0; $('load').classList.add('hidden');
@@ -814,7 +815,7 @@
   function dropStar() { if (star) { star.a.free(); star.gone = true; E = E.filter(e => e !== star); star = null; } for (const e of E) e.a.mesh.visible = true; }
   function titleCam(dt, now) {
     if (!star || !E.includes(star)) { star = spawn('plaza', 'n'); Object.assign(star, { x: 40.1, z: 13.3, y: W.floorAt(40.1, 13.3), dummy: 'still', yaw: 0.25 }); starT = 0; star.a.play('idle'); }
-    const p0 = starT, q = Math.sin(now / 1700), e = star, hit = 5.2, tall = innerHeight > innerWidth; starT += dt; cam.fov = baseFov; cam.position.set(39.4 + q * 0.12, e.y + 1.5, 16.1); cam.lookAt(tall ? 40.1 : 38.6 + q * 0.05, e.y + (tall ? 0.75 : 1.42), 13.3);
+    const p0 = starT, q = Math.sin(now / 1700), e = star, hit = 5.2, tall = innerHeight > innerWidth; e.flash = Math.max(0, e.flash - dt * 9); e.wet = Math.max(0, e.wet - dt * 0.45); starT += dt; cam.fov = baseFov; cam.position.set(39.4 + q * 0.12, e.y + 1.5, 16.1); cam.lookAt(tall ? 40.1 : 38.6 + q * 0.05, e.y + (tall ? 0.75 : 1.42), 13.3);
     if (starT < hit && (starT * 3 | 0) !== (p0 * 3 | 0)) { e.a.mouth(tmp); FX.p(tmp.x, tmp.y, tmp.z, -0.25, 0.12, 0.9, 2.2, 0.12, 0.86, 0.86, 0.84, 0.4, 1, -0.05, 0.4); }
     if (starT > hit - 0.35 && starT < hit) for (let i = 0; i < 5; i++) FX.p(39.4 + R() * 0.1, e.y + 1.1, 15.7, (e.x - 39.4) * 5, 1.4 + R() * 0.6, -11, 0.24, 0.07, 0.75, 0.95, 1, 0.9);
     if (p0 < hit && starT >= hit) { e.a.play('hit', true); e.wet = 1; e.flash = 1; FX.splash(e.x, e.y + 1.35, e.z + 0.3, 0, 0.3, 1, 26, 1.3); FX.steam(e.x, e.y + 1.5, e.z + 0.2); }
@@ -825,7 +826,7 @@
   function landIn() { dropping = false; play('slam'); buzz([70, 30, 120]); shake = 1.6; for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283; FX.p(P.x + Math.sin(a) * 0.9, P.y + 0.15, P.z + Math.cos(a) * 0.9, Math.sin(a) * 3.4, 0.5, Math.cos(a) * 3.4, 0.9, 0.3, 0.86, 0.86, 0.84, 0.5, 1, -0.1, 0.8); } later(0.45, () => play('rack')); }
   const begin1 = async () => { away = false; if (startAt) { fresh(); gear(startAt); await loadStage(startAt); ready2(); toast(G.STAGES[startAt].name, 'info', 1.6); } else { const first = opt.tut !== false || opt.op !== 2, go = () => { dropStar(); if (opt.tut !== false && G.MAP === 'city') startLearn(); if (first) dropIn(); ready2(); S.time = 0; if (!les) toast(G.STAGES[0].name, 'info', 1.4); }; if (first) { opt.op = 2; keep(); story(G.STORY.intro, go); } else go(); } };
   async function boot() {
-    await document.fonts.load('700 38px Galmuri11', '금연구역구구').catch(() => {}); await Promise.all([G.loadTextures(), G.loadModels()]);
+    await document.fonts.load('700 38px Galmuri11', '금연구역구구').catch(() => {}); const pct = p => { $('loadT').textContent = '불러오는 중 ' + Math.round(p * 100) + '%'; $('loadF').className = ''; $('loadF').style.width = p * 100 + '%'; }; pct(0); await Promise.all([G.loadTextures(), G.loadModels(pct)]);
     FX.init(scene); skyM = new THREE.Mesh(new THREE.CylinderGeometry(90, 90, 80, 24, 1, true), new THREE.MeshBasicMaterial({ side: THREE.BackSide, depthWrite: false, fog: false })); skyM.geometry.translate(0, 27, 0); skyM.renderOrder = -10; const top = new THREE.Mesh(new THREE.CircleGeometry(92, 24).rotateX(Math.PI / 2).translate(0, 66, 0), new THREE.MeshBasicMaterial({ color: 0x5f93c4, side: THREE.DoubleSide, depthWrite: false })); skyM.add(top); G.skyTop = top; scene.add(skyM);
     WEAPONS.forEach(w => { const a = new G.Actor(w.id, { view: true }); a.mesh.scale.setScalar(w.scale); a.mesh.frustumCulled = false; vs.add(a.mesh); guns.push(a); }); mopA = new G.Actor('mop', { view: true }); mopA.mesh.frustumCulled = false; mopA.mesh.visible = false; vs.add(mopA.mesh); H.scene = scene;
     for (const name in G.MAPS) {
@@ -834,7 +835,7 @@
       hydBuild(G.MAPS[name]);
     }
     denBuild(G.MAPS.den); trainBuild(G.MAPS.sub); showBuild(); showBuild2(); W.use('town'); foliage(); strange(); cigI = new THREE.InstancedMesh(cigG, new THREE.MeshBasicMaterial({ color: 0xf4f1e6 }), 40); tipI = new THREE.InstancedMesh(tipG, new THREE.MeshBasicMaterial(), 40); cigI.frustumCulled = tipI.frustumCulled = false; scene.add(cigI, tipI); haloInit();
-    hudInit(); setup(); await loadStage(0); for (const im of ['st1', 'st2', 'st3', 'st4', 'st6']) new Image().src = 'art/' + im + '.webp'; mode = 'title'; ready = true; lockUntil = 0;
+    hudInit(); setup(); await loadStage(0); for (const im of ['st1', 'st2', 'st3', 'st4', 'st6']) new Image().src = 'art/' + im + '.webp'; mode = 'title'; ready = true; lockUntil = 0; G.loaded = true; $('loadS').textContent = ''; $('retry').classList.add('hidden'); G.restModels();
     overlay('구구', '', '시작', begin1); lockUntil = 0;
   }
   // 나뭇잎 덩어리와 카페 파라솔
@@ -855,5 +856,5 @@
   function weird() { if (!(G.tick & 3)) for (const o of decor) if (o.visible && R() < 0.35) { const t = o.userData.top; FX.p(t.x, t.y + o.position.y, t.z, 1 + R(), 2 + R(), R() - 0.5, 4, o.userData.r * 1.6, 0.45, 0.42, 0.4, 0.55, 1, 0, 1.6); } if (S.stage === 4 && mode === 'play' && R() < 0.35) FX.p(P.x + (R() - 0.5) * 22, P.y + R() * 5, P.z + (R() - 0.5) * 22, R() - 0.5, 0.7 + R(), R() - 0.5, 2.4, 0.05, 1, 0.45, 0.1, 0.9, 0, -0.1); }
   G.dbg = { S, P, loadStage, run, spawn, kill, fire, WEAPONS, finish, get mode() { return mode; }, get rings() { return H.rings; }, H, hurt, begin, swing, story, get pend() { return pend; }, get den() { return den; }, get les() { return les; }, get bomb() { return bomb; }, get flying() { return flying; }, bombRise, startLearn, get train() { return train; }, get show() { return { fount, mics }; }, get hyd() { return hyd; }, mob, get dead() { return S.air <= 0; }, get ready() { return ready; }, nextWave, rd, cam };
   requestAnimationFrame(t => { last = t; frame(t); });
-  boot().catch(e => { $('loadT').textContent = '불러오지 못했습니다: ' + (e && e.message); console.error(e); });
+  boot().catch(e => { G.fail('불러오지 못했습니다'); console.error(e); });
 })();

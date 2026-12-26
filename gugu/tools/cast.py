@@ -1,5 +1,5 @@
 # 새 악당 굽기: python3 tools/cast.py <GLB 폴더> <이름> ...   예) python3 tools/cast.py ~/glb volt
-# 폴더의 <이름>.glb를 읽어 assets/cast.js에서 그 이름의 줄만 바꾸거나 더한다. 동작은 tools/motion의 뼈대 애니메이션을 옮겨 쓴다.
+# 폴더의 <이름>.glb를 읽어 assets/m/<이름>.js로 굽는다. 동작은 tools/motion의 뼈대 애니메이션을 옮겨 쓴다.
 import sys,os; HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE)
 from glb import *
 MO=HERE+'/motion/'; D=(sys.argv[1] if len(sys.argv)>1 else '.')+'/'; KEYS=[k for k in sys.argv[2:] if k!='peek']
@@ -44,6 +44,5 @@ def cast(k,extra,size=256):
     print(k,'nv',len(m[0]),'frames',len(frames),'beak',rest[tip].round(2)); return pack(k,frames,m[1],m[2],g.img(0),clips,mouths,size,160)
 O={}; EX={'rush':['charge'],'taxi':['throw'],'boss':['charge','slam','throw'],'king':['charge','slam','throw'],'chim':['slam']}
 for k in KEYS: O[k]=cast(k,EX.get(k,[]))
-F=HERE+('/../assets/people.js' if KEYS and KEYS[0].startswith('man') else '/../assets/cast.js'); L=open(F).read().split('\n'); head,body=L[:2],{l.split('"')[1]:l.rstrip(',') for l in L[2:] if l.startswith('"')}
-for k,v in O.items(): body[k]=json.dumps(k)+': '+json.dumps(v)
-open(F,'w').write('\n'.join(head)+'\n'+',\n'.join(body.values())+'\n});\n'); print({k:len(json.dumps(v))//1024 for k,v in O.items()},'KB, 전체',list(body))
+for k,v in O.items(): open(HERE+'/../assets/m/'+k+'.js','w').write('(window.GUGU_MODELS = window.GUGU_MODELS || {})["'+k+'"] = '+json.dumps(v)+';\n')
+print({k:len(json.dumps(v))//1024 for k,v in O.items()},'KB')
