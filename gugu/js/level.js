@@ -96,9 +96,8 @@
   G.POLES = [[7.4, 27.5], [21.6, 27.5], [42.6, 28.7]];
   for (const [x, z] of G.POLES) { box(x - 0.14, 0, z - 0.14, x + 0.14, 8.4, z + 0.14, 'concrete'); box(x - 0.9, 7.6, z - 0.06, x + 0.9, 7.75, z + 0.06, 'metal'); }
 
-  // 소화전: 가까이 가면 물이 찬다
-  G.HYDRANTS = [[17.2, P, 18.8], [3, P, 12.4], [48.9, P, 12.5], [47.6, 0, 35.2], [27, 0, 36.8]];
-  for (const [x, y, z] of G.HYDRANTS) { box(x - 0.9, y - 0.1, z - 0.9, x + 0.9, y + 0.02, z + 0.9, 'hydrantpad', { ghost: true }); box(x - 0.22, y, z - 0.22, x + 0.22, y + 0.9, z + 0.22, 'red', { hidden: true }); }
+  // 소화전이 솟을 수 있는 자리. 한 번에 두 곳만 켜지고, 쓰면 다른 자리로 옮겨 간다 (game.js stepHyd)
+  G.HYDRANTS = [[17.2, P, 18.8], [3, P, 12.4], [48.9, P, 12.5], [47.6, 0, 35.2], [27, 0, 36.8], [16.5, P, 4.5], [34, P, 7.5], [39, T, 18.5], [13, 0, 31.5]];
 
   G.BRUSHES = B; G.SIZE = [52, 40]; G.CAM = [26, 22, 13, 10, 6.2, 17];
   G.BOOTH = { x: 26, z: 15, y: P };
@@ -170,8 +169,7 @@
   // 급행이 지나는 동안 시선과 물줄기를 막는 자리 (world.js gate)
   box(1, 0, 14.15, 51, 3.5, 16.75, 'dark', { hidden: true, gate: true }); G.TRAIN = { z: 15.45, z0: 13.95, z1: 16.95, edge: 17.6, y: F, len: 54, every: 24, first: 14 };
   G.LAMPS = []; for (const x of [7, 17, 26, 35, 45]) for (const [y, z] of [[C - 0.4, 24.4], [C - 0.4, 6.4], [C - 0.3, 31.4], [C - 0.3, 35.8]]) { G.LAMPS.push([x, y, z]); box(x - 1.4, y, z - 0.12, x + 1.4, y + 0.1, z + 0.12, 'white', { glow: 'all', ghost: true }); }
-  G.HYDRANTS = [[3, F, 21.6], [49, F, 21.6], [27.4, F, 5.2], [41.8, H, 36.9], [10, H, 36.9]];
-  for (const [x, y, z] of G.HYDRANTS) { box(x - 0.9, y - 0.1, z - 0.9, x + 0.9, y + 0.02, z + 0.9, 'hydrantpad', { ghost: true }); box(x - 0.22, y, z - 0.22, x + 0.22, y + 0.9, z + 0.22, 'red', { hidden: true }); }
+  G.HYDRANTS = [[3, F, 21.6], [49, F, 21.6], [29, F, 5.4], [41.8, H, 36.9], [10, H, 36.9], [9, F, 25], [20.6, F, 26], [40, F, 7], [8, F, 7], [33, H, 31]];
   G.PROPS = []; G.TREES = []; G.TABLES = []; G.BRUSHES = B; G.SIZE = [W, D]; G.CAM = [26, 22, 12, 5, 4.4, 13]; G.FLOW = true;
   G.START = { x: 26, y: H, z: 36.4, yaw: 0 }; G.LEGAL = []; G.SPOTS = { rotary: [26, F, 24.6], ext: [30, F, 11.4], candy: [[4, H, 31], [48, F, 25], [33.5, F, 2.4], [47, F, 5.4]] };
   // 구역 이름은 동네와 같게 둔다 (파도 구성을 그대로 쓰려고): plaza 승강장, street 대합실, cafe·lot 건너편, top 열차 안, alley 선로
@@ -202,8 +200,7 @@
   for (const x of [3.4, 11.2, 24.2, 32]) box(x, 3.05, 1, x + 2.6, 3.95, 1.06, 'white', { glow: 'front', ghost: true });
   G.RAYS = [4.7, 12.5, 25.5, 33.3].map(x => [x, 3.5, 1.1]);
   G.FANS = [[8, 3, 1.05, 0], [30, 3, 1.05, 0], [1.05, 3, 17.6, Math.PI / 2], [36.95, 3, 11.6, -Math.PI / 2]];
-  G.HYDRANTS = [[2.4, 0, 14.9], [35.6, 0, 15], [19, 0, 3]];
-  for (const [x, y, z] of G.HYDRANTS) { box(x - 0.9, y - 0.1, z - 0.9, x + 0.9, y + 0.02, z + 0.9, 'hydrantpad', { ghost: true }); box(x - 0.22, y, z - 0.22, x + 0.22, y + 0.9, z + 0.22, 'red', { hidden: true }); }
+  G.HYDRANTS = [[2.4, 0, 14.9], [35.6, 0, 15], [19, 0, 3], [12, 0, 24], [27, 0, 11.6], [32.6, 0, 19], [6, 0, 19]];
   G.PROPS = []; G.TREES = []; G.BRUSHES = B; G.SIZE = [W, D]; G.CAM = [19, 15, 9, 6, 2.6, 15];
   G.START = { x: 19, y: 0, z: 25.6, yaw: 0 }; G.LEGAL = []; G.SPOTS = { rotary: [19, 0, 11.6], ext: [9.5, 0, 15], candy: [[4, 0, 4], [34, 0, 4], [4, 0, 26], [34, 0, 26]] };
   const den = []; for (let x = 4; x < 36; x += 3) for (let z = 4; z < 27; z += 3.2) if (!B.some(b => !b.ghost && b.max[1] > 0.1 && b.min[1] < 1.8 && x + 0.6 > b.min[0] && x - 0.6 < b.max[0] && z + 0.6 > b.min[2] && z - 0.6 < b.max[2])) den.push([x, z]);

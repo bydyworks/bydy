@@ -18,7 +18,7 @@ await p.evaluate(()=>{const G=GUGU,D=G.dbg,W=G.world;D.rd.render=()=>{};window._
    const vis=E.filter(e=>dd(e)<Math.min(D.den?Math.max(13,D.den.vis):99,o.w===2?7.5:16)&&W.sees(P.x,P.y+1.58,P.z,e.x,e.y+1.2*e.T.s,e.z)).sort((a,b)=>dd(a)-dd(b));
    if(!o.idle){let tg=vis[0];if(tg!==cur){cur=tg;delay=o.dl||0.35}delay-=DT;
     let goal=null;const w=D.WEAPONS[S.w];if(S.water<12)dt2=1;if(S.water>95)dt2=0;
-    if(dt2){let h=G.HYDRANTS.slice().sort((a,b)=>Math.hypot(a[0]-ex,a[2]-ez)-Math.hypot(b[0]-ex,b[2]-ez))[0];if(Math.hypot(h[0]-ex,h[2]-ez)>1.5)goal=[h[0],h[2]]}
+    if(dt2){let h=G.dbg.hyd.filter(h=>h.on).map(h=>h.at).sort((a,b)=>Math.hypot(a[0]-ex,a[2]-ez)-Math.hypot(b[0]-ex,b[2]-ez))[0];if(h&&Math.hypot(h[0]-ex,h[2]-ez)>1.5)goal=[h[0],h[2]]}
     else if(!tg||(dd(tg)>o.stop)){const n=tg||E.slice().sort((a,b)=>dd(a)-dd(b))[0];if(n)goal=[n.x,n.z]}
     const hs=S.hits;if(hs!==lh){lh=hs;noh=0}else if(tg&&!dt2)noh+=DT;else noh=0;if(tg&&!goal&&noh>2.5){goal=[tg.x,tg.z];if(noh>6)noh=0}
     lt+=DT;if(lt>1){if(goal&&Math.hypot(ex-lx,ez-lz)<0.6){un=0.8;ua=Math.random()*6.28;I.jump=true}lt=0;lx=ex;lz=ez}un-=DT;
