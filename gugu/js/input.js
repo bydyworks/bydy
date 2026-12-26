@@ -1,13 +1,13 @@
-// 조작: 터치(왼쪽 스틱, 오른쪽 시선, 물 버튼), 마우스, 키보드
+// 조작: 터치(왼쪽 스틱, 오른쪽 시선, 톡 치면 한 발), 마우스, 키보드
 (() => {
   'use strict';
   const G = window.GUGU, $ = id => document.getElementById(id), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  const I = G.input = { f: 0, s: 0, fire: false, jump: false, melee: false, dyaw: 0, dpitch: 0, touch: matchMedia('(pointer: coarse)').matches, slow: 1, sens: 1, invert: false, auto: true, keys: Object.create(null), level: false };
+  const I = G.input = { f: 0, s: 0, fire: false, jump: false, melee: false, dyaw: 0, dpitch: 0, touch: matchMedia('(pointer: coarse)').matches, slow: 1, sens: 1, invert: false, auto: true, free: false, keys: Object.create(null), level: false };
   if (I.touch) document.body.classList.add('touch');
   const K = I.keys; let mouseFire = false, edge = 0, move = null; const looks = new Map(), fires = new Set();
   const knob = $('knob'), stick = $('stick'), fire = $('fire');
   I.reset = () => { for (const k in K) K[k] = false; mouseFire = false; edge = 0; move = null; looks.clear(); fires.clear(); I.jump = false; I.melee = false; I.touchF = I.touchS = 0; fire.classList.remove('on'); $('jump').classList.remove('on'); knob.style.transform = ''; stick.style.cssText = ''; };
-  I.touchF = I.touchS = 0;
+  I.touchF = I.touchS = 0; I.shot = () => { tapFire = 0; };
   I.poll = dt => {
     I.f = (K.KeyW ? 1 : 0) - (K.KeyS ? 1 : 0) + I.touchF; I.s = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0) + I.touchS;
     // 자동 발사일 때 발사 버튼은 가만히 누르면 쏘고, 밀면 시야만 움직인다
@@ -32,7 +32,7 @@
     const live = new Set([...e.touches].map(t => t.identifier));
     if (move && !live.has(move.id)) stickEnd(); for (const id of looks.keys()) if (!live.has(id)) looks.delete(id); for (const id of fires) if (!live.has(id)) fires.delete(id);
     for (const t of e.changedTouches) {
-      const el = t.target.closest ? t.target.closest('button') : null, o = { x: t.clientX, y: t.clientY, t: performance.now(), x0: t.clientX, y0: t.clientY };
+      const el = t.target.closest ? t.target.closest('button') : null, o = { x: t.clientX, y: t.clientY, t: performance.now(), x0: t.clientX, y0: t.clientY, b0: performance.now() };
       if (el === fire) { fires.add(t.identifier); looks.set(t.identifier, { ...o, fire: true, t0: o.t }); fire.classList.add('on'); }
       else if (el && el.id === 'jump') { I.jump = true; el.classList.add('on'); looks.set(t.identifier, { ...o, jump: true }); }
       else if (el && el.id === 'swap') G.nextWeapon();
@@ -55,7 +55,7 @@
   const end = e => {
     for (const t of e.changedTouches) {
       if (move && t.identifier === move.id) stickEnd(); if (fires.delete(t.identifier) && !fires.size) fire.classList.remove('on');
-      const o = looks.get(t.identifier); if (o && o.fire && I.auto && !o.slid && performance.now() - o.t0 <= HOLD) tapFire = performance.now() + 90; if (o && !o.fire && !o.jump && performance.now() - o.t < 300 && Math.hypot(t.clientX - o.x0, t.clientY - o.y0) < 12) { const n = performance.now(); if (n - tapT < 280) I.level = true; tapT = n; }
+      const o = looks.get(t.identifier); if (o && o.fire && I.auto && !o.slid && performance.now() - o.t0 <= HOLD) tapFire = performance.now() + 90; if (o && !o.fire && !o.jump && performance.now() - o.b0 < 230 && (o.moved || 0) < 9) { const n = performance.now(); if (I.free && n - tapT < 280) I.level = true; tapT = n; if (I.auto) tapFire = n + 110; }
       looks.delete(t.identifier); if (t.target.id === 'jump') t.target.classList.remove('on');
     }
   };
@@ -72,9 +72,9 @@
   addEventListener('contextmenu', e => e.preventDefault());
   // ----- 키보드 -----
   addEventListener('keydown', e => {
-    if (e.code === 'Escape' && G.playing) return G.pause(); if (/^(Space|Arrow)/.test(e.code)) e.preventDefault(); if (e.repeat) return;
-    if (!G.playing) { if (e.code === 'Enter' || e.code === 'Space') G.inStory() ? G.page() : G.go(); return; }
-    K[e.code] = true; if (e.code === 'Space') I.jump = true; if (e.code === 'KeyV' || e.code === 'KeyE') I.melee = true; if (e.code === 'KeyQ') G.nextWeapon(); if (e.code === 'Home') I.level = true; if (e.code === 'KeyP') G.pause();
+    if (e.code === 'Escape' && G.playing) return G.pause(); if (/^(Space|Arrow)/.test(e.code) && (G.playing || !(e.target.closest && e.target.closest('button, #shop')))) e.preventDefault(); if (e.repeat) return;
+    if (!G.playing) { if (!$('shop').classList.contains('hidden')) { if (e.code === 'Escape') $('shopX').click(); return; } const b = e.target.closest && e.target.closest('button'); if (b && b.id !== 'go') return; if (e.code === 'Enter' || e.code === 'Space') G.inStory() ? G.page() : G.go(); return; }
+    K[e.code] = true; if (e.code === 'Space') I.jump = true; if (e.code === 'KeyV' || e.code === 'KeyE') I.melee = true; if (e.code === 'Tab' || e.code === 'KeyM') { e.preventDefault(); G.toggleMap(); } if (e.code === 'KeyQ') G.nextWeapon(); if (e.code === 'Home') I.level = true; if (e.code === 'KeyP') G.pause();
     const n = /^Digit([123])$/.exec(e.code); if (n) G.setWeapon(+n[1] - 1);
   });
   addEventListener('keyup', e => { K[e.code] = false; });
