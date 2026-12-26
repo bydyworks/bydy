@@ -236,6 +236,16 @@
       if (er < be && W.ray(eye.x, eye.y, eye.z, px / d, py / d, pz / d, d).i < 0 && !legalNear(px, pz, w)) { be = er; best = [px / d, py / d, pz / d, e]; }
     } return best;
   }
+  // 자동 발사: 조준선에 비둘기나 날아오는 연기가 잠깐 머물면 쏜다. 부스 손님이 맞을 자리면 쏘지 않는다
+  let autoT = 0, autoN = 0;
+  function autoAim(w) {
+    const far = w.cone ? 7 : w.id === 'pump' ? 15 : 25; let on = false, front = false;
+    if (aimW === 'no') { autoT = 0; return false; }
+    if (aimW === 'yes') { const h = trace(eye.x, eye.y, eye.z, fwd.x, fwd.y, fwd.z, far), a = h ? null : assist(w); front = !!h && !w.cone && (w.n > 1 || w.spread * h.t < h.e.r * 0.8); on = !!h || !!a && E.some(e => !e.legal && e.st !== 'dead' && dist(e) < far && ((e.x - P.x) * a[0] + (e.z - P.z) * a[2]) / ((dist(e) || 1) * (Math.hypot(a[0], a[2]) || 1)) > 0.985); }
+    if (!on) for (const o of [...H.rings, ...H.butts]) { if (o.back) continue; const q = o.m.position, x = q.x - eye.x, y = q.y - eye.y, z = q.z - eye.z, d = Math.hypot(x, y, z) || 1; if (d < 7 && (x * fwd.x + y * fwd.y + z * fwd.z) / d > 0.985) { on = true; break; } }
+    if (!front) for (const e of E) if (e.legal) { const x = e.x - eye.x, y = e.y + 1 - eye.y, z = e.z - eye.z, d = Math.hypot(x, y, z) || 1; if (d < w.range && (x * fwd.x + y * fwd.y + z * fwd.z) / d > Math.cos((w.cone ? 0.12 : w.spread) + 0.6 / d) && W.ray(eye.x, eye.y, eye.z, x / d, y / d, z / d, d).i < 0) { autoT = 0; return false; } }
+    return on;
+  }
   function fire(w) {
     const hot = rageT > 0; cd = w.cd * (hot ? 0.62 : 1); lastFire = 0; pumpT = 0; if (!hot) S.water = Math.max(0, S.water - w.cost);
     if (S.time > noiseT) { noiseT = S.time + 0.5; for (const e of E) if (!e.legal && !e.alert && e.wk === undefined && dist(e) < PR.wake[S.stage]) e.wk = 0.3 + R() * 0.9; } S.shots++; if (w.id === 'pump') { play('pump'); buzz(18); } else play(w.id);
@@ -336,12 +346,12 @@
     for (const j of jobs) if ((j.t -= dt) <= 0) { j.done = true; j.fn(); } jobs = jobs.filter(j => !j.done);
     for (const q of pend) if ((q.t -= dt) <= 0) { q.done = true; const e = spawn(q.z, q.k, true); e.alert = R() < 0.7; } pend = pend.filter(q => !q.done);
     view(dt); // 총알이 나갈 방향을 먼저 정한다
-    const w = WEAPONS[S.w]; cd -= dt; emptyT -= dt; rageT -= dt; mopT += dt; if (I.melee) { I.melee = false; if (mopT > MOP.cd * (rageT > 0 ? 0.6 : 1) && swapT >= 0.3) { if (S.rage >= 100) burstRage(); swing(); } } if (!mopHit && mopT >= MOP.hit) mop(); if (I.fire && S.rage >= 100 && illegal() + pend.length) burstRage(); lastFire += dt; const p0 = pumpT; pumpT += dt; if (S.w === 0 && p0 < 0.26 && pumpT >= 0.26) { play('rack'); rec.vz -= 1.3; rec.vr -= 1.8; }
+    const w = WEAPONS[S.w]; autoT -= dt; if (autoT > 0 && I.touch && I.auto && S.water >= w.cost) I.fire = true; cd -= dt; emptyT -= dt; rageT -= dt; mopT += dt; if (I.melee) { I.melee = false; if (mopT > MOP.cd * (rageT > 0 ? 0.6 : 1) && swapT >= 0.3) { if (S.rage >= 100) burstRage(); swing(); } } if (!mopHit && mopT >= MOP.hit) mop(); if (I.fire && S.rage >= 100 && illegal() + pend.length) burstRage(); lastFire += dt; const p0 = pumpT; pumpT += dt; if (S.w === 0 && p0 < 0.26 && pumpT >= 0.26) { play('rack'); rec.vz -= 1.3; rec.vr -= 1.8; }
     if (swapT < 0.3) { const q = swapT; swapT += dt; if (q < 0.14 && swapT >= 0.14) S.w = nextW; }
     else if (I.fire && cd <= 0 && mopT > 0.34) { if (S.water >= w.cost * 0.9 || rageT > 0) fire(w); else if (emptyT <= 0) { emptyT = 0.35; play('empty'); buzz([15, 30, 15]); } }
     if (S.water < w.cost && !filling) hint('물이 없다! 대걸레로 버티며 파란 물방울로'); spin = lerp(spin, I.fire && w.spin && S.water > 1 ? 26 : 0, 1 - Math.exp(-7 * dt));
     // 조준점 색과 감속
-    lookT -= raw; if (lookT <= 0) { lookT = 0.06; const h = trace(eye.x, eye.y, eye.z, fwd.x, fwd.y, fwd.z, W.ray(eye.x, eye.y, eye.z, fwd.x, fwd.y, fwd.z, w.range).t), a = h ? null : assist(w); aimW = h ? (h.e.legal ? 'no' : 'yes') : a ? 'yes' : 'none'; I.slow = aimW === 'yes' ? 0.62 : 1; show('cross', 'cls', aimW); }
+    lookT -= raw; if (lookT <= 0) { lookT = 0.06; const h = trace(eye.x, eye.y, eye.z, fwd.x, fwd.y, fwd.z, W.ray(eye.x, eye.y, eye.z, fwd.x, fwd.y, fwd.z, w.range).t), a = h ? null : assist(w); aimW = h ? (h.e.legal ? 'no' : 'yes') : a ? 'yes' : 'none'; I.slow = aimW === 'yes' ? 0.62 : 1; if (I.touch && I.auto) { autoN = autoAim(w) ? autoN + 1 : 0; if (autoN > 1) autoT = 0.14; } show('cross', 'cls', aimW); }
     flyIn(dt); for (const e of E) think(e, dt); E = E.filter(e => !e.gone);
     for (const b of birds) { b.t += dt; b.d += (R() - 0.5) * dt * 2; b.x += Math.sin(b.d) * 5 * dt; b.z += Math.cos(b.d) * 5 * dt; b.y += (2.5 + b.t * 3) * dt; b.a.step(dt); b.a.mesh.position.set(b.x, b.y, b.z); b.a.mesh.rotation.y = b.d; if (b.t > 3.4) { b.a.free(); b.gone = true; } } birds = birds.filter(b => !b.gone);
     H.step(dt); coughT -= dt; breathT -= dt; haze = Math.max(0, haze - dt * 0.9); if (mode !== 'play') return;
@@ -349,7 +359,7 @@
     S.air = Math.max(0, S.air - illegal() * DRAIN * (1 + S.stage * 0.08) * dt); if (S.air <= 0) return finish('air');
     if (waveT > 0) { waveT -= dt; if (waveT <= 0 && illegal() + pend.length === 0) nextWave(); }
     // 처음 하는 사람에게 한 번씩 알려 준다
-    if (S.stage === 0 && S.killed === 0) { if (S.time > 1.4 && S.time < 5) hint('담배 문 비둘기를 쏘세요. 흡연부스 안은 안 됩니다'); else if (S.time > 5 && S.time < 10) hint(I.touch ? '오른쪽을 밀면 위아래로도 조준됩니다' : '마우스로 조준하고 눌러서 쏘세요'); else if (S.time > 10 && S.time < 14) hint('가까이 붙으면 대걸레! 연기도 되받아칩니다'); }
+    if (S.stage === 0 && S.killed === 0) { if (S.time > 1.4 && S.time < 5) hint('담배 문 비둘기를 쏘세요. 흡연부스 안은 안 됩니다'); else if (S.time > 5 && S.time < 10) hint(I.touch ? I.auto ? '오른쪽을 밀어 조준만 하세요. 맞으면 저절로 쏩니다' : '오른쪽을 밀면 위아래로도 조준됩니다' : '마우스로 조준하고 눌러서 쏘세요'); else if (S.time > 10 && S.time < 14) hint('가까이 붙으면 대걸레! 연기도 되받아칩니다'); }
   }
   function view(dt) {
     const sp = P.ground ? Math.min(1, Math.hypot(P.vx, P.vz) / SPEED) : 0; const sh = shake * shake * 0.05; shake = Math.max(0, shake - dt * 3.2);
@@ -418,8 +428,8 @@
   // ---------- 설정 ----------
   function setup() {
     const L = { q: ['화질 낮음', '화질 보통', '화질 높음'], sens: { 0.7: '감도 느림', 1: '감도 보통', 1.5: '감도 빠름' } };
-    const sync = () => { $('oq').textContent = L.q[opt.q]; $('os').textContent = L.sens[opt.sens] || '감도 보통'; $('oi').textContent = '상하 반전 ' + (opt.inv ? '켬' : '끔'); $('oa').textContent = '소리 ' + (opt.snd ? '켬' : '끔'); $('om').textContent = '음악 ' + (opt.mus ? '켬' : '끔'); $('ol').textContent = '시작 ' + (startAt + 1) + '단계'; I.sens = opt.sens; I.invert = opt.inv; A.on = opt.snd; A.music = opt.mus; A.set(); resize(); try { localStorage.setItem('gugu3', JSON.stringify(opt)); } catch (e) { /* 저장 못 해도 됨 */ } };
-    const on = (id, f) => $(id).addEventListener('click', e => { e.stopPropagation(); f(); sync(); }); on('ol', () => { startAt = (startAt + 1) % G.STAGES.length; }); on('oq', () => { opt.q = (opt.q + 1) % 3; }); on('os', () => { opt.sens = { 0.7: 1, 1: 1.5, 1.5: 0.7 }[opt.sens] || 1; }); on('oi', () => { opt.inv = !opt.inv; }); on('oa', () => { opt.snd = !opt.snd; }); on('om', () => { opt.mus = !opt.mus; }); sync();
+    const sync = () => { $('oq').textContent = L.q[opt.q]; $('os').textContent = L.sens[opt.sens] || '감도 보통'; $('oi').textContent = '상하 반전 ' + (opt.inv ? '켬' : '끔'); $('oa').textContent = '소리 ' + (opt.snd ? '켬' : '끔'); $('om').textContent = '음악 ' + (opt.mus ? '켬' : '끔'); $('ol').textContent = '시작 ' + (startAt + 1) + '단계'; I.sens = opt.sens; I.invert = opt.inv; I.auto = opt.auto !== false; $('of').textContent = '발사 ' + (I.auto ? '자동' : '수동'); A.on = opt.snd; A.music = opt.mus; A.set(); resize(); try { localStorage.setItem('gugu3', JSON.stringify(opt)); } catch (e) { /* 저장 못 해도 됨 */ } };
+    const on = (id, f) => $(id).addEventListener('click', e => { e.stopPropagation(); f(); sync(); }); on('ol', () => { startAt = (startAt + 1) % G.STAGES.length; }); on('oq', () => { opt.q = (opt.q + 1) % 3; }); on('os', () => { opt.sens = { 0.7: 1, 1: 1.5, 1.5: 0.7 }[opt.sens] || 1; }); on('of', () => { opt.auto = opt.auto === false; }); on('oi', () => { opt.inv = !opt.inv; }); on('oa', () => { opt.snd = !opt.snd; }); on('om', () => { opt.mus = !opt.mus; }); sync();
     $('view').addEventListener('webglcontextlost', () => G.pause()); $('story').addEventListener('click', e => turnPage(e.target.id === 'skip')); let ox = 0, oy = 0; $('overlay').addEventListener('touchstart', e => { ox = e.changedTouches[0].clientX; oy = e.changedTouches[0].clientY; }, { passive: true }); $('overlay').addEventListener('click', e => { if (!e.target.closest('#opts')) G.go(); }); $('pause').addEventListener('click', G.pause); $('pause').addEventListener('touchend', e => { e.preventDefault(); G.pause(); });
     $('overlay').addEventListener('touchend', e => { if (e.target.closest('#opts')) return; e.preventDefault(); const t = e.changedTouches[0]; if (Math.hypot(t.clientX - ox, t.clientY - oy) < 14) G.go(); }); addEventListener('resize', resize);
   }

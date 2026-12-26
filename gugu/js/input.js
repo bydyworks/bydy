@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const G = window.GUGU, $ = id => document.getElementById(id), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  const I = G.input = { f: 0, s: 0, fire: false, jump: false, melee: false, dyaw: 0, dpitch: 0, touch: matchMedia('(pointer: coarse)').matches, slow: 1, sens: 1, invert: false, keys: Object.create(null), level: false };
+  const I = G.input = { f: 0, s: 0, fire: false, jump: false, melee: false, dyaw: 0, dpitch: 0, touch: matchMedia('(pointer: coarse)').matches, slow: 1, sens: 1, invert: false, auto: true, keys: Object.create(null), level: false };
   if (I.touch) document.body.classList.add('touch');
   const K = I.keys; let mouseFire = false, edge = 0, move = null; const looks = new Map(), fires = new Set();
   const knob = $('knob'), stick = $('stick'), fire = $('fire');
@@ -10,12 +10,15 @@
   I.touchF = I.touchS = 0;
   I.poll = dt => {
     I.f = (K.KeyW ? 1 : 0) - (K.KeyS ? 1 : 0) + I.touchF; I.s = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0) + I.touchS;
-    I.fire = mouseFire || !!K.KeyF || fires.size > 0;
+    // 자동 발사일 때 발사 버튼은 가만히 누르면 쏘고, 밀면 시야만 움직인다
+    const now = performance.now(); let btn = now < tapFire; for (const id of fires) { const o = looks.get(id); if (!I.auto || !o || !o.slid && now - o.t0 > HOLD) btn = true; }
+    I.fire = mouseFire || !!K.KeyF || btn;
     I.dyaw += ((K.ArrowLeft ? 1 : 0) - (K.ArrowRight ? 1 : 0) - edge) * 2.4 * dt; I.dpitch += ((K.ArrowUp ? 1 : 0) - (K.ArrowDown ? 1 : 0)) * 1.6 * dt;
   };
   // ----- 터치 -----
-  const wrap = $('wrap'), LOOK = 0.007; let tapT = 0;
+  const wrap = $('wrap'), LOOK = 0.007; let tapT = 0, tapFire = 0; const HOLD = 170;
   function look(t, o, onFire) {
+    if (onFire && I.auto) { if (!o.slid && Math.hypot(t.clientX - o.x0, t.clientY - o.y0) < 6) return; o.slid = true; onFire = false; }
     const now = performance.now(), dx = t.clientX - o.x, dy = t.clientY - o.y, v = Math.hypot(dx, dy) / Math.max(4, now - o.t);
     o.x = t.clientX; o.y = t.clientY; o.t = now; o.moved = (o.moved || 0) + Math.abs(dx) + Math.abs(dy);
     if (onFire && o.moved < 4) return;
@@ -30,7 +33,7 @@
     if (move && !live.has(move.id)) stickEnd(); for (const id of looks.keys()) if (!live.has(id)) looks.delete(id); for (const id of fires) if (!live.has(id)) fires.delete(id);
     for (const t of e.changedTouches) {
       const el = t.target.closest ? t.target.closest('button') : null, o = { x: t.clientX, y: t.clientY, t: performance.now(), x0: t.clientX, y0: t.clientY };
-      if (el === fire) { fires.add(t.identifier); looks.set(t.identifier, { ...o, fire: true }); fire.classList.add('on'); }
+      if (el === fire) { fires.add(t.identifier); looks.set(t.identifier, { ...o, fire: true, t0: o.t }); fire.classList.add('on'); }
       else if (el && el.id === 'jump') { I.jump = true; el.classList.add('on'); looks.set(t.identifier, { ...o, jump: true }); }
       else if (el && el.id === 'swap') G.nextWeapon();
       else if (el && el.id === 'mop') { I.melee = true; looks.set(t.identifier, { ...o, jump: true }); }
@@ -52,7 +55,7 @@
   const end = e => {
     for (const t of e.changedTouches) {
       if (move && t.identifier === move.id) stickEnd(); if (fires.delete(t.identifier) && !fires.size) fire.classList.remove('on');
-      const o = looks.get(t.identifier); if (o && !o.fire && !o.jump && performance.now() - o.t < 300 && Math.hypot(t.clientX - o.x0, t.clientY - o.y0) < 12) { const n = performance.now(); if (n - tapT < 280) I.level = true; tapT = n; }
+      const o = looks.get(t.identifier); if (o && o.fire && I.auto && !o.slid && performance.now() - o.t0 <= HOLD) tapFire = performance.now() + 90; if (o && !o.fire && !o.jump && performance.now() - o.t < 300 && Math.hypot(t.clientX - o.x0, t.clientY - o.y0) < 12) { const n = performance.now(); if (n - tapT < 280) I.level = true; tapT = n; }
       looks.delete(t.identifier); if (t.target.id === 'jump') t.target.classList.remove('on');
     }
   };
