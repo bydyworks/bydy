@@ -1,0 +1,132 @@
+// 우리 동네 한 블록. 단위는 미터, 상자(brush) [x0,y0,z0, x1,y1,z1]로 짓는다.
+// 가운데 광장과 흡연부스, 왼쪽 위 카페 데크, 왼쪽 골목, 오른쪽 주차장과 2층 데크, 아래쪽 큰길.
+(() => {
+  'use strict';
+  const G = window.GUGU;
+  const B = [];                                       // 상자
+  const box = (x0, y0, z0, x1, y1, z1, tex, o = {}) => { B.push({ min: [x0, y0, z0], max: [x1, y1, z1], tex, ...o }); };
+  const P = 0.6;                                      // 광장 높이 (길보다 60cm 위)
+
+  // 바닥
+  box(0, -1, 28, 52, 0, 40, 'asphalt');
+  box(0, -1, 0, 52, P, 27.2, 'paving');
+  box(2, -1, 27.2, 50, 0.4, 27.6, 'tactile');
+  box(2, -1, 27.6, 50, 0.2, 28, 'kerb');
+  box(23, -1, 28.4, 29, 0.015, 37.6, 'cross', { top: 'cross', ghost: true });
+  box(2, -1, 37.4, 50, 0.15, 38, 'kerb');
+
+  // 바깥 건물 (높이를 다르게)
+  const bld = (x0, z0, x1, z1, h, tex, base) => {     // base: 1층 벽
+    if (base) { box(x0, 0, z0, x1, P + 3.2, z1, base); box(x0 - 0.12, P + 3.2, z0 - 0.12, x1 + 0.12, P + 3.5, z1 + 0.12, 'concrete'); box(x0, P + 3.5, z0, x1, h, z1, tex); }
+    else box(x0, 0, z0, x1, h, z1, tex);
+    box(x0 - 0.15, h, z0 - 0.15, x1 + 0.15, h + 0.5, z1 + 0.15, 'concrete');
+  };
+  bld(0, 0, 14, 2, 9, 'facade', 'store'); bld(14, 0, 37, 2, 13, 'facade', 'shutter'); bld(37, 0, 52, 2, 8, 'brick');
+  bld(0, 2, 2, 14, 10, 'brick'); bld(0, 14, 2, 28, 12, 'facade', 'shutter'); bld(0, 28, 2, 40, 9, 'brick');
+  bld(50, 2, 52, 16, 11, 'facade', 'concrete'); bld(50, 16, 52, 40, 8, 'brick', 'shutter');
+  bld(2, 38, 20, 40, 10, 'facade', 'store'); bld(20, 38, 30, 40, 14, 'facade', 'shutter'); bld(30, 38, 50, 40, 9, 'brick', 'store');
+  // 안쪽 건물
+  bld(14, 2, 16, 6, 6, 'brick'); bld(36, 2, 38, 6, 7, 'brick');
+  bld(8, 14, 14, 21, 11, 'facade', 'shutter'); bld(8, 21, 14, 27.2, 8, 'brick', 'store');
+
+  // 카페 데크 (광장보다 40cm 위)
+  box(2, 0, 2, 13.6, P + 0.4, 10.8, 'deck'); box(2, 0, 10.8, 14, P + 0.2, 11.2, 'deck'); box(13.6, 0, 6, 14, P + 0.2, 10.8, 'deck');
+  for (const [a, b] of [[2, 4.6], [9.4, 13.4]]) { box(a, P + 0.4, 10.5, b, P + 1.25, 10.65, 'deck'); }
+  // 2층 데크 (주차장 쪽 계단으로 올라간다)
+  const T = P + 2;
+  box(36, 0, 16, 42, T, 28, 'concrete', { top: 'deck' });
+  box(36.2, P, 27.98, 41.8, P + 1.6, 28.04, 'shutter', { ghost: true }); 
+  for (let i = 0; i < 10; i++) box(37.4, 0, 12.5 + i * 0.35, 40.6, P + 0.2 * (i + 1), 16, 'concrete');
+  box(36, T, 16, 36.15, T + 0.9, 20, 'metal'); box(36, T, 23, 36.15, T + 0.9, 28, 'metal');   // 가운데가 열려 뛰어내릴 수 있다
+  box(41.85, T, 16, 42, T + 0.9, 28, 'metal'); box(36, T, 27.85, 39, T + 0.9, 28, 'metal');
+
+  // 흡연부스 (남쪽이 열려 있다)
+  box(22, P, 12, 30, P + 0.02, 17, 'dark', { ghost: true });
+  box(22, P, 12, 30, P + 2.7, 12.15, 'glass', { glass: true });
+  box(22, P, 12.15, 22.15, P + 2.7, 16.6, 'glass', { glass: true }); box(29.85, P, 12.15, 30, P + 2.7, 16.6, 'glass', { glass: true });
+  box(21.7, P + 2.7, 11.7, 30.3, P + 2.95, 17, 'metal');
+  for (const x of [22, 29.8]) box(x, P, 16.5, x + 0.2, P + 2.7, 16.7, 'metal');
+  box(23.6, P + 2.95, 16.7, 28.4, P + 4.1, 16.9, 'dark', { front: 'sign_booth', glow: 'front' });
+
+  // 간판
+  const sgn = (x0, y0, z0, x1, y1, z1, key, side) => box(x0, y0, z0, x1, y1, z1, 'dark', { [side]: 'sign_' + key, glow: side, ghost: true });
+  sgn(4, 4.3, 2, 11, 6, 2.25, 'store', 'front'); sgn(18, 4.4, 2, 25, 6.1, 2.25, 'pc', 'front'); sgn(27, 7, 2, 34, 8.7, 2.25, 'office', 'front');
+  sgn(40, 4.2, 2, 47, 5.9, 2.25, 'park', 'front'); sgn(14, 4.4, 15, 14.25, 6, 20.6, 'sing', 'right'); sgn(8.4, 4.4, 27.2, 13.6, 5.7, 27.45, 'gimbap', 'front');
+  sgn(4, 4.3, 37.75, 11, 6, 38, 'cafe', 'back'); sgn(21.5, 4.4, 37.75, 28.5, 6.1, 38, 'hof', 'back'); sgn(34, 4.3, 37.75, 41, 6, 38, 'pc', 'back');
+  sgn(16, 2.2, 3.1, 16.12, 2.95, 5.1, 'nosmoke', 'right'); sgn(35.88, 2.2, 3.1, 36, 2.95, 5.1, 'nosmoke', 'left'); sgn(17.5, 2.2, 2, 20.5, 2.95, 2.1, 'nosmoke', 'front');
+  sgn(14, 2.3, 22.4, 14.12, 3.05, 25.4, 'nosmoke', 'right'); sgn(2, 2.3, 18, 2.12, 3.05, 21, 'nosmoke', 'right'); sgn(49.88, 2.3, 20, 50, 3.05, 23, 'nosmoke', 'left');
+  sgn(35.9, 1.5, 21.8, 36, 2.25, 24.8, 'nosmoke', 'left');
+
+  // 트럭
+  G.PROPS = [];
+  const truck = (x, z) => {                           // 보이는 건 3D 모델, 부딪히는 건 상자
+    box(x, P, z, x + 2.1, P + 2.2, z + 1.7, 'dark', { nodraw: true }); box(x, P, z + 1.7, x + 2.1, P + 2.5, z + 5.2, 'dark', { nodraw: true });
+    G.PROPS.push(['truck', [x + 1.05, P, z + 2.6]]);
+  };
+  truck(45.4, 5); 
+  const car = (x, z, tex) => {
+    box(x, P + 0.25, z, x + 1.8, P + 0.85, z + 4.2, tex); box(x + 0.15, P + 0.85, z + 1, x + 1.65, P + 1.4, z + 3.3, 'dark'); box(x + 0.1, P + 1.4, z + 1.1, x + 1.7, P + 1.47, z + 3.2, tex);
+    for (const w of [0.5, 3]) for (const s of [0, 1.5]) box(x + s, P, z + w, x + s + 0.3, P + 0.55, z + w + 0.65, 'dark');
+  };
+  car(47, 19.5, 'red'); car(42.6, 4.6, 'white');
+  const crate = (x, y, z, s) => box(x, y, z, x + s, y + s, z + s, 'crate');
+  crate(43, P, 24.4, 0.8); crate(43.9, P, 24.4, 0.8); crate(43.4, P + 0.8, 24.5, 0.8); crate(42, P, 23.2, 0.8); crate(16.4, 0, 36.2, 0.85); crate(17.3, 0, 36.2, 0.85);
+
+  // 자판기, 벤치, 화분, 버스정류장
+  box(16.2, P, 6.4, 17.1, P + 1.9, 7.4, 'metal', { right: 'vend', glow: 'right' });
+  box(31, P, 2, 32, P + 1.9, 2.9, 'metal', { front: 'vend', glow: 'front' });
+  for (const [x, z] of [[18, 21], [31.6, 21]]) { box(x, P + 0.38, z, x + 2.4, P + 0.48, z + 0.55, 'deck'); box(x + 0.15, P, z + 0.1, x + 0.3, P + 0.38, z + 0.45, 'metal'); box(x + 2.1, P, z + 0.1, x + 2.25, P + 0.38, z + 0.45, 'metal'); }
+  G.TREES = [[18.5, 8.8], [33.5, 8.8], [18.4, 25.2], [33.6, 25.2], [6, 36.2], [46, 36.2]];
+  for (const [x, z] of G.TREES) { const y = z > 28 ? 0 : P; box(x - 0.75, y, z - 0.75, x + 0.75, y + 0.45, z + 0.75, 'concrete'); box(x - 0.14, y + 0.45, z - 0.14, x + 0.14, y + 2.6, z + 0.14, 'bark'); }
+  box(9, 2.5, 35.6, 13.6, 2.62, 37.3, 'metal'); box(9, 0, 37.1, 13.6, 2.5, 37.2, 'glass', { glass: true });
+  for (const x of [9, 13.5]) box(x, 0, 35.7, x + 0.1, 2.5, 35.8, 'metal'); box(9.6, 0.4, 36.5, 13, 0.5, 36.95, 'metal'); box(9.8, 0, 36.6, 9.95, 0.4, 36.85, 'metal'); box(12.7, 0, 36.6, 12.85, 0.4, 36.85, 'metal');
+  // 카페 탁자
+  G.TABLES = [[4.6, 4.4], [9.6, 4.2], [6.6, 8]];
+  for (const [x, z] of G.TABLES) { box(x - 0.45, P + 1.1, z - 0.45, x + 0.45, P + 1.16, z + 0.45, 'white'); box(x - 0.06, P + 0.4, z - 0.06, x + 0.06, P + 2.6, z + 0.06, 'metal'); }
+  // 골목 쓰레기봉투, 실외기
+  for (const [x, z, s] of [[7.2, 17, 0.7], [7.3, 17.8, 0.55], [6.5, 17.3, 0.5], [2.1, 24.2, 0.7], [2.2, 23.5, 0.5]]) box(x, P, z, x + s, P + s * 0.8, z + s, 'bag');
+  for (const [y, z] of [[P + 2.6, 16], [P + 2.6, 19]]) box(7.3, y, z, 8, y + 0.8, z + 1, 'metal');
+
+  // 가로등과 전봇대
+  G.LAMPS = [[16.6, 27.4], [35.4, 27.4], [8, 28.9], [44, 28.9], [20, 3.4], [32, 5.6]];
+  for (const [x, z] of G.LAMPS) { const y = z < 27.6 ? P : 0; box(x - 0.08, y, z - 0.08, x + 0.08, 4.8, z + 0.08, 'metal'); box(x - 0.35, 4.8, z - 0.2, x + 0.35, 4.95, z + 0.2, 'metal'); box(x - 0.28, 4.72, z - 0.15, x + 0.28, 4.8, z + 0.15, 'white', { glow: 'all', ghost: true }); }
+  G.POLES = [[7.4, 27.5], [21.6, 27.5], [42.6, 28.7]];
+  for (const [x, z] of G.POLES) { box(x - 0.14, 0, z - 0.14, x + 0.14, 8.4, z + 0.14, 'concrete'); box(x - 0.9, 7.6, z - 0.06, x + 0.9, 7.75, z + 0.06, 'metal'); }
+
+  // 소화전: 가까이 가면 물이 찬다
+  G.HYDRANTS = [[17.2, P, 18.8], [3, P, 12.4], [48.9, P, 12.5], [47.6, 0, 35.2], [27, 0, 36.8]];
+  for (const [x, y, z] of G.HYDRANTS) { box(x - 0.9, y - 0.1, z - 0.9, x + 0.9, y + 0.02, z + 0.9, 'hydrantpad', { ghost: true }); box(x - 0.22, y, z - 0.22, x + 0.22, y + 0.9, z + 0.22, 'red', { hidden: true }); }
+
+  G.BRUSHES = B;
+  G.BOOTH = { x: 26, z: 15, y: P };
+  G.START = { x: 26, y: 0, z: 35, yaw: 0 };
+  G.LEGAL = [[24, 14.2], [26, 13.6], [28, 14.4]];
+  // 무기와 회복 화분이 놓이는 자리
+  G.SPOTS = { rotary: [39, T, 22], ext: [7.6, P + 0.4, 6.2], plant: [[25, P, 9], [5, P, 20], [46, P, 14.6], [39, T, 25.6], [14, 0, 33]] };
+  // 비둘기 자리 (구역별)
+  G.ZONES = {
+    plaza: [[24.4, 24], [29, 22.4], [21, 9.4], [31, 10], [26, 20], [33, 17], [20, 14]],
+    cafe: [[5.6, 6.2], [8.4, 3.4], [11, 7], [4, 9]], alley: [[5, 16], [4, 22], [5.6, 26]],
+    lot: [[40.6, 8], [44, 11], [48.4, 9], [40, 4], [46, 17.2]], deck: [[38.6, 18.6], [39.6, 25]],
+    street: [[12, 31], [20, 34], [34, 31], [41, 34.5], [30, 35.4], [6, 32], [46, 31]], top: [[20, 5], [26, 6], [32, 7.6]],
+  };
+  // 단계: 조명, 빛깔, 웨이브 구성 [구역, 종류]
+  G.STAGES = [
+    { name: '점심시간', sky: 'day', amb: [0.52, 0.56, 0.64], sun: [1.15, 1.02, 0.8], dir: [0.45, 0.8, 0.4], fog: 0xb7c4c8, dens: 0.008, lamp: 0, neon: 0.35,
+      waves: [[['plaza', 'n'], ['plaza', 'n'], ['cafe', 'n'], ['cafe', 'n'], ['street', 'n'], ['top', 'n']], [['alley', 'n'], ['lot', 'n'], ['lot', 'r'], ['deck', 'n'], ['plaza', 'r'], ['street', 'n'], ['top', 'n']]] },
+    { name: '퇴근길', sky: 'dusk', amb: [0.36, 0.28, 0.42], sun: [1.35, 0.68, 0.34], dir: [-0.75, 0.42, 0.5], fog: 0x8a5560, dens: 0.012, lamp: 0.8, neon: 0.9,
+      waves: [[['plaza', 'n'], ['plaza', 'r'], ['street', 'b'], ['cafe', 'n'], ['lot', 'n'], ['top', 'n']], [['alley', 'b'], ['deck', 'n'], ['deck', 'r'], ['plaza', 'n'], ['street', 'r'], ['lot', 'n']], [['plaza', 'b'], ['plaza', 'n'], ['cafe', 'r'], ['top', 'n'], ['street', 'n'], ['street', 'r']]] },
+    { name: '회식하는 밤', sky: 'night', amb: [0.13, 0.15, 0.28], sun: [0.16, 0.2, 0.38], dir: [0.3, 0.8, -0.5], fog: 0x15172e, dens: 0.017, lamp: 1.5, neon: 1.7,
+      waves: [[['plaza', 'b'], ['street', 'n'], ['street', 'n'], ['cafe', 'r'], ['lot', 'b'], ['top', 'n'], ['deck', 'n']], [['plaza', 'r'], ['plaza', 'r'], ['alley', 'b'], ['cafe', 'b'], ['lot', 'n'], ['top', 'r'], ['street', 'n'], ['street', 'b']], [['plaza', 'boss'], ['street', 'r'], ['lot', 'n'], ['cafe', 'n'], ['top', 'n']]] },
+  ];
+  G.LIGHTS = s => {
+    const L = [], add = (x, y, z, r, c, k) => k > 0.01 && L.push({ x, y, z, r, c: c.map(v => v * k) });
+    for (const [x, z] of G.LAMPS) add(x, 4.6, z, 11, [1, 0.74, 0.42], s.lamp * 1.25);
+    add(26, 2.6, 14.4, 7, [0.55, 1, 0.65], s.neon * 0.6 + 0.2); add(26, 4, 18.6, 8, [0.3, 1, 0.5], s.neon * 0.8);
+    add(21.5, 5, 3.6, 9, [1, 0.22, 0.62], s.neon); add(30.5, 7.6, 3.8, 9, [0.6, 0.7, 1], s.neon * 0.7); add(7.5, 4.6, 3.6, 9, [1, 0.92, 0.5], s.neon);
+    add(15.4, 4.6, 17.8, 9, [0.2, 0.85, 1], s.neon); add(11, 4.4, 28.6, 7, [1, 0.45, 0.2], s.neon); add(43.5, 4.6, 3.6, 9, [0.35, 0.55, 1], s.neon);
+    add(7.5, 4.6, 36.4, 8, [1, 0.8, 0.5], s.neon); add(25, 4.8, 36.4, 9, [1, 0.55, 0.15], s.neon); add(37.5, 4.6, 36.4, 9, [1, 0.22, 0.62], s.neon);
+    add(3.4, 4, 21, 7, [1, 0.5, 0.25], s.lamp); add(39, 4.6, 22, 8, [1, 0.8, 0.55], s.lamp); add(46, 4, 20, 8, [0.6, 0.8, 1], s.lamp * 0.8);
+    return L;
+  };
+})();

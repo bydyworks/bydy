@@ -2,614 +2,102 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>구구</title>
-<meta name="claude:search" content="구구 is a retro pixel-art first-person browser game in Korean. The player walks a Seoul back alley and uses a toy water gun to put out cigarettes of pigeon office workers smoking in a no-smoking zone, while leaving the ones in the smoking booth alone. Has air quality, water tank, complaints and score, with touch, mouse and keyboard controls.">
+<meta name="claude:search" content="구구 is a Korean first-person 3D shooter with late-1990s low-poly graphics. The player runs around a Seoul downtown block with a pump water cannon, a rotary water gun and a fire extinguisher, putting out cigarettes of pigeon-headed office workers in a no-smoking zone. Three stages from lunchtime to night with a boss, played by touch, mouse or keyboard.">
 <link rel="stylesheet" href="font.css">
 <style>
-  html, body { margin: 0; height: 100%; background: #17181c; color: #eee; overflow: hidden; overscroll-behavior: none;
-    font-family: "Galmuri11", system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-weight: 700; }
-  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-  #stage { position: relative; width: min(100vw, calc(100vh * 16 / 9)); width: min(100vw, calc(100dvh * 16 / 9));
-    aspect-ratio: 16 / 9; container-type: inline-size; overflow: hidden; }
-  #stage > * { font-size: clamp(9px, 2.1cqw, 26px); }
-  canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; cursor: crosshair; }
-  #top { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between;
-    padding: 1.2% 1.8%; text-shadow: 0 2px 0 #000, 0 0 3px #000; pointer-events: none; }
-  #toast { position: absolute; left: 0; right: 0; top: 14%; text-align: center; font-size: clamp(11px, 2.8cqw, 34px);
-    text-shadow: 0 2px 0 #000, 0 0 4px #000; pointer-events: none; opacity: 0; transition: opacity 0.25s; }
-  #toast.on { opacity: 1; }
-  #toast.bad { color: #ff7a6b; } #toast.good { color: #ffe14f; } #toast.info { color: #4fe3ff; }
-  #bar { position: absolute; left: 0; right: 0; bottom: 0; height: 13%; box-sizing: border-box; display: flex; gap: 2%;
-    align-items: center; padding: 0 0 0 1.8%; color: #1b1c22; background: #787a8c; pointer-events: none;
-    border-top: 3px solid #a9abbd; box-shadow: 0 -2px 0 #1b1c22; }
-  .meter { flex: 1; display: flex; align-items: center; gap: 0.6em; white-space: nowrap; }
-  .track { flex: 1; height: 1.1em; background: #08090b; border: 2px solid #3a3c48; }
-  .fill { height: 100%; width: 100%; }
-  #waterFill { background: linear-gradient(#5ff3ff 40%, #16c9e6 40%); }
-  #airFill { background: #5fd36a; } #airFill.mid { background: #e8a53a; } #airFill.low { background: #e2553f; }
-  #complaints { color: #6e0f0a; white-space: nowrap; }
-  #score { min-width: 4.6em; text-align: right; color: #fff; text-shadow: 0 2px 0 #1b1c22; white-space: nowrap; }
-  #face { height: 100%; aspect-ratio: 73 / 64; image-rendering: pixelated; border-left: 3px solid #3a3c48; }
-  #overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 4%;
-    background: rgba(14, 15, 20, 0.8); padding: 0 5%; cursor: pointer; }
-  #overlay img { height: 74%; image-rendering: pixelated; flex: none; }
-  #overlay h1 { margin: 0 0 0.3em; font-size: clamp(20px, 7cqw, 84px); line-height: 1.05; color: #ffe14f; }
-  #overlay p { margin: 0; line-height: 1.6; color: #e3e6ea; word-break: keep-all; }
-  #overlay b { color: #ff9d8f; }
-  #overlay .go { margin-top: 0.8em; color: #4fe3ff; font-size: clamp(11px, 2.8cqw, 34px); }
+  html, body { margin: 0; height: 100%; background: #101116; color: #f2efe4; overflow: hidden; overscroll-behavior: none; font: 700 15px/1.4 "Galmuri11", "Malgun Gothic", sans-serif; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  #wrap { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    --l: max(14px, env(safe-area-inset-left)); --r: max(14px, env(safe-area-inset-right)); --b: max(10px, env(safe-area-inset-bottom)); --t: max(8px, env(safe-area-inset-top)); }
+  #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; cursor: crosshair; }
   .hidden { display: none !important; }
-  /* 터치 조작 */
-  #stick, #fire { position: fixed; border-radius: 50%; box-sizing: border-box; display: none; }
-  .touch.play #stick, .touch.play #fire { display: block; }
-  #stick { width: 116px; height: 116px; left: max(18px, env(safe-area-inset-left)); bottom: 64px; pointer-events: none;
-    border: 3px solid rgba(255,255,255,0.45); background: rgba(20,22,28,0.25); }
-  #knob { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px; border-radius: 50%;
-    background: rgba(255,255,255,0.6); }
-  #fire { width: 92px; height: 92px; right: max(18px, env(safe-area-inset-right)); bottom: 76px; font: inherit; font-size: 17px;
-    color: #fff; background: rgba(22,170,205,0.6); border: 3px solid rgba(200,246,255,0.8); }
-  #fire.on { background: rgba(79,227,255,0.95); color: #0b2c36; }
-  #turn { position: fixed; left: 0; right: 0; top: 8%; text-align: center; font-size: 15px; color: #cfd6de; display: none; }
-  @media (orientation: portrait) { .touch #turn { display: block; } }
+  .hud { visibility: hidden; pointer-events: none; text-shadow: 0 2px 0 #000, 0 0 4px #000; }
+  .play .hud { visibility: visible; }
+  #haze { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(200,196,178,.25) 20%, rgba(170,162,140,.95) 100%); }
+  #info { position: absolute; left: var(--l); top: var(--t); } #info #score { color: #ffe14f; font-size: 20px; } #comp { color: #ff9d8f; font-size: 13px; }
+  #map { position: absolute; right: var(--r); top: var(--t); width: 130px; height: 100px; opacity: .82; border: 2px solid #0c0d11; image-rendering: pixelated; }
+  #pause { position: absolute; right: calc(var(--r) + 142px); top: var(--t); width: 44px; height: 44px; background: rgba(16,17,22,.55); border: 2px solid rgba(255,255,255,.35); display: none; padding: 0; }
+  #pause::before { content: ""; display: block; width: 12px; height: 16px; margin: auto; border: solid #fff; border-width: 0 5px; box-sizing: content-box; width: 5px; } .play #pause { display: block; }
+  /* 아래 계기판 */
+  #bar { position: absolute; left: 50%; bottom: var(--b); transform: translateX(-50%); display: flex; align-items: stretch; height: 58px; background: #24262e; border: 3px solid #5c6070; border-top-color: #868b9e; box-shadow: 0 0 0 2px #0a0b0e; text-shadow: none; }
+  #bar > * { padding: 4px 12px; display: flex; flex-direction: column; justify-content: center; border-left: 2px solid #0f1014; } #bar > :first-child { border: 0; }
+  .meter { width: 92px; white-space: nowrap; box-sizing: border-box; font-size: 12px; color: #b9bdca; } .meter div:first-child { display: flex; justify-content: space-between; align-items: baseline; }
+  .meter b { font-size: 25px; line-height: 1; color: #9be36a; } #waterM b { color: #45dcff; } .meter.warn b { color: #ffc23d; } .meter.danger b { color: #ff5b46; animation: blink .5s steps(2) infinite; }
+  .track { height: 6px; background: #08090b; margin-top: 4px; } .track i { display: block; height: 100%; background: #6fce4e; } #waterF { background: #22c3ea; }
+  @keyframes blink { 50% { opacity: .35; } }
+  #facebox { padding: 0 !important; overflow: hidden; background: #4b4f5e; } #face { height: 58px; image-rendering: pixelated; }
+  #face.nod { animation: nod .3s; } #face.ouch { animation: ouch .4s; } @keyframes nod { 40% { transform: translateY(6px) scale(1.06); } } @keyframes ouch { 20% { transform: translateX(-7px); filter: brightness(2) sepia(1); } 60% { transform: translateX(6px); } }
+  #weap { list-style: none; margin: 0; gap: 2px; font-size: 11px; line-height: 14px; } #weap li { padding: 0 6px; background: #15161b; color: #4d505c; } #weap li.own { color: #c9ccd8; } #weap li.cur { background: #ffe14f; color: #15161b; }
+  /* 조준점과 명중 표시 */
+  #cross { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; color: rgba(255,255,255,.92); background: linear-gradient(currentColor, currentColor) 50% 0/2px 7px, linear-gradient(currentColor, currentColor) 50% 100%/2px 7px, linear-gradient(currentColor, currentColor) 0 50%/7px 2px, linear-gradient(currentColor, currentColor) 100% 50%/7px 2px; background-repeat: no-repeat; filter: drop-shadow(0 0 1px #000); }
+  #cross.yes { color: #ff8a2a; } #cross.no { color: #59f08a; transform: rotate(45deg) scale(1.25); }
+  #hit { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px; opacity: 0; transform: rotate(45deg); color: #fff; background: linear-gradient(currentColor, currentColor) 50% 0/3px 10px, linear-gradient(currentColor, currentColor) 50% 100%/3px 10px, linear-gradient(currentColor, currentColor) 0 50%/10px 3px, linear-gradient(currentColor, currentColor) 100% 50%/10px 3px; background-repeat: no-repeat; } #hit.on { opacity: 1; } #hit.crit { color: #ffe14f; } #hit.kill { color: #ff4c30; transform: rotate(45deg) scale(1.45); }
+  .pop { position: absolute; opacity: 0; transform: translate(-50%,-50%); font-size: 19px; color: #fff; white-space: nowrap; } .pop.hot { color: #ffe14f; font-size: 25px; }
+  #toast { position: absolute; left: 50%; top: 20%; transform: translateX(-50%); width: max-content; max-width: 80vw; padding: 5px 16px; background: rgba(12,13,18,.66); text-align: center; font-size: clamp(16px, 2.3vw, 27px); opacity: 0; transition: opacity .2s; } #toast.on { opacity: 1; } #toast.bad { color: #ff7a63; } #toast.good { color: #ffe14f; } #toast.info { color: #7deaff; }
+  .mark { position: absolute; transform: translate(-50%,-50%) scale(var(--s,1)); text-align: center; opacity: 0; font-size: 15px; } .mark i { display: block; width: 24px; height: 24px; margin: auto; background: #35d6ff; border: 3px solid #fff; border-radius: 2px 50% 50% 50%; transform: rotate(45deg); box-shadow: 0 0 0 2px #06222b; } .mark b { display: block; margin-top: 7px; } .mark.low i { animation: pulse .5s infinite alternate; } @keyframes pulse { to { transform: rotate(45deg) scale(1.45); } }
+  .arrow { position: absolute; top: 43%; padding: 8px 12px; background: rgba(12,13,18,.72); color: #45dcff; font-size: 15px; } .arrow.target { top: 54%; color: #ff9a4a; } .arrow.l { left: calc(var(--l) + 4px); } .arrow.r { right: calc(var(--r) + 4px); } .arrow.l::before { content: "◀ "; } .arrow.r::after { content: " ▶"; }
+  #boss { position: absolute; left: 50%; top: var(--t); width: min(42vw, 420px); transform: translateX(-50%); text-align: center; color: #ff9d8f; } #boss .track { height: 12px; border: 2px solid #0a0b0e; } #bossF { background: #e2412c; }
+  /* 터치 버튼 */
+  #stick, #fire, #jump, #swap { position: absolute; border-radius: 50%; box-sizing: border-box; display: none; text-shadow: 0 1px 2px #000; } .touch.play :is(#stick, #fire, #jump, #swap) { display: block; }
+  #stick { width: 116px; height: 116px; left: calc(var(--l) + 14px); bottom: 58px; border: 3px solid rgba(255,255,255,.4); background: rgba(16,17,22,.22); pointer-events: none; } #knob { position: absolute; inset: 31px; border-radius: 50%; background: rgba(255,255,255,.6); }
+  #fire { width: 96px; height: 96px; right: calc(var(--r) + 58px); bottom: 74px; background: rgba(20,150,190,.55); border: 3px solid rgba(200,246,255,.85); font-size: 19px; } #fire.on { background: rgba(79,227,255,.95); color: #06222b; text-shadow: none; }
+  #jump { width: 66px; height: 66px; right: calc(var(--r) + 2px); bottom: 24px; background: rgba(16,17,22,.42); border: 3px solid rgba(255,255,255,.5); } #jump.on { background: rgba(255,255,255,.7); }
+  #swap { width: 60px; height: 60px; right: calc(var(--r) + 2px); bottom: 150px; background: rgba(16,17,22,.42); border: 3px solid #ffe14f; font-size: 13px; }
+  .touch #bar { height: 48px; font-size: 13px; } .touch #bar > * { padding: 2px 9px; } .touch #face { height: 48px; } .touch .meter { width: 78px; } .touch .meter b { font-size: 21px; } .touch #weap { font-size: 10px; line-height: 12px; }
+  /* 시작·멈춤·결과 화면 */
+  #overlay { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 12px; padding: 0 max(6vw, var(--l)); box-sizing: border-box; background: linear-gradient(90deg, rgba(10,11,16,.93) 0 38%, rgba(10,11,16,0) 82%); cursor: pointer; }
+  #title { margin: 0; font-size: clamp(38px, 11vmin, 96px); line-height: 1; color: #ffe14f; text-shadow: 0 5px 0 #7a2412; } #desc { margin: 0; max-width: 30em; font-size: 16px; line-height: 1.6; word-break: keep-all; } #desc b { color: #ffe14f; }
+  #go { font-size: 21px; padding: 12px 26px; background: #ff5a2a; border: 0; border-bottom: 5px solid #97290c; color: #fff; } #go:focus-visible, #opts button:focus-visible { outline: 3px solid #7deaff; }
+  #keys { font-size: 13px; color: #aeb2c0; } .touch #keys .pc, #keys .ph { display: none; } .touch #keys .ph { display: inline; } #opts { display: flex; flex-wrap: wrap; gap: 6px; } #opts button { font-size: 13px; min-height: 40px; padding: 0 12px; background: #2b2e39; border: 0; border-bottom: 3px solid #14151a; color: #dfe2ec; }
+  #load { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; background: #101116; text-align: center; font-size: 20px; } #load .track { width: 240px; height: 12px; background: #2b2e39; } #loadF { background: #35d6ff; width: 0; }
+  #turn { display: none; position: absolute; left: 0; right: 0; top: 34%; text-align: center; color: #ffe14f; }
+  @media (orientation: portrait) { .touch:not(.play) #turn { display: block; top: 8%; } #overlay { background: rgba(10,11,16,.8); } #map { width: 104px; height: 80px; } #pause { right: var(--r); top: calc(var(--t) + 90px); } #info { max-width: calc(100vw - 140px); } #bar { transform: translateX(-50%) scale(.86); transform-origin: bottom; } #stick { bottom: 100px; } #fire { bottom: 130px; } #jump { bottom: 82px; } #swap { bottom: 212px; } }
+  @media (prefers-reduced-motion: reduce) { .mark.low i, .meter.danger b { animation: none; } }
 </style>
 </head>
 <body>
 <div id="wrap">
-  <div id="stage">
-    <canvas id="view" width="640" height="360"></canvas>
-    <div id="top"><span id="left"></span><span id="time"></span></div>
+  <canvas id="view"></canvas>
+  <div id="haze"></div>
+  <div class="hud" id="marks"></div>
+  <div class="hud" id="pops"></div>
+  <div class="hud">
+    <div id="cross"></div><div id="hit"></div>
+    <div id="info"><div id="left"></div><div id="score"></div><div id="comp"></div></div>
+    <canvas id="map" width="156" height="120"></canvas>
+    <div id="boss" class="hidden">골초 부장<div class="track"><i id="bossF"></i></div></div>
+    <div id="arrowW" class="arrow hidden">소화전</div><div id="arrowT" class="arrow hidden">비둘기</div>
     <div id="toast"></div>
     <div id="bar">
-      <div class="meter"><span>물탱크</span><div class="track"><div class="fill" id="waterFill"></div></div></div>
-      <div class="meter"><span>공기질</span><div class="track"><div class="fill" id="airFill"></div></div></div>
-      <span id="complaints"></span>
-      <span id="score"></span>
-      <img id="face" alt="">
-    </div>
-    <div id="overlay">
-      <img id="poster" alt="">
-      <div>
-        <h1 id="title">구구</h1>
-        <p id="desc">금연 골목의 비둘기 직장인을 찾아 물총으로 담뱃불을 끄세요.<br>
-          <b>공기질</b>이 바닥나기 전에 9마리 전부! 물은 빨간 <b>소화전</b> 옆에서 찹니다.<br>
-          <b>흡연실</b> 안은 쏘면 안 됩니다. 민원 3건이면 실패!<br>
-          <span id="keys">이동 W A S D · 둘러보기 마우스(또는 ← →) · 물 쏘기 마우스 버튼(또는 스페이스)</span></p>
-        <p class="go" id="go">그림 불러오는 중…</p>
-      </div>
+      <ol id="weap"><li id="w0">1</li><li id="w1">2</li><li id="w2">3</li></ol>
+      <div class="meter" id="airM"><div>공기 <b id="air"></b></div><div class="track"><i id="airF"></i></div></div>
+      <div id="facebox"><img id="face" src="art/face.png" alt=""></div>
+      <div class="meter" id="waterM"><div>물 <b id="water"></b></div><div class="track"><i id="waterF"></i></div></div>
     </div>
   </div>
-  <div id="turn">폰을 가로로 돌리면 화면이 커집니다</div>
   <div id="stick"><div id="knob"></div></div>
-  <button id="fire" type="button">물!</button>
+  <button id="fire" type="button">발사</button><button id="jump" type="button">점프</button><button id="swap" type="button">무기</button>
+  <button id="pause" class="ui" type="button" aria-label="멈춤"></button>
+  <div id="overlay" class="hidden ui">
+    <h1 id="title">구구</h1><p id="desc"></p><button id="go" type="button"></button>
+    <div id="keys"><span class="pc">이동 WASD · 조준 마우스 · 발사 왼쪽 버튼 · 점프 스페이스 · 무기 1 2 3 또는 휠 · 멈춤 P</span><span class="ph">왼쪽 이동 · 오른쪽 밀어서 조준 · 발사 누른 채 밀면 쏘면서 조준</span></div>
+    <div id="opts"><button id="os" type="button"></button><button id="oi" type="button"></button><button id="oq" type="button"></button><button id="oa" type="button"></button><button id="om" type="button"></button></div>
+  </div>
+  <div id="load"><div id="loadT">불러오는 중</div><div class="track"><i id="loadF" style="display:block;height:100%"></i></div></div>
+  <div id="turn">폰을 가로로 돌리면 더 넓게 보입니다</div>
 </div>
-<script src="art.js"></script>
-<script>
-(() => {
-  'use strict';
-
-  const canvas = document.getElementById('view');
-  const ctx = canvas.getContext('2d');
-  const $ = id => document.getElementById(id);
-  const W = canvas.width, H = canvas.height;
-  const FOV_TAN = 0.66;                 // tan(시야각 / 2)
-  const SCALE = (W / 2) / FOV_TAN;      // 거리 1에서 벽 한 칸의 화면 높이
-  const RANGE = 7;                      // 물줄기가 닿는 거리
-  const DOUSE_TIME = 0.3;               // 불이 꺼질 때까지 맞혀야 하는 시간(초)
-  const AIR_DRAIN = 0.18;               // 흡연 비둘기 한 마리가 1초에 깎는 공기질
-  const WATER_USE = 22;                 // 쏘는 동안 1초에 쓰는 물
-  const WATER_FILL = 60;                // 소화전 옆에서 1초에 차는 물
-  const HYDRANT_REACH = 1.0;
-  const COMBO_WINDOW = 8;               // 이 시간(초) 안에 또 끄면 콤보
-  const MAX_COMPLAINTS = 3;
-
-  // '#': 건물 벽, 'N': 금연 표지판 벽, 'B': 흡연부스 유리벽, '.': 길
-  const MAP = [
-    '################',
-    '#......#.......#',
-    '#.####.#.#####.#',
-    '#.#..........#.#',
-    '#.#.##N##.##.#.#',
-    '#...#.BBB.#....#',
-    '###.#.B.B.#.####',
-    '#...#.....#....#',
-    '#.###.....###..#',
-    '#..............#',
-    '#.##N###.####..#',
-    '#..............#',
-    '################',
-  ];
-  const MW = MAP[0].length, MH = MAP.length;
-  const BOOTH = { x: 7.5, y: 6.5 };                      // 부스 안쪽 칸 (남쪽으로 열림)
-  const LEGAL = [[7.3, 6.35], [7.7, 6.6]];               // 부스 안에서 피우는 비둘기
-  const HYDRANTS = [[1.5, 7.3], [14.5, 5.5]];
-  const SPAWNS = [[5.5, 1.5], [9.5, 3.5], [14.5, 2.5], [1.5, 5.5], [8.5, 8.5],
-                  [13.5, 7.5], [2.5, 9.5], [11.5, 11.5], [5.5, 11.5]];
-
-  const cell = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH) ? '#' : MAP[y | 0][x | 0];
-  const solid = (x, y) => cell(x, y) !== '.';
-  function blocked(x, y, r) {
-    return solid(x - r, y - r) || solid(x + r, y - r) || solid(x - r, y + r) || solid(x + r, y + r);
-  }
-
-  // ---------- 그림 (art.js의 data URI) ----------
-  const ART = window.GUGU_ART, IMG = {};
-  const loadArt = () => Promise.all(Object.keys(ART).map(k => new Promise((ok, no) => {
-    const im = new Image();
-    im.onload = () => { IMG[k] = im; ok(); };
-    im.onerror = () => no(new Error('그림을 못 읽음: ' + k));
-    im.src = ART[k];
-  })));
-
-  // ---------- 상태 ----------
-  const player = { x: 1.5, y: 1.5, a: 0.3 };
-  const S = { air: 100, water: 100, score: 0, combo: 0, comboT: 0, complaints: 0, doused: 0,
-              elapsed: 0, over: null };   // over: null | 'win' | 'air' | 'complaints'
-  let pigeons = [], started = false, bob = 0, refilling = false;
-  const keys = Object.create(null);
-  const zbuf = new Float32Array(W);
-
-  function reset() {
-    player.x = 1.5; player.y = 1.5; player.a = 0.3;
-    const mk = (x, y, legal) => ({ x, y, legal, state: 'smoke', wet: 0, t: 0, lift: 0,
-      dir: Math.random() * Math.PI * 2, turn: 1 + Math.random() * 3 });
-    pigeons = SPAWNS.filter(([x, y]) => !solid(x, y)).map(([x, y]) => mk(x, y, false))
-      .concat(LEGAL.map(([x, y]) => mk(x, y, true)));
-    Object.assign(S, { air: 100, water: 100, score: 0, combo: 0, comboT: 0, complaints: 0, doused: 0,
-                       elapsed: 0, over: null });
-  }
-  const illegalLeft = () => pigeons.filter(p => !p.legal).length;
-  const smokingIllegal = () => pigeons.filter(p => !p.legal && p.state === 'smoke').length;
-
-  // ---------- 알림 ----------
-  const toastEl = $('toast');
-  let toastT = 0, toastLock = 0;
-  function toast(text, kind, secs) {               // 중요한 알림은 잠깐 동안 덮어쓰지 못하게
-    toastEl.textContent = text; toastEl.className = 'on ' + kind;
-    toastT = secs || 1.6; toastLock = kind === 'info' ? 0 : 0.9;
-  }
-  function hint(text) {
-    if (toastLock > 0) return;
-    if (toastEl.textContent !== text) toastEl.textContent = text;
-    if (toastEl.className !== 'on info') toastEl.className = 'on info';
-    toastT = 0.3;
-  }
-
-  // ---------- 입력 ----------
-  const overlay = $('overlay');
-  const isTouch = matchMedia('(pointer: coarse)').matches;
-  let ready = false;
-  function start() {
-    if (!ready) return;
-    if (S.over) reset();
-    started = true;
-    document.body.classList.add('play');
-    overlay.classList.add('hidden');
-    try { window.focus(); } catch (e) {}            // 다른 페이지 안에 끼워져 있어도 키 입력을 받도록
-    if (isTouch) {                                  // 폰: 전체 화면 + 가로 고정 (막혀 있으면 그냥 진행)
-      const el = document.documentElement;
-      if (!document.fullscreenElement && el.requestFullscreen) {
-        try {
-          const p = el.requestFullscreen({ navigationUI: 'hide' });
-          if (p) p.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {});
-        } catch (e) {}
-      }
-    } else if (canvas.requestPointerLock) {
-      try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
-    }
-  }
-  $('wrap').addEventListener('click', () => { if (!started) start(); });
-  canvas.addEventListener('click', () => { if (started && !isTouch && document.pointerLockElement !== canvas) start(); });
-  addEventListener('keydown', e => {
-    keys[e.code] = true;
-    if (!started && (e.code === 'Enter' || e.code === 'Space')) start();
-    if (e.code === 'KeyR') { reset(); start(); }
-    if (['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
-  });
-  addEventListener('keyup', e => { keys[e.code] = false; });
-  // 마우스 잠금이 되면 그대로 돌고, 막힌 환경(앱 안 미리보기 등)에서는
-  // 화면 위에서 움직인 만큼 돌고 좌우 가장자리에 대면 계속 돈다
-  let edgeTurn = 0;
-  addEventListener('mousemove', e => {
-    if (!started || isTouch) return;
-    if (document.pointerLockElement === canvas) { player.a += e.movementX * 0.0025; edgeTurn = 0; return; }
-    player.a += (e.movementX || 0) * 0.004;
-    const r = canvas.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width;
-    edgeTurn = fx < 0.15 ? -(0.15 - fx) / 0.15 : fx > 0.85 ? (fx - 0.85) / 0.15 : 0;
-    edgeTurn = Math.max(-1, Math.min(1, edgeTurn));
-  });
-  document.addEventListener('mouseleave', () => { edgeTurn = 0; });
-
-  // 터치: 왼쪽 절반은 이동 스틱(누른 곳이 중심), 오른쪽 절반은 끌어서 둘러보기, "물!" 단추는 누르는 동안 발사 + 끌어서 조준
-  const touch = { moveId: null, ox: 0, oy: 0, f: 0, s: 0, looks: new Map(), fireId: null };
-  const wrap = $('wrap'), stick = $('stick'), knob = $('knob'), fireBtn = $('fire');
-  const setTouch = () => document.body.classList.add('touch');
-  if (isTouch) setTouch();
-  function stickHome() { stick.style.left = stick.style.top = stick.style.bottom = ''; knob.style.transform = ''; }
-  wrap.addEventListener('touchstart', e => {
-    setTouch();
-    if (!started) return;                           // 시작 화면은 일반 누르기로 처리
-    e.preventDefault();
-    for (const t of e.changedTouches) {
-      if (t.target === fireBtn) {
-        touch.fireId = t.identifier; keys.Touch = true; fireBtn.classList.add('on');
-        touch.looks.set(t.identifier, t.clientX);
-      } else if (t.clientX < innerWidth / 2) {
-        if (touch.moveId !== null) continue;
-        touch.moveId = t.identifier; touch.ox = t.clientX; touch.oy = t.clientY;
-        stick.style.left = t.clientX - 58 + 'px'; stick.style.top = t.clientY - 58 + 'px'; stick.style.bottom = 'auto';
-      } else touch.looks.set(t.identifier, t.clientX);
-    }
-  }, { passive: false });
-  wrap.addEventListener('touchmove', e => {
-    if (!started) return;
-    e.preventDefault();
-    for (const t of e.changedTouches) {
-      if (t.identifier === touch.moveId) {
-        let dx = (t.clientX - touch.ox) / 48, dy = (t.clientY - touch.oy) / 48;
-        const n = Math.max(1, Math.hypot(dx, dy)); dx /= n; dy /= n;
-        touch.s = dx; touch.f = -dy;
-        knob.style.transform = 'translate(' + dx * 34 + 'px,' + dy * 34 + 'px)';
-      } else if (touch.looks.has(t.identifier)) {
-        player.a += (t.clientX - touch.looks.get(t.identifier)) * 0.0075;
-        touch.looks.set(t.identifier, t.clientX);
-      }
-    }
-  }, { passive: false });
-  function releaseTouch(id) {
-    if (id === touch.moveId) { touch.moveId = null; touch.f = touch.s = 0; stickHome(); }
-    if (id === touch.fireId) { touch.fireId = null; keys.Touch = false; fireBtn.classList.remove('on'); }
-    touch.looks.delete(id);
-  }
-  const touchEnd = e => { for (const t of e.changedTouches) releaseTouch(t.identifier); };
-  wrap.addEventListener('touchend', touchEnd);
-  wrap.addEventListener('touchcancel', touchEnd);
-  wrap.addEventListener('contextmenu', e => e.preventDefault());
-  if (isTouch) $('keys').textContent = '왼쪽 스틱으로 이동 · 오른쪽을 끌어 둘러보기 · "물!" 단추로 발사';
-
-  addEventListener('mousedown', e => { if (e.button === 0) keys.Mouse = true; });
-  addEventListener('mouseup', e => { if (e.button === 0) keys.Mouse = false; });
-  addEventListener('blur', () => { for (const k in keys) keys[k] = false; edgeTurn = 0; });
-
-  // ---------- 한 줄 광선 ----------
-  function castRay(rx, ry) {
-    let mx = player.x | 0, my = player.y | 0;
-    const ddx = Math.abs(1 / rx), ddy = Math.abs(1 / ry);
-    const sx = rx < 0 ? -1 : 1, sy = ry < 0 ? -1 : 1;
-    let sdx = (rx < 0 ? player.x - mx : mx + 1 - player.x) * ddx;
-    let sdy = (ry < 0 ? player.y - my : my + 1 - player.y) * ddy;
-    let side = 0;
-    for (let i = 0; i < 64; i++) {
-      if (sdx < sdy) { sdx += ddx; mx += sx; side = 0; } else { sdy += ddy; my += sy; side = 1; }
-      const c = cell(mx, my);
-      if (c !== '.') {
-        const dist = side === 0 ? sdx - ddx : sdy - ddy;
-        const hit = side === 0 ? player.y + dist * ry : player.x + dist * rx;
-        let u = hit - Math.floor(hit);
-        if (side === 0 ? rx < 0 : ry > 0) u = 1 - u;   // 뒷면에서도 글자가 뒤집히지 않게
-        return { dist, side, c, u, mx, my };
-      }
-    }
-    return { dist: 64, side: 0, c: '#', u: 0, mx: 0, my: 0 };
-  }
-
-  // 조준선 한가운데에 걸린 가장 가까운 흡연 비둘기 (부스 안 비둘기도 맞는다)
-  function aimedPigeon(wallDist) {
-    const cs = Math.cos(player.a), sn = Math.sin(player.a);
-    let best = null, bestD = Math.min(RANGE, wallDist);
-    for (const p of pigeons) {
-      if (p.state !== 'smoke') continue;
-      const dx = p.x - player.x, dy = p.y - player.y;
-      const depth = dx * cs + dy * sn, lat = -dx * sn + dy * cs;
-      if (depth > 0.2 && depth < bestD && Math.abs(lat) < (isTouch ? 0.34 : 0.24)) { best = p; bestD = depth; }
-    }
-    return best ? { p: best, depth: bestD } : null;
-  }
-
-  function douse(p) {
-    p.state = 'hit'; p.t = 0; p.wet = 0;
-    if (p.legal) {                                  // 규칙 지킨 비둘기를 쐈다
-      S.complaints++; S.combo = 0; S.score = Math.max(0, S.score - 150);
-      toast('민원 접수! 흡연부스 안은 쏘면 안 됩니다  −150', 'bad', 2.2);
-    } else {
-      S.combo = S.comboT > 0 ? S.combo + 1 : 1;
-      S.comboT = COMBO_WINDOW; S.doused++;
-      const gain = 100 * S.combo;
-      S.score += gain;
-      toast(S.combo > 1 ? '청정 콤보 ×' + S.combo + '  +' + gain : '불 껐다!  +' + gain, 'good');
-    }
-  }
-
-  function finish(why) {
-    S.over = why; started = false;
-    document.body.classList.remove('play');
-    if (document.exitPointerLock) document.exitPointerLock();
-    toastEl.className = '';
-    for (const id of [touch.moveId, touch.fireId]) if (id !== null) releaseTouch(id);
-    touch.looks.clear();
-    let title, desc;
-    if (why === 'win') {
-      const airBonus = Math.round(S.air) * 10;
-      S.score += airBonus;
-      title = '골목 정화 완료!';
-      desc = '최종 점수 ' + S.score + '점 (남은 공기질 보너스 +' + airBonus + ')<br>' +
-        '걸린 시간 ' + S.elapsed.toFixed(1) + '초 · 민원 ' + S.complaints + '건';
-    } else if (why === 'air') {
-      title = '공기질 바닥…';
-      desc = '골목이 연기로 가득 찼습니다. 비둘기 ' + smokingIllegal() + '마리가 아직 피우는 중입니다.<br>점수 ' + S.score + '점';
-    } else {
-      title = '민원 폭주로 업무 정지';
-      desc = '규칙을 지킨 비둘기를 ' + MAX_COMPLAINTS + '번 쐈습니다.<br>점수 ' + S.score + '점';
-    }
-    $('title').textContent = title; $('desc').innerHTML = desc;
-    $('go').textContent = (isTouch ? '화면을 누르면 다시 시작합니다' : '클릭하거나 R 키를 누르면 다시 시작합니다');
-    overlay.classList.remove('hidden');
-  }
-
-  // ---------- 갱신 ----------
-  let stream = null;   // 이번 프레임에 그릴 물줄기 끝점
-  function update(dt) {
-    const cs = Math.cos(player.a), sn = Math.sin(player.a);
-    if (keys.ArrowLeft) player.a -= 2.2 * dt;
-    if (keys.ArrowRight) player.a += 2.2 * dt;
-    player.a += edgeTurn * 2.4 * dt;
-    const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) + touch.f;
-    const s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + touch.s;
-    if (f || s) {
-      const n = Math.max(1, Math.hypot(f, s)), sp = 2.6 * dt / n;
-      const vx = (cs * f - sn * s) * sp, vy = (sn * f + cs * s) * sp;
-      if (!blocked(player.x + vx, player.y, 0.2)) player.x += vx;
-      if (!blocked(player.x, player.y + vy, 0.2)) player.y += vy;
-      bob += dt * 9;
-    }
-
-    toastLock -= dt;
-    toastT -= dt;
-    if (toastT <= 0) toastEl.className = '';
-
-    // 소화전 옆이면 물이 찬다
-    refilling = HYDRANTS.some(([hx, hy]) => Math.hypot(hx - player.x, hy - player.y) < HYDRANT_REACH);
-    if (refilling && S.water < 100) { S.water = Math.min(100, S.water + WATER_FILL * dt); hint('급수 중…'); }
-
-    const wantFire = !!(keys.Mouse || keys.Space || keys.Touch);
-    stream = null;
-    if (wantFire && S.water <= 0) {
-      hint('물이 떨어졌어요! 빨간 소화전을 찾으세요');
-    } else if (wantFire) {
-      S.water = Math.max(0, S.water - WATER_USE * dt);
-      const wall = castRay(cs, sn).dist;
-      const aim = aimedPigeon(wall);
-      if (aim) {
-        aim.p.wet += dt;
-        stream = { dist: aim.depth, y: H / 2 + (0.5 - 0.68) * SCALE / aim.depth, splash: true };
-        if (aim.p.wet >= DOUSE_TIME) douse(aim.p);
-      } else if (wall < RANGE) {
-        stream = { dist: wall, y: H / 2, splash: true };
-      } else {
-        stream = { dist: RANGE, y: H / 2 + 0.5 * SCALE / RANGE, splash: false };
-      }
-    }
-
-    for (const p of pigeons) {
-      p.t += dt;
-      if (p.state === 'smoke') {
-        p.wet = Math.max(0, p.wet - dt * 0.5);
-        if (p.legal) continue;                      // 부스 안 비둘기는 제자리
-        p.turn -= dt;
-        const vx = Math.cos(p.dir) * 0.35 * dt, vy = Math.sin(p.dir) * 0.35 * dt;
-        if (p.turn <= 0 || blocked(p.x + vx, p.y + vy, 0.25)) {
-          p.dir = Math.random() * Math.PI * 2; p.turn = 1 + Math.random() * 3;
-        } else { p.x += vx; p.y += vy; }
-      } else if (p.state === 'hit') {
-        if (p.legal) { if (p.t > 1.5) { p.state = 'smoke'; p.t = 0; } }   // 다시 불 붙임
-        else if (p.t > 0.45) { p.state = 'fly'; p.t = 0; }
-      } else if (p.state === 'fly') {               // 흡연부스 쪽으로 날아감
-        const dx = BOOTH.x - p.x, dy = BOOTH.y - p.y, d = Math.hypot(dx, dy) || 1;
-        p.x += dx / d * 1.2 * dt; p.y += dy / d * 1.2 * dt;
-        p.lift += dt * 1.8;
-      }
-    }
-    pigeons = pigeons.filter(p => !(p.state === 'fly' && p.t > 1.4));
-
-    S.elapsed += dt;
-    S.comboT = Math.max(0, S.comboT - dt);
-    S.air = Math.max(0, S.air - smokingIllegal() * AIR_DRAIN * dt);
-
-    if (S.complaints >= MAX_COMPLAINTS) finish('complaints');
-    else if (illegalLeft() === 0) finish('win');
-    else if (S.air <= 0) finish('air');
-  }
-
-  // ---------- 그리기 ----------
-  // 벽과 캐릭터는 픽셀 버퍼에 직접 찍고 한 번에 화면으로 옮긴다 (캔버스 호출 수천 번을 피함)
-  const frameImg = ctx.createImageData(W, H);
-  const buf = new Uint32Array(frameImg.data.buffer);
-  const rgb = (r, g, b) => (0xff000000 | (b << 16) | (g << 8) | r) >>> 0;
-  function pixelsOf(im) {
-    const c = document.createElement('canvas');
-    c.width = im.width; c.height = im.height;
-    const g = c.getContext('2d', { willReadFrequently: true });
-    g.drawImage(im, 0, 0);
-    return { w: c.width, h: c.height, px: new Uint32Array(g.getImageData(0, 0, c.width, c.height).data.buffer) };
-  }
-  // 멀리 있는 면이 자글거리지 않도록 절반씩 줄인 그림을 함께 만든다 (256, 128, 64, 32)
-  function mips(im) {
-    const out = [pixelsOf(im)];
-    while (out[out.length - 1].w > 32) {
-      const a = out[out.length - 1], n = a.w >> 1, px = new Uint32Array(n * n);
-      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-        let r = 0, g = 0, b = 0;
-        for (let i = 0; i < 4; i++) {
-          const c = a.px[(y * 2 + (i >> 1)) * a.w + x * 2 + (i & 1)];
-          r += c & 255; g += c >> 8 & 255; b += c >> 16 & 255;
-        }
-        px[y * n + x] = rgb(r >> 2, g >> 2, b >> 2);
-      }
-      out.push({ w: n, h: n, px });
-    }
-    return out;
-  }
-  let TEX, PIX, HYDRANT_PIX, SKY;
-  function buildArt() {
-    TEX = { wall: mips(IMG.wall), plain: mips(IMG.plain), sign: mips(IMG.sign), booth: mips(IMG.booth), floor: mips(IMG.floor) };
-    PIX = { walk: [pixelsOf(IMG.walk0), pixelsOf(IMG.stand), pixelsOf(IMG.walk1), pixelsOf(IMG.stand)], stand: [pixelsOf(IMG.stand)],
-            hit: [pixelsOf(IMG.hit)], fly: [pixelsOf(IMG.fly0), pixelsOf(IMG.fly1)] };
-    HYDRANT_PIX = pixelsOf(IMG.hydrant); SKY = pixelsOf(IMG.sky);
-  }
-  const mipFor = (m, span) => m[span > 170 ? 0 : span > 85 ? 1 : span > 42 ? 2 : 3];
-  // 밝기 k(0~256)를 곱한다
-  const dim = (c, k) => (0xff000000 | ((c & 0xff00ff) * k >>> 8 & 0xff00ff) | ((c & 0xff00) * k >>> 8 & 0xff00)) >>> 0;
-  const shown = {};                                 // 값이 바뀔 때만 화면 글자를 고친다
-  function show(id, prop, val) {
-    if (shown[id + prop] === val) return;
-    shown[id + prop] = val;
-    if (prop === 'text') $(id).textContent = val; else if (prop === 'width') $(id).style.width = val; else $(id).className = val;
-  }
-
-  function render() {
-    const cs = Math.cos(player.a), sn = Math.sin(player.a);
-    const haze = 1 - S.air / 100;                   // 공기질이 나쁠수록 하늘이 뿌옇다
-    const half = H >> 1;
-    const hz = haze * 0.55, hr = 176 * hz, hg = 158 * hz, hb = 118 * hz;
-
-    // 벽 (위쪽 빈 곳은 하늘)
-    for (let x = 0; x < W; x++) {
-      const cam = 2 * x / W - 1;
-      const h = castRay(cs - sn * FOV_TAN * cam, sn + cs * FOV_TAN * cam);
-      zbuf[x] = h.dist;
-      const lh = SCALE / h.dist, top = half - lh / 2;
-      const ya = Math.max(0, Math.ceil(top)), yb = Math.min(H, Math.ceil(top + lh));
-      const ang = player.a + Math.atan(FOV_TAN * cam);
-      let su = ang / (Math.PI * 2) * 8 % 1; if (su < 0) su += 1;      // 하늘은 한 바퀴에 8번 반복
-      const sx = su * SKY.w | 0;
-      for (let y = 0; y < ya; y++) {
-        const c = SKY.px[(y / half * SKY.h | 0) * SKY.w + sx];
-        buf[y * W + x] = hz < 0.01 ? c : rgb((c & 255) * (1 - hz) + hr | 0, (c >> 8 & 255) * (1 - hz) + hg | 0, (c >> 16 & 255) * (1 - hz) + hb | 0);
-      }
-      const kind = h.c === 'B' ? TEX.booth : h.c === 'N' ? TEX.sign : (h.mx * 7 + h.my * 13) % 5 < 2 ? TEX.wall : TEX.plain;
-      const m = mipFor(kind, lh), tu = Math.min(m.w - 1, h.u * m.w | 0);
-      const k = 256 * (h.side ? 0.8 : 1) / (1 + h.dist * 0.07) | 0;
-      const step = m.h / lh;
-      let v = (ya - top) * step;
-      for (let y = ya, i = ya * W + x; y < yb; y++, i += W, v += step) buf[i] = dim(m.px[Math.min(m.h - 1, v | 0) * m.w + tu], k);
-    }
-
-    // 바닥
-    const lx = cs + sn * FOV_TAN, ly = sn - cs * FOV_TAN, rx = -2 * sn * FOV_TAN / W, ry = 2 * cs * FOV_TAN / W;
-    for (let y = half + 1; y < H; y++) {
-      const d = SCALE * 0.5 / (y + 0.5 - half), m = mipFor(TEX.floor, SCALE / d * 0.7), n = m.w, mask = n - 1;
-      const k = 256 / (1 + d * 0.07) | 0;
-      let fx = player.x + d * lx + 64, fy = player.y + d * ly + 64;
-      const dx = d * rx, dy = d * ry;
-      for (let x = 0, i = y * W; x < W; x++, i++, fx += dx, fy += dy) {
-        if (d > zbuf[x]) continue;
-        buf[i] = dim(m.px[((fy * n / 2 | 0) & mask) * n + ((fx * n / 2 | 0) & mask)], k);
-      }
-    }
-
-    // 비둘기, 소화전, 담배 연기: 먼 것부터
-    const list = [];
-    const push = (x, y, img, hgt, lift, puff) => {
-      const dx = x - player.x, dy = y - player.y, depth = dx * cs + dy * sn;
-      if (depth > 0.15) list.push({ depth, lat: -dx * sn + dy * cs, img, hgt, lift, puff });
-    };
-    for (const p of pigeons) {
-      const set = p.state === 'smoke' ? (p.legal ? PIX.stand : PIX.walk) : PIX[p.state];
-      const img = set[(p.t * (p.state === 'fly' ? 9 : 3) | 0) % set.length];
-      push(p.x, p.y, img, 0.82 * img.h / 174 * (p.state === 'hit' ? 0.92 : 1), p.lift);
-      if (p.state === 'smoke') for (let i = 0; i < 4; i++) {
-        const t = (p.t * 0.35 + i / 4) % 1;
-        push(p.x, p.y, null, 0, 0, { up: 0.68 + t * 0.55, side: 0.13 + Math.sin(t * 7 + i) * 0.05, r: 0.03 + t * 0.09, a: 0.5 * (1 - t) });
-      }
-    }
-    for (const [hx, hy] of HYDRANTS) push(hx, hy, HYDRANT_PIX, 0.4, 0);
-    list.sort((a, b) => b.depth - a.depth);
-    for (const o of list) {
-      const sc = SCALE / o.depth;
-      if (o.puff) {                                 // 반투명한 픽셀 연기 덩이
-        const q = o.puff, cx = W / 2 + (o.lat + q.side) * sc, cy = half + (0.5 - q.up) * sc, r = Math.min(60, q.r * sc), g = Math.max(1, sc / 170 | 0);
-        for (let y = Math.max(0, cy - r | 0); y < Math.min(H, cy + r); y++) for (let x = Math.max(0, cx - r | 0); x < Math.min(W, cx + r); x++) {
-          const ax = (x / g | 0) * g - cx, ay = (y / g | 0) * g - cy;
-          if (zbuf[x] < o.depth || ax * ax + ay * ay > r * r) continue;
-          const i = y * W + x, c = buf[i], a = q.a, w = 225 * a;
-          buf[i] = rgb((c & 255) * (1 - a) + w | 0, (c >> 8 & 255) * (1 - a) + w | 0, (c >> 16 & 255) * (1 - a) + w | 0);
-        }
-        continue;
-      }
-      const img = o.img, hgt = o.hgt * sc, wid = hgt * img.w / img.h;
-      const left = W / 2 + o.lat * sc - wid / 2;
-      const top = half + (0.5 - o.lift) * sc - hgt;
-      const xa = Math.max(0, Math.floor(left)), xb = Math.min(W, Math.ceil(left + wid));
-      const ya = Math.max(0, Math.ceil(top)), yb = Math.min(H, Math.floor(top + hgt));
-      const k = 256 / (1 + o.depth * 0.05) | 0;
-      for (let x = xa; x < xb; x++) {
-        if (zbuf[x] < o.depth) continue;
-        const u = Math.min(img.w - 1, Math.max(0, (x - left) / wid * img.w | 0));
-        for (let y = ya; y < yb; y++) {
-          const c = img.px[Math.min(img.h - 1, (y - top) / hgt * img.h | 0) * img.w + u];
-          if (c >>> 24 > 100) buf[y * W + x] = dim(c, k);
-        }
-      }
-    }
-    ctx.putImageData(frameImg, 0, 0);
-
-    // 물총과 물줄기
-    const by = Math.sin(bob) * 3, gx = W * 0.545, gy = H * 0.6 + by + (stream ? Math.random() * 2 : 0);   // 노즐 끝 위치
-    if (stream) {
-      const ex = W / 2, ey = stream.y, sx = gx, sy = gy;
-      for (let i = 0; i <= 26; i++) {
-        const t = i / 26;
-        const px = sx + (ex - sx) * t + (Math.random() - 0.5) * 2;
-        const py = sy + (ey - sy) * t - Math.sin(Math.PI * t) * 10 + (Math.random() - 0.5) * 2;
-        const sz = 9 - 6.5 * t;
-        ctx.fillStyle = i % 3 ? '#4fe3ff' : '#c8f6ff';
-        ctx.fillRect(px - sz / 2, py - sz / 2, sz, sz);
-      }
-      if (stream.splash) {
-        ctx.fillStyle = '#c8f6ff';
-        const s = Math.max(1, 5 / stream.dist);
-        for (let i = 0; i < 6; i++) ctx.fillRect(ex + (Math.random() - 0.5) * 22 * s / 2, ey + (Math.random() - 0.5) * 16 * s / 2, s, s);
-      }
-    }
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(IMG.gun, gx - 66 * 0.72 | 0, gy - 47 * 0.72 | 0, 230, 230);
-
-    // 조준점
-    ctx.fillStyle = 'rgba(255,255,255,0.9)';
-    ctx.fillRect(W / 2 - 4, H / 2, 3, 1); ctx.fillRect(W / 2 + 2, H / 2, 3, 1);
-    ctx.fillRect(W / 2, H / 2 - 4, 1, 3); ctx.fillRect(W / 2, H / 2 + 2, 1, 3);
-
-    // 화면 표시
-    show('left', 'text', '단속 대상 ' + smokingIllegal() + '마리');
-    show('time', 'text', S.elapsed.toFixed(1) + '초');
-    show('waterFill', 'width', Math.round(S.water) + '%');
-    show('airFill', 'width', Math.round(S.air) + '%');
-    show('airFill', 'class', 'fill' + (S.air < 25 ? ' low' : S.air < 55 ? ' mid' : ''));
-    show('complaints', 'text', '민원 ' + S.complaints + '/' + MAX_COMPLAINTS);
-    show('score', 'text', S.score + '점');
-  }
-
-  // ---------- 루프 ----------
-  let last = performance.now();
-  function frame(now) {
-    const dt = Math.min(0.1, (now - last) / 1000);
-    last = now;
-    if (started) update(dt);
-    render();
-    requestAnimationFrame(frame);
-  }
-  reset();
-  loadArt().then(() => {
-    buildArt();
-    $('face').src = ART.face; $('poster').src = ART.stand;
-    ready = true;
-    $('go').textContent = isTouch ? '화면을 누르면 시작합니다' : '화면을 클릭하면 시작합니다';
-    requestAnimationFrame(frame);
-  }).catch(e => { $('go').textContent = e.message; });
-
-  // 자동 점검용
-  window.__gugu = { player, S, get ready() { return ready; }, HYDRANTS, get pigeons() { return pigeons; } };
-})();
-</script>
+<script src="lib/three.min.js"></script>
+<script src="assets/tex.js"></script>
+<script src="assets/models.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/level.js"></script>
+<script src="js/world.js"></script>
+<script src="js/models.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/input.js"></script>
+<script src="js/game.js"></script>
 </body>
 </html>
