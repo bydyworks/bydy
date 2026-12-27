@@ -70,6 +70,7 @@
     howl: () => { tone('sawtooth', 1900, 2500, 0.2, 1.1, 0, out, 0.12); tone('sine', 2450, 2380, 0.32, 1.3, 0.05, out, 0.1); tone('square', 610, 640, 0.12, 0.9, 0.1, out, 0.1); hiss('bandpass', 2400, 3000, 6, 0.4, 1, 0, out, 0.1); },
     chime: () => { [659, 784, 988, 784].forEach((f, i) => { tone('sine', f, f, 0.26, 0.42, i * 0.2, out, 0.01); tone('triangle', f * 2, f * 2, 0.05, 0.3, i * 0.2); }); hiss('lowpass', 140, 420, 1, 0.5, 4, 0.4, out, 2.5); },
     express: () => { hiss('lowpass', 500, 2600, 0.7, 1, 0.5, 0, out, 0.2); hiss('lowpass', 2600, 300, 0.7, 1, 2.6, 0.3, out, 0.1); tone('sawtooth', 330, 262, 0.22, 0.9); tone('sawtooth', 415, 330, 0.18, 0.9); for (let i = 0; i < 11; i++) { tone('sine', 85, 42, 0.7, 0.09, 0.2 + i * 0.19); tone('sine', 85, 42, 0.5, 0.09, 0.28 + i * 0.19); } },
+    yell: () => S.fit(),
     fit: () => { for (const d of [0, 0.3, 0.75, 1.3]) for (const k of [0, 0.19]) { hiss('bandpass', 900, 420, 1.6, 0.8, 0.11, d + k); tone('sawtooth', 170, 95, 0.22, 0.1, d + k); } },
     cough: () => { for (const d of [0, 0.19]) { hiss('bandpass', 900, 420, 1.6, 0.8, 0.11, d); tone('sawtooth', 170, 95, 0.22, 0.1, d); } },
     hurry: () => { tone('square', 660, 660, 0.1, 0.09); tone('square', 660, 660, 0.1, 0.09, 0.16); },
@@ -122,7 +123,7 @@
     hawk: (v = 1, p = 1) => smp('hawk', 0.8 * v, p), ptui: (v = 1) => smp('ptui', 0.75 * v), plop: (v = 1) => smp('squish', 0.5 * v), sticky: () => smp('squish', 0.4, 1.3), goo: () => { smp('squish', 0.9, 0.7); smp('plop', 0.4, 0.8); }, wash: () => smp('splash', 0.4, 1.3, 0, 0.35), wipe: () => { smp('cloth', 0.6, 1.2); smp('squish', 0.2, 1.6); },
     zap: (v = 1) => smp('zap', 0.75 * v), mist: () => smp('hiss', 0.6, 0.85), heat: () => { smp('spark', 0.5, 1, 0, 1, 0.9); smp('motor', 0.45, 1.5, 0, 1, 0.8); }, beam: () => { smp('spray', 0.8, 0.8, 0, 1.7); smp('spark', 0.4, 0.8, 0, 1.7); }, burst: () => { smp('pop', 0.9, 0.8); smp('splash', 0.6); }, fan: () => { smp('motor', 0.8, 1, 0, 0, 0.6); smp('swing', 0.5, 0.5, 0.2); smp('coins', 0.4, 1, 0.3); },
     bomb: () => { duck(0.45, 0.2); smp('bomb', 1.15); }, fount: () => { smp('splash', 0.8, 0.8); smp('flow', 0.6, 1, 0.1, 3, 0.2); }, chime: () => [659, 784, 988, 784].forEach((f, i) => smp('ding', 0.4, f / 880, i * 0.22)), express: () => { duck(0.4, 2.6); smp('train', 1.1); },
-    fit: () => { duck(0.1, 3); smp('fit', 1.1); }, cough: () => smp('cough', 0.8), hurry: () => { smp('tick', 0.6); smp('tick', 0.6, 0.8, 0.18); }, fill: () => hold('flow', 0.4, 0.8 + G.S.water * 0.006, 0.14), full: () => smp('ding', 0.4, 1.2), empty: () => smp('click', 0.5, 0.8),
+    yell: () => { duck(0.15, 1.1); smp('yell', 1); }, fit: () => { duck(0.1, 3); smp('fit', 1.1); }, cough: () => smp('cough', 0.8), hurry: () => { smp('tick', 0.6); smp('tick', 0.6, 0.8, 0.18); }, fill: () => hold('flow', 0.4, 0.8 + G.S.water * 0.006, 0.14), full: () => smp('ding', 0.4, 1.2), empty: () => smp('click', 0.5, 0.8),
     bad: () => { smp('wood', 0.4, 0.8); smp('ding', 0.4, 0.62); smp('wood', 0.4, 0.65, 0.17); smp('ding', 0.4, 0.5, 0.17); }, pick: () => { smp('coins', 0.55); smp('ding', 0.32, 1.35, 0.04); }, swap: () => smp('belt', 0.5), jump: () => smp('cloth', 0.35), land: (v = 1) => { smp('land', 0.5 * v); smp('step', 0.7 * v, 0.8); }, step: () => smp('step', 0.3),
     wave: () => { const n = root(); for (const [f, d] of [[1, 0], [1.4142, 0.42]]) { ins('trom', n * 2 * f, 0.6, d ? 0.8 : 0.34, d, 0.01, 0.3, sfx); ins('horn', n * f, 0.7, d ? 0.8 : 0.34, d, 0.01, 0.3, sfx); ins('timp', 0, 1, 1, d, 0.002, 0.3, sfx); ins('drum', 0, 0.9, 0.8, d, 0.002, 0.1, sfx); } },
     win: () => { [[196, 0, 0.12], [247, 0.13, 0.12], [294, 0.26, 0.12], [392, 0.39, 0.9]].forEach(([f, d, l]) => { ins('trom', f, 0.5, l, d, 0.008, 0.2, sfx); ins('horn', f / 2, 0.5, l, d, 0.008, 0.2, sfx); }); for (const f of [247, 294, 588]) ins(f > 500 ? 'violin' : 'horn', f, 0.35, 0.9, 0.39, 0.02, 0.4, sfx); ins('timp', 0, 0.9, 1, 0.39, 0.002, 0.4, sfx); smp('coins', 0.4, 1, 0.5); },
@@ -135,7 +136,7 @@
     const s = C.createBufferSource(), g = C.createGain(); s.buffer = b.d[0]; s.loop = true; s.loopStart = b.pad / 2; s.loopEnd = b.pad / 2 + b.len; g.gain.value = 0; g.gain.setTargetAtTime(1, t, 0.6); s.connect(g).connect(amb); s.start(t, b.pad / 2 + R() * b.len * 0.9); airS = { k: room, s, g };
   }
   // 같은 소리도 매번 높이를 조금 바꾼다(줍기나 알림은 그대로). 거리로 작아지고 좌우로 갈린다
-  const DRY = { pick: 1, full: 1, fill: 1, win: 1, lose: 1, hurry: 1, chime: 1, wave: 1, breath: 1, howl: 1, express: 1, fit: 1, bad: 1 }, last = {}; let busy = [];
+  const DRY = { pick: 1, full: 1, fill: 1, win: 1, lose: 1, hurry: 1, chime: 1, wave: 1, breath: 1, howl: 1, express: 1, fit: 1, yell: 1, bad: 1 }, last = {}; let busy = [];
   A.play = (n, ...a) => { if (C && A.on && C.state === 'running') try { const t = C.currentTime; if (t - (last[n] || -1) < 0.03) return; last[n] = t; pm = DRY[n] ? 1 : 0.93 + R() * 0.14; (bank.fx && (bank.mus || !BRASS[n]) && N[n] || S[n])(...a); } catch (e) { A.err = n + ': ' + e; } };   // 소리가 안 나도 게임은 계속
 
   A.at = (x, z, n, ...a) => {

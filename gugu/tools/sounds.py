@@ -32,7 +32,7 @@ def fx():
      'slap':[G('slap_0',0,.28),G('slap_1',0,.28),mix((level(G('slap_2',0,.3)),.6),(level(C(oga+'slap-1')),.8))],'douse':[G('douse_0'),G('douse_2'),C(oga+'hiss-1')],'bomb':[G('bomb_0'),G('bomb_1')],
      'alert':[G('alert_0',.3),G('alert_1',.3),G('alert_3',0,.6)],'pain':[G(f'pain_{k}',0,.5) for k in (0,1,2)],'dead':[G('dead_0'),G('dead_1'),G('dead_3')],'coo':[G('coo_0',.3),G('coo_1')],
      'wings':[mix((level(G(g,0,.75)),.5),(level(C(oga+'wing_flap-1',.15,.95)),.7),(level(C(oga+'wing_flap-2')),.5)) for g in ('wings_0','wings_1','wings_2')],'cough':[G('cough_0'),G('cough_1'),G('cough_2')],'fit':[G('fit_1',0,3.9)],'hawk':[G('hawk_0',0,.85)],'ptui':[G('hawk_0',1.02)],
-     'puff':[G('puff_0'),G('puff_1')],'zap':[G('zap_0'),G('zap_1')],'whistle':[G('whistle_0'),G('whistle_1')],'train':[load('gen/train_0.wav')],
+     'puff':[G('puff_0'),G('puff_1')],'zap':[G('zap_0'),G('zap_1')],'whistle':[G('whistle_0'),G('whistle_1')],'train':[load('gen/train_0.wav')],'yell':[G('yell_0'),G('yell_1')],
      'slam':[mix((level(G('slam_1',hp=45)),1),(level(C(oga+'ground_slam-2')),.7))],'punch':[C(im+f'impactPunch_medium_00{k}') for k in (0,2,4)],'wood':[C(im+f'impactWood_heavy_00{k}') for k in (0,2)],
      'metal':[C(im+f'impactMetal_medium_00{k}') for k in (0,2)],'latch':[C(oga+'reload-4'),C(oga+'reload-1')],'click':[C(rpg+'metalClick'),C(oga+'reload-3')],'lighter':[C(fs+'lighter-3',0,.35)],
      'breath':[C(oga+'breath-1')],'gasp':[C(fs+'gasp-1')],'snort':[C(fs+'pig-2')],'hiss':[C(oga+'hiss-2'),C(oga+'hiss-4')],'spray':[load('cc0/'+oga+'spray-2.mp3',.15)],
