@@ -54,8 +54,8 @@
   G.STAGES = [
     { name: '빌딩숲 점심시간', den: true, open: true, total: 70, boss: 'ward', mobs: ['o1', 'o2', 'o3', 'o4'], card: ['점심시간!', '직장인이 쏟아진다. 줄줄이 꺼라'], say: '점심시간이다! …비둘기들도 점심시간이군.', map: 'city', sky: 'day', amb: [0.52, 0.56, 0.64], sun: [1.15, 1.02, 0.8], dir: [0.38, 0.9, 0.2], fog: 0xb7c4c8, dens: 0.008, lamp: 0, neon: 0.35, glow: 0,
       waves: [''] },
-    { name: '출근길 지하철역', say: '콜록! 역 안까지 따라왔어?', map: 'sub', sky: 'night', amb: [0.37, 0.4, 0.43], sun: [0, 0, 0], dir: [0, 1, 0], fog: 0x4e5a5c, dens: 0.012, lamp: 1, neon: 0.5, glow: 0.12,
-      waves: ['x@plaza n@street r@street n@plaza n@lot r@top n@plaza', '!b@plaza x@street n@plaza r@plaza n@lot r@alley n@street b@cafe', '!g@plaza x@street x@plaza r@top n@cafe r@plaza b@lot n@street n@plaza', 'chief@plaza n@street r@lot b@cafe n@plaza n@top'] },
+    { name: '출근길 지하철역', say: '콜록! 열차마다 담배를 물고 내리네.', map: 'sub', sky: 'night', amb: [0.37, 0.4, 0.43], sun: [0, 0, 0], dir: [0, 1, 0], fog: 0x4e5a5c, dens: 0.012, lamp: 1, neon: 0.5, glow: 0.12,
+      goal: 'train', trains: ['n r n !x n n', 'n n !b r x n r n', '!g n x n r b n n'], waves: ['', '', '', 'chief@plaza n@street r@lot n@plaza n@top'] },
     { name: '회식하는 먹자골목', say: '고기 냄새보다 담배 냄새가 더 나네.', map: 'alley', sky: 'night', amb: [0.17, 0.17, 0.28], sun: [0.16, 0.2, 0.38], dir: [0.3, 0.8, -0.5], fog: 0x15172e, dens: 0.017, lamp: 1.5, neon: 1.7, glow: 0.4,
       waves: ['!v@plaza x@street n@plaza n@cafe n@top r@lot r@street n@plaza', '!t@top b@street v@lot x@plaza v@deck n@plaza n@street r@cafe t@lot', 'g@top x@plaza x@street v@cafe r@lot r@plaza t@deck n@plaza n@street b@lot', 'boss@plaza x@street n@lot g@top v@plaza n@street r@cafe'] },
     { name: '우리 아파트 옥상', say: '집에 다 왔는데… 위에서 연기가 내려온다.', map: 'roof', sky: 'smog', amb: [0.4, 0.42, 0.36], sun: [0.42, 0.42, 0.3], dir: [0.2, 0.9, 0.3], fog: 0x7d8374, dens: 0.034, lamp: 0.9, neon: 1.2, glow: 0.42, strange: 1,
@@ -63,7 +63,7 @@
     { name: '거대한 담배 공장', say: '여기서 다 나오는 거였군. 끝내자!', map: 'plant', sky: 'ember', amb: [0.34, 0.22, 0.2], sun: [0.8, 0.34, 0.16], dir: [-0.4, 0.5, -0.6], fog: 0x3a1614, dens: 0.024, lamp: 0.7, neon: 1.3, glow: 0.6, strange: 2,
       waves: ['x@plaza r@street r@top v@lot b@plaza n@cafe n@street n@plaza t@deck x@lot', 'c@plaza l@top x@street x@plaza t@deck v@cafe g@lot r@plaza r@street n@lot n@top b@cafe', 'c@lot c@street l@plaza g@top x@plaza x@cafe v@deck v@street b@plaza t@lot r@top r@cafe n@plaza n@street', 'king@plaza l@top n@street n@lot v@plaza r@street x@lot t@deck c@cafe'] },
   ];
-  for (const s of G.STAGES) { s.waves = s.waves.map(q => q ? w(q) : []); if (location.hash === '#town') s.map = 'town'; }   // #town: 옛 동네 지도에서 도는 검사용
+  for (const s of G.STAGES) { s.waves = s.waves.map(q => q ? w(q) : []); if (location.hash === '#town') { s.map = 'town'; if (s.goal) { s.goal = null; s.waves[0] = w('n@plaza n@plaza n@street r@plaza n@lot'); s.waves[1] = w('n@plaza r@street x@plaza'); s.waves[2] = w('r@plaza g@plaza n@lot'); } } }   // #town: 옛 동네 지도에서 도는 검사용
   G.STAGES.push({ name: '너구리굴', den: true, boss: 'tan', map: 'den', total: 100, sky: 'night', amb: [0.2, 0.19, 0.19], sun: [0, 0, 0], dir: [0, 1, 0], fog: 0x77746a, dens: 0.38, lamp: 1, neon: 1.2, glow: 0.12, waves: [[]] });
   // 학교 뒤편(6)과 너구리굴(5)은 하루 동선(DY 결정)에 없어 순서표에서 뺐다. 다시 쓸 수 있게 남겨 둔다
   G.STAGES.push({ name: '방학한 학교 뒤편', say: '학교는 전부 금연인데… 여기도 많군.', map: 'school', sky: 'dusk', amb: [0.46, 0.38, 0.42], sun: [1.05, 0.66, 0.36], dir: [-0.62, 0.42, 0.5], fog: 0xc78a68, dens: 0.009, lamp: 0.8, neon: 0.7, glow: 0.1,
@@ -78,17 +78,15 @@
   G.STAGES.push({ name: '강남역 가는 퇴근길', say: '집에 좀 가자, 제발. 막차 놓치겠네!', map: 'night', air: 'city', sky: 'night', amb: [0.19, 0.19, 0.29], sun: [0.14, 0.17, 0.32], dir: [0.3, 0.8, 0.4], fog: 0x1b1d33, dens: 0.013, lamp: 1.5, neon: 1.6, glow: 0.4,
     waves: ['n@a r@a n@a o1@a o2@a o1@a', 't@b n@b o1@b x@b r@b o2@b n@b o1@b', 'x@c v@c n@c o2@c r@c o1@c x@c', 'g@d r@d n@d t@d o3@d x@d n@d o2@d', 'cabbie@plaza n@street t@street r@plaza x@street'].map(w) });
   // 사무실(10): 아래층과 창가의 높은 쪽을 계단이 잇고, 비상벨을 쏘면 천장에서 물이 쏟아진다
-  G.STAGES.push({ name: '12층 사무실', say: '회사 안에서도 피운다고? 여기도 비둘기들이 많군.', map: 'office', air: 'den', sky: 'day', amb: [0.34, 0.36, 0.4], sun: [1.05, 0.96, 0.78], dir: [-0.42, 0.42, -0.8], fog: 0xaab2b6, dens: 0.01, lamp: 1, neon: 0.5, glow: 0.08,
-    waves: ['!w@top x@plaza n@plaza n@street n@lot r@top n@plaza n@cafe', 'b@plaza w@top x@lot n@plaza n@cafe n@deck r@street n@lot n@alley', 'g@deck w@top x@plaza x@street n@plaza b@lot w@deck n@cafe n@alley n@lot', 'plumb@plaza w@top n@lot x@street n@plaza n@deck'].map(w) });
+  G.STAGES.push({ name: '12층 사무실', say: '회사 안에서 담배 냄새가… 누가 숨어서 피우지?', map: 'office', air: 'den', sky: 'day', amb: [0.34, 0.36, 0.4], sun: [1.05, 0.96, 0.78], dir: [-0.42, 0.42, -0.8], fog: 0xaab2b6, dens: 0.01, lamp: 1, neon: 0.5, glow: 0.08,
+    goal: 'seek', hide: 'n w n x n r b', mates: 'n r n x n b w n r x n n g n', waves: ['', 'plumb@plaza w@top n@lot x@street n@plaza n@deck'].map(q => q ? w(q) : []) });
   // 돌아온 집 앞(11): 공장을 끝낸 뒤 맑아진 단지를 걸어 현관까지 간다. 싸움은 없다. 순서표에는 넣지 않는다(game.js의 homecoming)
   G.STAGES.push({ name: '맑아진 집 앞', fin: true, open: true, look: { sky: 'day', a: [0.44, 0.5, 0.58], s: [1.35, 1.2, 0.95], lit: 0.05 }, say: '다 껐다… 이제 진짜 집이다.', map: 'home', air: 'school', sky: 'day', amb: [0.52, 0.56, 0.64], sun: [1.2, 1.06, 0.82], dir: [0.5, 0.62, -0.4], fog: 0xc4dbe8, dens: 0.003, lamp: 0, neon: 0.3, glow: 0, waves: [[]] });
   G.ORDER = location.hash === '#town' ? [1, 2, 3, 4] : [8, 7, 1, 10, 0, 2, 9, 3, 4]; G.no = i => G.ORDER.indexOf(i) + 1;   // 화면에 보이는 단계 번호
   // 단계별 압박: 총소리에 깨는 거리, 눈으로 알아채는 거리, 아무도 안 덤빌 때 날아오기까지의 시간과 마릿수, 동시에 공격하는 수, 고리 피해와 속도
   G.PRESS = { crowd: [9, 18], over: [2, 3, 3, 3, 4, 0, 3, 0, 2, 3, 3], hurt: [0.17, 0.6, 0.29, 0.16, 0.12, 0.85, 0.9, 0.37, 0.4, 0.3, 0.4], wake: [18, 18, 22, 20, 22, 30, 20, 18, 18, 20, 18], sight: [18, 18, 18, 15, 18, 30, 20, 20, 18, 20, 18], quiet: [0.7, 0.8, 1.5, 1.5, 1.8, 9, 1, 0.9, 1.1, 1, 0.9], fly: [4, 4, 3, 3, 3, 0, 4, 4, 3, 4, 4], cap: [4, 5, 4, 4, 4, 6, 5, 4, 4, 5, 5], dmg: [8, 7, 6, 5, 5, 5, 7, 7, 6, 6, 7], speed: [7.2, 7.4, 8, 8, 8, 6.4, 7.6, 7.2, 7, 8, 7.4], pace: [0.72, 0.7, 0.74, 0.76, 0.72, 0.85, 0.7, 0.74, 0.82, 0.72, 0.7], spit: [3.8, 3.8, 3.6, 3.4, 3.4, 9, 3.8, 4, 4.4, 3.6, 3.8] }; // crowd: 빌딩숲에 한꺼번에 나와 있는 직장인 수(처음, 가장 많을 때), over: 이만큼만 남으면 다음 떼가 겹쳐 온다, hurt: 맞았을 때 목숨이 줄어드는 배율, spit: 누군가 침을 뱉는 간격(초)
   G.STORY = {
-    // 도입은 저절로 넘어가는 네 컷. [그림, 말, 초, 소리, 조금 뒤 소리]
-    intro: [['st1', '후우우―', 1.5, 'puff'], ['st2', '콜록! …또?', 1.2, 'cough'], ['st3', '으아아아!!', 1.5, 'yell', 'rumble'], ['st4', '여긴… 어디야?', 1.3, 'wings']],
     end: [['st5', '다녀왔습니다! 공기 좋다. …근데 저 비둘기, 뭘 물고 있지?']],
-    next: ['회사 앞은 점심시간. 직장인이 <b>쏟아져 나온다.</b>', '열차가 들어온다. <b>선로에 서지 마라.</b>', '<b>마이크</b> 앞에 서 봐라. 다들 멍해진다.', '연기가 더 짙다. 물로 밀어서 <b>떨어뜨려라.</b>', '연기는 전부 <b>여기서</b> 나온다.', '안 보이면 <b>빨간 불빛</b>을 쏴라.', '학교는 전부 금연인데… <b>큰 공</b>을 물로 굴려 봐라.', '집에서 역까지. 뒤에서 <b>연기가 밀려온다.</b>', '놀이터 <b>뺑뺑이</b>를 물로 돌려 봐라.', '막차가 <b>곧 떠난다.</b> 다 끄지 말고 달려라.', '빨간 <b>비상벨</b>을 쏘면 천장에서 물이 쏟아진다.'],
+    next: ['회사 앞은 점심시간. 직장인이 <b>쏟아져 나온다.</b>', '열차에서 쏟아져 내린다. <b>떠나기 전에</b> 다 꺼라.', '<b>마이크</b> 앞에 서 봐라. 다들 멍해진다.', '연기가 더 짙다. 물로 밀어서 <b>떨어뜨려라.</b>', '연기는 전부 <b>여기서</b> 나온다.', '안 보이면 <b>빨간 불빛</b>을 쏴라.', '학교는 전부 금연인데… <b>큰 공</b>을 물로 굴려 봐라.', '집에서 역까지. 뒤에서 <b>연기가 밀려온다.</b>', '놀이터 <b>뺑뺑이</b>를 물로 돌려 봐라.', '막차가 <b>곧 떠난다.</b> 다 끄지 말고 달려라.', '회사에 <b>숨어서</b> 피우는 놈들이 있다. 연기를 따라가라.'],
   };
 })();
