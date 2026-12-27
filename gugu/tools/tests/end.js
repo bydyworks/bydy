@@ -1,6 +1,6 @@
 // 단계의 끝: 보스를 끄면 남은 담배가 차례로 꺼지고 연기가 걷힌 뒤 결과가 나오나. 다치지 않나, 다음 단계는 원래대로 시작하나. 사진: out/end<단계>_<초>.jpg
 // node end.js [단계,단계] [가로x세로]
-const {chromium}=require('playwright'),D=(require('fs').mkdirSync(__dirname+'/out',{recursive:true}),__dirname+'/out/');const pick=(process.argv[2]||'0,7,1,6,2,5,3,4').split(',').map(Number),[W,H]=(process.argv[3]||'832x384').split('x').map(Number);let bad=0;
+const {chromium}=require('playwright'),D=(require('fs').mkdirSync(__dirname+'/out',{recursive:true}),__dirname+'/out/');const pick=(process.argv[2]||'7,1,0,2,3,4').split(',').map(Number),[W,H]=(process.argv[3]||'832x384').split('x').map(Number);let bad=0;
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const one=async n=>{const p=await b.newPage({viewport:{width:W,height:H}});p.on('pageerror',e=>{bad++;console.log('ERR',e.stack.slice(0,500))});
 await p.addInitScript(()=>{const real=requestAnimationFrame.bind(window);window.__man=false;window.requestAnimationFrame=f=>{if(window.__man){window.__f=f;return 1}return real(t=>{if(window.__man)window.__f=f;else f(t)})};localStorage.setItem('gugu3','{"q":1,"snd":false,"tut":false,"op":2}')});

@@ -4,7 +4,7 @@
   'use strict';
   const G = window.GUGU, T3 = THREE, FX = G.fx, R = Math.random, $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // 연기 벽: 처음 기다리는 시간, 빠르기(m/초), 가장 멀리 뒤처지는 거리, 닫힌 장막 앞에 남겨 두는 자리, 그 안에서 1초에 깎이는 목숨, 장막이 걷히는 남은 마릿수
-  const WALL = { wait: 7, v: 1, back: 24, room: 9, dps: 6 }, LEFT = 1;
+  const WALL = { wait: 7, v: 1, back: 24, room: 9, dps: 14 }, LEFT = 1;
   const X = G.road = { on: false, i: 0, wall: 999, open: [], t: 0 }; let c = null, D = null, veils = [], front = null, told = 0, hurtT = 0;
 
   const sheet = (w, h, col) => {
@@ -30,8 +30,9 @@
   // 다음에 갈 곳: 열린 길목이나 역 입구
   X.goal = () => { if (!X.on) return null; if (G.end.on) return D.goal; const k = D.gates[X.i]; return k && X.open[X.i] ? [(k[1] + k[2]) / 2, 0, k[0] - 1] : null; };
   X.arrived = () => { const P = c.P; return P.x > D.in[0] && P.x < D.in[1] && P.z < D.in[2]; };
-  X.step = dt => {
-    if (!X.on) return; const P = c.P, n = D.gates.length, end = G.end.on; X.t += dt; const k = D.gates[X.i], left = c.left();
+  X.step = (dt, rest) => {
+    if (!X.on) return; if (rest) { const v = veils[0]; if (c.P.z < v.z + 0.75) c.P.z = v.z + 0.75; return; }   // 연습하는 동안에는 연기 벽이 오지 않는다
+    const P = c.P, n = D.gates.length, end = G.end.on; X.t += dt; const k = D.gates[X.i], left = c.left();
     // 장막: 거의 다 끄면 걷히고, 지나가면 다음 길목이 시작된다
     if (k && !X.open[X.i] && X.t > 1.5 && left <= LEFT) { X.open[X.i] = true; G.audio.play('fan'); c.toast('길이 열렸다! 앞으로', 'good', 2); for (let i = 0; i < 26; i++) FX.smoke(k[1] + R() * (k[2] - k[1]), R() * 3, k[0] + R() - 0.5, 4, 0.4); }
     if (k && X.open[X.i] && P.z < k[0] - 1.6) { X.i++; X.t = 0; c.next(D.names[X.i]); }

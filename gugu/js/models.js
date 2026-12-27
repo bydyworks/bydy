@@ -99,7 +99,7 @@
   // 받아서 푼다. 푼 뒤에는 받은 글자를 버린다
   const load = n => open[n] = open[n] || (async () => { try { if (!has(n) && await fetchM(n)) { G.MODELS[n] = await unpack(D[n]); D[n] = 0; } } catch (e) { console.error(n, e); } open[n] = null; })();
   // 단계에 나오는 캐릭터와 흡연구역 사람들
-  const cast = i => { const s = G.STAGES[i], b = (G.MAPS[s.map] || {}).BOOTH, w = [...s.waves.flat().map(q => q[1].replace('!', '')), ...(s.den ? ['d1', 'd2', 'd3', 'd4', s.boss] : [])], k = [...w, ...w.flatMap(q => (G.TYPES[q].calls || []).flatMap(c => c[2])), ...(b ? b.who || ['p1', 'p2', 'p3', 'p4'] : [])]; return [...new Set(k.map(q => G.TYPES[q].model))]; };
+  const cast = i => { const s = G.STAGES[i], b = (G.MAPS[s.map] || {}).BOOTH, w = [...s.waves.flat().map(q => q[1].replace('!', '')), ...(s.den ? [...(s.mobs || ['d1', 'd2', 'd3', 'd4']), s.boss] : [])], k = [...w, ...w.flatMap(q => (G.TYPES[q].calls || []).flatMap(c => c[2])), ...(b ? b.who || ['p1', 'p2', 'p3', 'p4'] : [])]; return [...new Set(k.map(q => G.TYPES[q].model))]; };
   async function need(names, step) {
     await Promise.all(names.map(async n => { await load(n); if (step) step(); }));
     for (const n of names) if (!G.MODELS[n]) { const s = n.startsWith('man') && Object.keys(G.MODELS).find(k => k.startsWith('man')) || 'pigeon'; G.MODELS[n] = { ...G.MODELS[s], sub: true }; }
@@ -111,7 +111,7 @@
   G.loadModels = async step => {
     const mk = { pigeon: procPigeon, bird: procBird, hydrant: procHydrant, candy: procCandy, mop: procMop, ...procGun };
     G.MODELS = {}; mk.truck = () => assemble([{ g: bx(2, 2.2, 5.2), c: 9, at: [0, 1.2, 0], k: 'a' }], still, [0, 0, 0]);
-    const real = ['pigeon', 'pump', 'rotary', 'ext', 'hydrant', 'truck', 'mop'], first = cast(0).filter(n => !mk[n]), all = real.length + first.length; let k = 0; const up = () => step && step(++k / all);
+    const real = ['pigeon', 'pump', 'rotary', 'ext', 'hydrant', 'truck', 'mop'], first = cast(G.ORDER[0]).filter(n => !mk[n]), all = real.length + first.length; let k = 0; const up = () => step && step(++k / all);
     await Promise.all(real.map(async n => { await load(n); up(); }));
     for (const n in mk) if (!G.MODELS[n]) G.MODELS[n] = mk[n]();
     await need(first, up);

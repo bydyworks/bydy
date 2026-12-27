@@ -256,7 +256,7 @@
   }
   gx.enter = st => {
     const want = G.MAP === MAP && !gx.dead && gx.lv < LEVEL.length; if (!want) return gx.leave();
-    fine = made ? fine : gx.lv < 3; const l = Math.hypot(...st.dir); u.sunD.value.set(...st.dir).divideScalar(l); u.sunC.value.set(...st.sun); const F = G.MAPS[MAP].FOUNT; u.fnt.value.set(F.x, F.r, F.z);
+    fine = made ? fine : gx.lv < 3; const l = Math.hypot(...st.dir); u.sunD.value.set(...st.dir).divideScalar(l); u.sunC.value.set(...st.sun); const F = G.MAPS[MAP].FOUNT; F ? u.fnt.value.set(F.x, F.r, F.z) : u.fnt.value.set(-99, 0.01, -99);
     if (!made) { u.shS.value = u.dyS.value = noShadow; u.reT.value = black; u.noiT.value = noise(); sky(); trees(); garage(); wetInit(); fxInit(); foli = G.MAPS[MAP].group.children.filter(o => o.userData.leaf || o.userData.car); made = true; skins(); }
     gx.on = true; for (const o of G.MAPS[MAP].group.children) { if (o.userData.hi) o.material = o.userData.hi; if (o.renderOrder === 4) { o.userData.lo ||= o.material; o.material = fount(); } } for (const o of foli) o.visible = false; tree.visible = dome.visible = cars.visible = true; for (const o of cars.children) if (o.userData.at) { const L = [0, 0, 0]; G.lightAt(...o.userData.at, L); o.material.uniforms.amb.value.set(...L.map((q, i) => Math.max(0.42, q - st.sun[i] * 0.75 * G.sunK) ** 2 * 1.25)); } G.sky.visible = false; dcOld ||= G.fx.dcM.material; G.fx.dcM.material = stain(); G.fx.pts.material = fxNew; G.fx.trM.material = trNew; if (blob) blob.visible = true;
     for (const a of G.actors) a.skin(); sunShadow(); wipe(); rd.setRenderTarget(null); G.resize(); G.canvas.style.imageRendering = 'auto'; rich();

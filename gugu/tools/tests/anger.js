@@ -7,7 +7,7 @@ const hud=()=>p.evaluate(()=>({목숨:document.querySelector('#air').textContent
 await p.evaluate(async()=>{const G=GUGU,D=G.dbg;D.S.air=100;await D.loadStage(0);D.run();D.pend.length=0;for(const e of G.enemies())if(!e.legal){e.x=1e3;e.gone=true;e.a.mesh.visible=false}});
 await p.waitForTimeout(4000);console.log(k,'가만히 4초',JSON.stringify(await hud()));
 for(const a of [0,20,45,70,90]){await p.evaluate(a=>{GUGU.dbg.S.air=100-a},a);await p.waitForTimeout(350);console.log(k,'마신 연기',a,JSON.stringify(await hud()));await p.screenshot({path:D+'AN_'+k+a+'.png'})}
-await p.evaluate(()=>{const D=GUGU.dbg;D.S.air=6;GUGU.haz.on.hit(9,D.P.x,D.P.z-3,true)});
+await p.evaluate(()=>{const D=GUGU.dbg;D.S.air=6;GUGU.haz.on.hit(90,D.P.x,D.P.z-3,true)});
 for(const t of [250,650,1000]){await p.waitForTimeout(t);console.log(k,'쓰러지는 중',JSON.stringify(await hud()));await p.screenshot({path:D+'AN_'+k+'_f'+t+'.png'})}
 await p.evaluate(()=>GUGU.pause());await p.waitForFunction(()=>GUGU.dbg.mode==='over',null,{timeout:15000});await p.waitForTimeout(500);console.log(k,'결과',await p.evaluate(()=>document.querySelector('#title').textContent+' | '+document.querySelector('#desc').textContent.slice(0,60)+' | '+document.querySelector('#overlay').className));await p.screenshot({path:D+'AN_'+k+'_over.png'});
 await p.waitForTimeout(900);await p.click('#go');await p.waitForFunction(()=>GUGU.dbg.mode==='play',null,{timeout:20000}).catch(()=>console.log(k,'다시 시작 안 됨'));await p.waitForTimeout(400);console.log(k,'다시 도전',JSON.stringify(await hud()),await p.evaluate(()=>document.querySelector('#overlay').className));await p.close()};

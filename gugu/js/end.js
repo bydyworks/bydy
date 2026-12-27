@@ -8,12 +8,14 @@
   const X = G.end = { on: false, t: 0, mk: 0 }; let from = null, bow = null, st = null, day = false, fog0 = new T3.Color();
 
   // 탁한 정도 mk: 물결이 갈수록 0에서 1(보스)로, 끝나면 -1(맑음)로 간다. 너구리굴은 제 안개를 따로 쓴다
-  X.reset = s => { st = s; X.on = false; X.mk = 0.12; day = false; from = null; fog0.set(s.fog); if (bow) bow.visible = false; $('sun').className = ''; $('word').className = ''; G.audio.bright(false); };
+  X.reset = s => { st = s; X.on = false; X.mk = 1.5; day = false; from = null; fog0.set(s.fog); if (bow) bow.visible = false; $('sun').className = ''; $('word').className = ''; G.audio.bright(false); };
   X.air = (dt, want) => {
-    if (!st) return; if (X.on) want = -1; X.mk += clamp(want - X.mk, -dt * (X.on ? 0.75 : 1), dt * 0.12); if (st.den) return;
-    const m = X.mk, k = Math.max(0, m), c = Math.max(0, -m), S = G.shared, l = (fog0.r + fog0.g + fog0.b) / 3; S.fogD.value = st.dens * (1 - 0.8 * c) + Math.max(0.006, 0.02 - st.dens * 0.5) * k; S.gain.value = (1 - 0.12 * k) * (1 + (day ? 0.32 : 0.2) * c);
-    S.fogC.value.copy(day ? CLEAR.set(0xb7d3e4) : fog0).lerp(GREY.setRGB(l * 1.02, l, l * 0.92), 0.7 * k);
+    if (!st) return; if (X.on) want = -1; X.mk += clamp(want - X.mk, -dt * (X.on ? 0.75 : 0.13), dt * 0.12); if (st.den && !st.open) return;
+    const m = X.mk, k = Math.max(0, m), c = Math.max(0, -m), S = G.shared, l = (fog0.r + fog0.g + fog0.b) / 3, g = Math.max(0.07, l); S.fogD.value = st.dens * (1 - 0.8 * c) + Math.max(0.012, 0.03 - st.dens * 0.5) * k; S.gain.value = (1 - 0.12 * k) * (1 + (day ? 0.32 : 0.2) * c);
+    S.fogC.value.copy(day ? CLEAR.set(0xb7d3e4) : fog0).lerp(GREY.setRGB(g * 1.02, g, g * 0.92), 0.7 * Math.min(1, k));
   };
+  // 거리에 떠다니는 담배 연기. 단계에 막 들어섰을 때 가장 짙다
+  X.haze = P => { if (X.mk < 0.1 || R() > X.mk * 0.3) return; const a = R() * 6.283, q = 3 + R() * 9, x = P.x + Math.sin(a) * q, z = P.z + Math.cos(a) * q, y = G.world.floorAt(x, z); if (y < -3) return; FX.p(x, y + 0.3 + R() * 2.2, z, R() - 0.5, 0.06, R() - 0.5, 3.4, 1.5, 0.74, 0.73, 0.7, 0.13 + 0.06 * X.mk, 1, 0, 0.55); };
   X.start = (c, e) => {
     if (X.on) return; X.on = true; X.t = 0; X.c = c; from = [e.x, e.y, e.z]; X.long = c.last; X.sky = X.birds = X.said = false; X.mk = Math.max(X.mk, 0.6);
     for (let i = 0; i < 70; i++) { const a = i / 70 * 6.283, v = 7 + R() * 7; FX.p(e.x, e.y + 0.5 + R(), e.z, Math.sin(a) * v, 1.5 + R() * 4, Math.cos(a) * v, 0.9 + R() * 0.5, 0.05 + R() * 0.07, 0.75, 0.95, 1, 0.95, 0, 9); } G.audio.play('bomb');
@@ -28,7 +30,7 @@
     }
     for (const e of c.foes()) if (Math.hypot(e.x - from[0], e.z - from[2]) < r || t > 2.6) c.douse(e, from);
     if (on(1.1)) { $('sun').className = IN[st.map] ? 'on in' : 'on'; if (DAY[st.map]) { day = true; c.sky(DAY[st.map]); } G.audio.play('win'); G.audio.bright(true); if (!IN[st.map]) rainbow(P); }
-    if (on(1.5)) { $('word').textContent = X.long ? '하늘이 열렸다!' : '맑아졌다!'; $('word').className = 'on'; }
+    if (on(1.5)) { $('word').textContent = 'CLEAR!'; $('word').className = 'on'; }
     if (bow && bow.visible) bow.material.uniforms.a.value = clamp((t - 1.6) / 1.6, 0, 1);
     if (t > 1.4 && (t * 4 | 0) !== (t0 * 4 | 0) && t < (X.long ? 6 : 3.4)) { const a = P.yaw + Math.PI + (R() - 0.5) * 1.5, d = 7 + R() * 9; c.bird(P.x + Math.sin(a) * d, P.y + (IN[st.map] ? 0.4 : 0.5 + R() * 3), P.z + Math.cos(a) * d, a); if (R() < 0.4) G.audio.play('wings'); }
     if (day) for (const o of c.decor) if (o.visible) o.position.y -= raw * 7;   // 거대한 담배들이 가라앉는다

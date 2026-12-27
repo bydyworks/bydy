@@ -65,6 +65,8 @@
   #goo { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } #goo canvas { position: absolute; top: 2%; width: min(64vw, 112vh); image-rendering: pixelated; transform: translate(-50%, 0); animation: splat .18s; } #goo canvas.off { transition: .3s ease-in; translate: 90vw -20vh; rotate: 40deg; } @keyframes splat { from { scale: .4; } 70% { scale: 1.12; } }
   /* 끝날 때 드는 햇살과 한마디 */
   #sun { position: absolute; inset: 0; opacity: 0; pointer-events: none; mix-blend-mode: screen; background: radial-gradient(ellipse 75% 95% at 88% -8%, rgba(255,240,190,.95), rgba(255,214,130,.35) 45%, rgba(255,200,120,0) 78%); } #sun.on { opacity: .5; animation: sunin 2.2s ease-out; } #sun.on.in { opacity: .22; } @keyframes sunin { 0% { opacity: 0; } 18% { opacity: 1; background-color: rgba(255,248,225,.75); } 100% { background-color: transparent; } }
+  /* 주인공의 혼잣말: 얼굴에서 나온 말풍선 */
+  #say { position: absolute; left: calc(var(--l) + 136px); bottom: calc(var(--b) + var(--say, 62px)); max-width: min(56vw, 480px); padding: 9px 14px; background: #fffbe8; color: #1b1d25; border: 3px solid #14161b; font-size: clamp(15px, 4.6vmin, 25px); line-height: 1.35; word-break: keep-all; text-shadow: none; opacity: 0; transform: translateY(8px); transition: .2s; pointer-events: none; z-index: 2; } #say::after { content: ""; position: absolute; left: 22px; bottom: -11px; width: 14px; height: 14px; background: inherit; border: solid #14161b; border-width: 0 3px 3px 0; transform: rotate(45deg); } #say.on { opacity: 1; transform: none; }
   #word { position: absolute; left: 0; right: 0; top: 20%; text-align: center; opacity: 0; pointer-events: none; font-size: min(19vmin, 13vw); line-height: 1; color: #fffbe8; text-shadow: 0 .05em 0 #2b8fb8, 0 0 .35em rgba(20,90,130,.75); transition: opacity .4s; } #word.on { opacity: 1; animation: popin .3s; }
   #fury { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .25s; background: radial-gradient(ellipse at center, rgba(46,50,52,0) 38%, rgba(38,42,44,.94) 104%); }
   #ko { position: absolute; inset: 0; z-index: 6; display: none; overflow: hidden; pointer-events: none; text-align: center; line-height: 1; white-space: nowrap; background: radial-gradient(circle, rgba(196,206,206,.42), rgba(44,50,54,.92)); } #ko.on { display: block; animation: koin .3s ease-out; } @keyframes koin { 0% { opacity: 0; } 40% { opacity: 1; background-color: #eef3f2; } 100% { background-color: transparent; } }
@@ -108,8 +110,9 @@
 <body>
 <div id="wrap">
   <canvas id="view"></canvas>
-  <div id="sun"></div><div id="haze"></div><div id="fury"></div><div id="ko"><b>0</b><p><span>콜록콜록...</span> <span>콜록...!!</span></p></div><div id="smear"></div><div id="goo"></div><div id="volt"></div><div id="den" class="hidden"><b id="denN">0</b><span>/100</span><div class="track"><i id="denF"></i></div></div><div id="road" class="hidden"><span>집</span><div><i id="roadS"></i><u id="roadG"></u><b id="roadP"></b></div><span>역</span></div><div id="rail">열차가 들어옵니다</div><div id="combo"><b id="comboN">0</b><span id="comboT">콤보</span></div>
+  <div id="sun"></div><div id="haze"></div><div id="fury"></div><div id="ko"><b>0</b><p><span>콜록콜록...</span> <span>콜록...!!</span></p></div><div id="smear"></div><div id="goo"></div><div id="volt"></div><div id="den" class="hidden"><b id="denN">0</b><span id="denM">/100</span><div class="track"><i id="denF"></i></div></div><div id="road" class="hidden"><span>집</span><div><i id="roadS"></i><u id="roadG"></u><b id="roadP"></b></div><span>역</span></div><div id="rail">열차가 들어옵니다</div><div id="combo"><b id="comboN">0</b><span id="comboT">콤보</span></div>
   <div id="word"></div>
+    <div id="say"><span id="sayT"></span></div>
   <div class="hud" id="marks"></div>
   <div class="hud" id="pops"></div>
   <div class="hud">
