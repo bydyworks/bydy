@@ -196,11 +196,11 @@
     const groups = {};
     for (const f of faces) (groups[f.tex + (f.b.glass ? '|g' : f.b.car ? '|c' : '')] ||= []).push(f);
     for (const key in groups) {
-      const pos = [], uv = [], uv2 = [], idx = [], nor = [], tex = key.split('|')[0], size = G.TEXSIZE[tex];
+      const pos = [], uv = [], uv2 = [], idx = [], nor = [], glo = [], tex = key.split('|')[0], size = G.TEXSIZE[tex];
       for (const f of groups[key]) {
         const v0 = pos.length / 3, b = f.b;
         for (const [s, t] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
-          const p = [0, 0, 0]; p[f.axis] = f.at; p[f.ua] = b.min[f.ua] + f.w * s; p[f.va] = b.min[f.va] + f.h * t; pos.push(...p); nor.push(f.axis === 0 ? f.dir : 0, f.axis === 1 ? f.dir : 0, f.axis === 2 ? f.dir : 0);
+          const p = [0, 0, 0]; p[f.axis] = f.at; p[f.ua] = b.min[f.ua] + f.w * s; p[f.va] = b.min[f.va] + f.h * t; pos.push(...p); glo.push(f.glow ? 1 : 0); nor.push(f.axis === 0 ? f.dir : 0, f.axis === 1 ? f.dir : 0, f.axis === 2 ? f.dir : 0);
           const mir = (f.axis === 0 && f.dir > 0) || (f.axis === 2 && f.dir < 0);       // 글자가 뒤집히지 않게
           if (size) { const u = p[f.ua] / size; uv.push(mir ? -u : u, (f.axis === 1 ? -p[f.va] : p[f.va] - (tex === 'store' || tex === 'shutter' ? 0.6 : 0)) / size); }
           else uv.push(mir ? 1 - s : s, f.axis === 1 ? 1 - t : t);
@@ -210,7 +210,7 @@
         idx.push(...(flip2 ? [v0, v0 + 2, v0 + 1, v0, v0 + 3, v0 + 2] : [v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3]));
       }
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); { const a = new THREE.Float32BufferAttribute(uv2, 2); g.setAttribute('aLight', a); g.setAttribute('uv1', a); } g.setIndex(idx);
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); { const a = new THREE.Float32BufferAttribute(uv2, 2); g.setAttribute('aLight', a); g.setAttribute('uv1', a); g.setAttribute('aGlow', new THREE.Float32BufferAttribute(glo, 1)); } g.setIndex(idx);
       const glass = key.endsWith('|g');
       const m = new THREE.ShaderMaterial({
         uniforms: { map: { value: G.TEX[tex] }, lightTex: { value: lmTex }, ...shared }, transparent: glass, depthWrite: !glass, side: glass ? THREE.DoubleSide : THREE.FrontSide,

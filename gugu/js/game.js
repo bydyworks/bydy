@@ -861,7 +861,7 @@
   async function loadStage(i, show) {
     mode = 'load'; stageBase = S.score; S.stage = i; S.wave = 0; S.air = 100; const st = G.STAGES[i]; $('load').classList.remove('hidden'); $('loadT').textContent = st.name + ' 준비 중'; clearAll(); den = null; $('den').classList.add('hidden'); $('combo').className = ''; W.use(st.map || 'town'); mapInit(); A.room(st.air || st.map); G.shared.gain.value = 1; G.shared.fogM.value = 0.9;
     const bar = p => { $('loadF').className = ''; $('loadF').style.width = p * 100 + '%'; }, more = G.stageModels(i, bar); if (more) { bar(0); await more; }
-    await W.bake(st, bar); G.shared.fogC.value.set(st.fog); G.shared.fogD.value = st.dens; setSky(st.sky); X.reset(st); G.sky = skyM; if (G.gfx.want === undefined) G.gfx.start(opt.q); G.gfx.enter(st);
+    if (G.gfx.want === undefined) G.gfx.start(opt.q); const art = G.gfx.ready(st.map); await W.bake(st, bar); await art; G.shared.fogC.value.set(st.fog); G.shared.fogD.value = st.dens; setSky(st.sky); X.reset(st); G.sky = skyM; G.gfx.enter(st);
     if (!st.open) spawnLegal(); S.time = 0; quiet = noiseT = smearT = 0; mopT = 9; mopHit = true; ungoo(true); spitG = 4; stuck = false; S.spitN = S.spitC = 0; flowT = 0; found = false; trainReset(); showReset(); Rd.reset(roadC); bombReset(); hydReset(); sayT = 0; $('say').className = ''; if (show) X.mk = 0; else { sayT = st.say ? 1.1 : 0; if (st.den) denStart(st); else wave(); } if (!S.owned[1]) item('rotary', G.SPOTS.rotary); if (S.owned[2] && !(S.ext > 0)) S.ext = 100; extLast = null; extT = EXT.first; if (i !== G.ORDER[0] && !S.owned[2]) item('ext', G.SPOTS.ext); for (const o of decor) { o.visible = (st.strange || 0) >= o.userData.lv; o.position.y = G.VOID ? -6 : 0; }
     for (const p of props) { if (p.m !== G.MAP) continue; G.lightAt(p.at[0], p.at[1], lit); p.a.u.lit.value.set(lit[0] + 0.1, lit[1] + 0.1, lit[2] + 0.1); if (p.a.u.sunK) p.a.u.sunK.value = G.sunK; if (p.mat) p.mat.color.setRGB(...lit.map(v => Math.min(1.2, v + 0.1))); }
     Object.assign(P, { x: G.START.x, y: G.START.y, z: G.START.z, yaw: G.START.yaw, pitch: 0, vx: 0, vy: 0, vz: 0, ground: true }); eyeY = P.y; safe = [P.x, P.y, P.z]; waveT = 0; S.water = 100; S.complaints = 0; S.combo = 0; haze = shake = 0; $('load').classList.add('hidden');
@@ -945,9 +945,9 @@
   // 나뭇잎 덩어리와 카페 파라솔
   function foliage() {
     const add = (g, tex, x, y, z) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { map: { value: G.TEX[tex] }, lit: { value: new V3(1, 1, 1) }, ...G.shared }, vertexShader: 'varying vec2 vU; varying vec3 vW; varying float vD; void main(){ vU=uv*3.; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vec4 e=viewMatrix*w; vD=-e.z; gl_Position=projectionMatrix*e; }', fragmentShader: `uniform sampler2D map; uniform vec3 lit; varying vec2 vU; ${G.GLSL_FOG} void main(){ vec3 n=normalize(cross(dFdx(vW),dFdy(vW))); gl_FragColor=vec4(fogged(texture2D(map,vU).rgb*(lit*(.72+.42*n.y)+dyn())),1.); }` })); m.position.set(x, y, z); M.group.add(m); props.push({ a: { u: m.material.uniforms }, m: M.name, at: [x, z] }); }; let M;
-    for (const k of ['town', 'city', 'alley', 'school']) { M = G.MAPS[k];
+    for (const k in G.MAPS) { M = G.MAPS[k];
     for (const [x, z, y = z > 28 ? 0 : 0.6] of M.TREES) { for (const [dx, dy, dz, r] of [[0, 3.3, 0, 1.25], [0.75, 2.8, 0.35, 0.85], [-0.7, 2.9, -0.3, 0.9], [0.1, 4.2, 0.1, 0.8]]) { const g = new THREE.IcosahedronGeometry(r, 1); add(g, 'leaf', x + dx, y + dy, z + dz); M.group.children.at(-1).userData.leaf = true; } }
-    M.TABLES.forEach(([x, z, y = 1], i) => add(new THREE.ConeGeometry(1.35, 0.55, 8), i % 2 ? 'tarp' : 'red', x, y + 2.3, z)); }
+    (M.TABLES || []).forEach(([x, z, y = 1], i) => add(new THREE.ConeGeometry(1.35, 0.55, 8), i % 2 ? 'tarp' : 'red', x, y + 2.3, z)); }
   }
   // 이상한 세상: 건물 너머로 솟은 거대한 담배들
   function strange() {

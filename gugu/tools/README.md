@@ -44,6 +44,7 @@
 - `node tools/tests/maps.js city|sub|school|alley|roof|plant [x,y,z,yaw ...]` 지도 점검: 길이 다 이어지나, 끼는 곳이 없나, 사진
 - `node tools/tests/learn.js` 연습을 끝까지 해 보기, `node tools/tests/learn3.js` 연습 자리 검사, `node tools/tests/fixes.js` 낭떠러지·다리·보스 길 검사(빨리 감기)
 - `node tools/tests/sound.js [fx|mus]` 소리 파일을 다 받나, 모든 소리가 오류 없이 나나, 크기가 넘치지 않나. 녹음은 `out/snd_*.wav`
+- `node tools/tests/view.js <단계> <이름> "x,z,yaw,pitch;…" [화질]` 어느 단계든 정한 자리에서 그림 찍기
 - `node tools/tests/gfx.js` 고운 화면을 켜고 끄기, 느릴 때 내려가기, 셰이더 실패, 화질 설정. `node tools/tests/look.js <이름> [화질 칸] [가로x세로] [장면,장면]` 1단계의 정해진 자리에서 같은 장면을 찍는다(전후 비교용)
 - `node tools/tests/day.js [가로x세로] [단계,단계]` 단계마다 연기 속 시작, 대사, 숫자가 다시 차지 않는지
 - `node tools/tests/road.js [가로x세로]` 나아가는 단계: 장막, 뒤따르는 연기, 보스, 역 입구까지. 자리마다 사진을 찍는다
