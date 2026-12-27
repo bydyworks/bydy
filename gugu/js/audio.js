@@ -147,11 +147,20 @@
   };
 
   // 배경 음악: 직접 지은 곡. 근음 바로 위 반음과 트라이톤으로 조이고, 상황에 따라 마디마다 층이 쌓인다
-  // 0 아무도 못 봄: 낮은 첼로와 심장 같은 북 / 1 들켰다: 짧게 끊는 첼로 / 2 셋 이상: 큰북과 호른 / 3 여섯 이상이나 폐가 35 밑: 16분음과 높은 현
+  // 0 아무도 못 봄: 낮은 첼로와 심장 같은 북 / 1 들켰다: 짧게 끊는 첼로 / 2 셋 이상: 큰북과 호른 / 3 여섯 이상이나 목숨이 35 밑: 16분음과 높은 현
   let next = 0, beat = 0, lv = 0, calm = 0; const KEY = [[138, 0], [142, 2], [134, -2], [146, 3], [150, 1], [128, -3], [140, 1]], _ = null;   // 단계별 빠르기와 근음(D에서 반음)
   const RIFF = [[0, _, 0, 0, _, 1, 0, _, 0, 0, _, 6, _, 5, 1, _], [0, _, 0, 0, _, 1, 0, _, 3, _, 4, _, 5, _, 6, 6], [0, 0, _, 0, 0, _, 3, _, 1, 1, _, 1, 0, _, 6, 5], [0, 0, _, 0, 0, _, 1, _, 8, _, 6, _, 5, _, 1, _]], FORM = [0, 0, 0, 1, 0, 0, 0, 1, 2, 2, 2, 3, 2, 2, 3, 1];
   const KICK = { 0: 1, 3: 1, 6: 1, 8: 1, 11: 1 }, key = () => KEY[G.S && G.S.stage || 0] || KEY[0], root = () => 73.42 * 2 ** ((key()[1] + (A.boss ? 1 : 0)) / 12);
   A.level = () => lv;
+  // 단계를 끝내면 같은 근음의 밝은 화음(으뜸, 딸림, 버금딸림)으로 바뀐다
+  let sunny = false; A.bright = v => { if (v === sunny) return; sunny = v; beat = 0; lv = calm = 0; next = C ? C.currentTime + (v ? 1.5 : 0) : 0; };
+  function bright(i, bar, d, s, D, st) {
+    const [o, m] = [[0, 4], [7, 4], [9, 3], [5, 4]][bar % 4], f = k => D * st(o + k - (o > 6 ? 12 : 0)), arp = [0, 7, 12, 12 + m, 19, 12 + m, 12, 7];
+    if (!bank.mus) { if (i % 2 === 0) tone('triangle', f(arp[i / 2]) * 2, f(arp[i / 2]) * 2, 0.22, s * 2.5, d, mus, 0.01); if (i === 0) for (const k of [0, m, 7]) tone('triangle', f(k) * 2, f(k) * 2, 0.12, s * 15, d, mus, s * 2); return; }
+    if (i % 2 === 0) ins('spic', f(arp[i / 2]) * 2, i % 8 ? 0.6 : 0.85, 0.5, d);
+    if (i === 0) { ins('cello', f(0), 0.8, s * 15, d, s, 0.4); ins('horn', f(12), 0.46, s * 14, d, s * 2, 0.4); ins('horn', f(12 + m), 0.42, s * 14, d, s * 2, 0.4); ins('violin', f(24 + (bar % 8 > 3 ? 7 : m)), 0.42, s * 14, d, s * 2, 0.5); ins('drum', 0, 0.7, 0.5, d); }
+    if (i % 8 === 4) ins('tamb', 0, 0.3, 0.2, d); if (i === 8 && bar % 2) ins('timp', 0, 0.35, 0.8, d);
+  }
   // 실제 악기로 한 박(16분음)씩 연주한다
   function band(i, bar, d, s, D, st) {
     const n = RIFF[FORM[bar % 16]][i], end = bar % 8 === 7, acc = n > 0 || i === 0;
@@ -165,11 +174,12 @@
     if (lv > 2 && i === 0) { ins('violin', D * (bar % 2 ? st(30) : 8), 0.24, s * 7, d, s * 1.5, 0.2); ins('violin', D * st(bar % 2 ? 31 : 25), 0.22, s * 7, d + s * 8, s * 1.5, 0.2); }
   }
   function seq() {
-    if (!C || C.state !== 'running') return; const s = 60 / (key()[0] + (A.boss ? 8 : 0)) / 4; if (next < C.currentTime - 0.3) next = C.currentTime;
+    if (!C || C.state !== 'running') return; const s = 60 / (sunny ? 116 : key()[0] + (A.boss ? 8 : 0)) / 4; if (next < C.currentTime - 0.3) next = C.currentTime;
     while (next < C.currentTime + 0.25) {
       const i = beat % 16, bar = beat / 16 | 0, d = Math.max(0, next - C.currentTime), D = root(), st = k => 2 ** (k / 12);
       if (i === 0) { const want = !G.playing ? 0 : A.boss ? 3 : A.heat; if (want >= lv) { lv = want; calm = 0; } else if (++calm > 1) { lv--; calm = 0; } A.cut.frequency.setTargetAtTime([900, 1900, 3000, 4600][lv], C.currentTime + d, 0.1); }   // 올라갈 때는 바로, 내려갈 때는 두 마디 기다렸다가
-      if (A.on && A.music && bank.mus) band(i, bar, d, s, D, st);
+      if (sunny) { if (A.on && A.music) bright(i, bar, d, s, D, st); }
+      else if (A.on && A.music && bank.mus) band(i, bar, d, s, D, st);
       else if (A.on && A.music && bank.mus === false) {
         const n = RIFF[FORM[bar % 16]][i], end = bar % 8 === 7;
         if (i === 0) { tone('sawtooth', D, D, 0.16, s * 15, d, mus, s * 2); tone('sawtooth', D * 1.008, D * 1.008, 0.16, s * 15, d, mus, s * 2); tone('triangle', D * st(lv ? 13 : 7), D * st(lv ? 13 : 7), 0.12, s * 14, d, mus, s * 5); }
