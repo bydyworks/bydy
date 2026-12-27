@@ -3,7 +3,7 @@
   'use strict';
   const G = window.GUGU;
   // 지금 쓰는 지도. compile이 만든 묶음을 use가 바꿔 끼운다
-  let solid, N, A, ON, OA, faces, AH, lmData, lmTex, grid, sunG; const LUX = 0.5, AW = 1024, GW = 52, GH = 40;
+  let solid, N, A, ON, OA, faces, AH, lmData, lmTex, grid, sunG; const LUX = 0.5, AW = 1024; let GW = 52, GH = 40;
   // 면 6개: 축, 방향, 이름
   const FACES = [[0, 1, 'right'], [0, -1, 'left'], [1, 1, 'top'], [2, 1, 'front'], [2, -1, 'back'], [1, -1, 'bottom']];
   function compile(B, SX, SZ) {
@@ -32,7 +32,7 @@
   const lmData = new Uint8Array(AW * AH * 4), lmTex = new THREE.DataTexture(lmData, AW, AH);
   lmTex.magFilter = lmTex.minFilter = THREE.LinearFilter; lmTex.colorSpace = THREE.NoColorSpace;
 
-  return { solid, N, A, ON, OA, faces, AH, lmData, lmTex, grid: new Float32Array(GW * GH * 3), sunG: new Float32Array(GW * GH) };
+  return { solid, N, A, ON, OA, faces, AH, lmData, lmTex, GW: Math.max(52, SX), GH: Math.max(40, SZ), grid: new Float32Array(Math.max(52, SX) * Math.max(40, SZ) * 3), sunG: new Float32Array(Math.max(52, SX) * Math.max(40, SZ)) };
   }
 
   // 지나가는 급행이 시선과 물줄기를 막는 구간 [x0, x1]. 몸이 닿는 것은 game.js stepTrain이 따로 처리한다
@@ -98,7 +98,7 @@
   }
   // ---------- 길찾기 ----------
   // 반 미터 칸마다 바닥 높이를 재 두고, 목표에서 거꾸로 번져 나간 거리로 어느 지도에서나 길을 찾는다
-  const FN = 0.5, FW = 104, FH = 80; let flow = null;
+  const FN = 0.5; let FW = 104, FH = 80, flow = null;
   const cell = (x, z) => Math.min(FH - 1, Math.max(0, z / FN | 0)) * FW + Math.min(FW - 1, Math.max(0, x / FN | 0));
   function flowInit() {
     const H = new Float32Array(FW * FH).fill(-9), w = Math.min(FW, G.SIZE[0] / FN), h = Math.min(FH, G.SIZE[1] / FN), R = G.BOOTH && G.BOOTH.r;
@@ -222,7 +222,7 @@
   }
   // 지도 바꾸기: 충돌, 빛, 자리표가 한꺼번에 바뀐다
   function use(name) {
-    const m = G.MAPS[name]; m.c ||= compile(m.BRUSHES, ...m.SIZE); ({ solid, N, A, ON, OA, faces, AH, lmData, lmTex, grid, sunG } = m.c); G.useKeys(name); G.MAP = name; gi = solid.findIndex(b => b.gate); gate(0, 0); if (gi >= 0) gateY(-99, -98); flow = null;
+    const m = G.MAPS[name]; m.c ||= compile(m.BRUSHES, ...m.SIZE); ({ solid, N, A, ON, OA, faces, AH, lmData, lmTex, grid, sunG, GW, GH } = m.c); FW = GW * 2; FH = GH * 2; G.useKeys(name); G.MAP = name; gi = solid.findIndex(b => b.gate); gate(0, 0); if (gi >= 0) gateY(-99, -98); flow = null;
     for (const k in G.MAPS) if (G.MAPS[k].group) G.MAPS[k].group.visible = k === name; Object.assign(G.world, { solid, faces: faces.length, atlas: [AW, AH] });
   }
   G.world = { overlap, move, ray, sees, floorAt, bake, build, fallback, use, gate, flowTo, flowNext, walkable, open: (x, z) => { if (!flow) flowInit(); const c = near(cell(x, z)); return c < 0 ? [x, z] : [(c % FW + 0.5) * FN, ((c / FW | 0) + 0.5) * FN]; }, get flow() { if (!flow) flowInit(); return flow; } }; use('town');

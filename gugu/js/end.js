@@ -4,7 +4,7 @@
   'use strict';
   const G = window.GUGU, T3 = THREE, FX = G.fx, R = Math.random, $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // DAY: 끝나면 하늘까지 바뀌는 단계. IN: 지붕이 있어 하늘이 안 보이는 단계
-  const DAY = { roof: 'day', plant: 'day' }, IN = { sub: 1, den: 1 }, GREY = new T3.Color(), CLEAR = new T3.Color();
+  const DAY = { roof: 'day', plant: 'day', road: 'day' }, IN = { sub: 1, den: 1 }, GREY = new T3.Color(), CLEAR = new T3.Color();
   const X = G.end = { on: false, t: 0, mk: 0 }; let from = null, bow = null, st = null, day = false, fog0 = new T3.Color();
 
   // 탁한 정도 mk: 물결이 갈수록 0에서 1(보스)로, 끝나면 -1(맑음)로 간다. 너구리굴은 제 안개를 따로 쓴다
@@ -32,7 +32,7 @@
     if (bow && bow.visible) bow.material.uniforms.a.value = clamp((t - 1.6) / 1.6, 0, 1);
     if (t > 1.4 && (t * 4 | 0) !== (t0 * 4 | 0) && t < (X.long ? 6 : 3.4)) { const a = P.yaw + Math.PI + (R() - 0.5) * 1.5, d = 7 + R() * 9; c.bird(P.x + Math.sin(a) * d, P.y + (IN[st.map] ? 0.4 : 0.5 + R() * 3), P.z + Math.cos(a) * d, a); if (R() < 0.4) G.audio.play('wings'); }
     if (day) for (const o of c.decor) if (o.visible) o.position.y -= raw * 7;   // 거대한 담배들이 가라앉는다
-    if (t > (X.long ? 7 : 4.8) && !c.foes().length) { $('word').className = ''; const f = c.done; X.c = null; X.on = false; X.mk = Math.min(X.mk, -0.9); f(); }
+    if (t > (X.long ? 7 : 4.8) && !c.foes().length) { $('word').className = ''; if (c.hold()) return; const f = c.done; X.c = null; X.on = false; X.mk = Math.min(X.mk, -0.9); f(); }
   };
   // 결과 화면 뒤: 서 있던 자리에서 맑아진 거리를 천천히 둘러본다
   X.idle = raw => { if (X.mk < 0) { X.on = true; X.air(raw, -1); X.on = false; } };

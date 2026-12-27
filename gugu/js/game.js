@@ -108,10 +108,12 @@
     if (near && S.air < 99) { const v = T.fresh * up * (mop ? 1.3 : 1) * (S.air < 25 ? 2 : 1), n = clamp(Math.round(v / 4), 1, 8); for (let i = 0; i < n; i++) H.bubble(e.x, e.y + e.h * 0.6, e.z, v / n); }
     playE(e, 'douse'); playE(e, 'dead', 1.15 / e.s); hitT = 0.3; hitKind = 'kill'; shake = Math.max(shake, 0.35); slowT = Math.max(slowT, chief(T) ? 1.1 : den ? 0.018 : 0.055); buzz(chief(T) ? [80, 40, 160] : 28); faceDo('nod');
     tmp.y += 0.45 * e.s; pop(tmp, (head ? '명중! ' : mop ? '청소! ' : '') + '+' + gain, S.combo > 1); if (S.combo > 1 && !den) toast('청정 콤보 ×' + S.combo, 'good', 1.1); if (chief(T)) { boss = null; pend = []; H.clear(true); $('boss').classList.add('hidden'); X.start(endC, e); }
-    if (!den && !les && !X.on && illegal() + pend.length === 0) { slowT = Math.max(slowT, 0.5); waveT = 1.6; H.clear(true); }
+    if (!den && !les && !X.on && !G.ROAD && illegal() + pend.length === 0) { slowT = Math.max(slowT, 0.5); waveT = 1.6; H.clear(true); }
   }
   // 끝나는 장면(js/end.js)이 쓰는 것들
-  const X = G.end, endC = { P, get decor() { return decor; }, get last() { return !G.ORDER[G.ORDER.indexOf(S.stage) + 1]; }, foes: () => E.filter(e => !e.legal && e.st !== 'dead'), douse: (e, at) => kill(e, e.x - at[0], e.z - at[2], 4, false, false, true), sky: k => setSky(k), bird: (x, y, z, d) => { if (birds.length < 18) bird(x, y, z, d); }, done: () => finish('clear') };
+  const X = G.end, endC = { P, get decor() { return decor; }, get last() { return !G.ORDER[G.ORDER.indexOf(S.stage) + 1]; }, foes: () => E.filter(e => !e.legal && e.st !== 'dead'), douse: (e, at) => kill(e, e.x - at[0], e.z - at[2], 4, false, false, true), sky: k => setSky(k), bird: (x, y, z, d) => { if (birds.length < 18) bird(x, y, z, d); }, done: () => finish('clear'), hold: () => { if (!Rd.on || Rd.arrived()) return false; hint('지하철역으로 내려가자'); return true; } };
+  // 나아가는 단계(js/road.js)가 쓰는 것들
+  const Rd = G.road, roadC = { P, left: () => illegal() + pend.length, toast: (...a) => toast(...a), hint: t => hint(t), breath: v => H.on.breath(v), next: name => { for (const h of hyd) if (!Rd.inside(h.at[2])) h.on = h.run = false; hydT = []; hydLast = null; hydRise(); hydRise(); nextWave(); toast(name, 'info', 2); } };
   function bird(x, y, z, d) { const b = { a: new G.Actor('bird'), x, y, z, d, t: 0 }; b.a.mesh.scale.setScalar(1.3); scene.add(b.a.mesh); birds.push(b); }
   function poof(e) {
     FX.feathers(e.x, e.y + 0.7 * e.s, e.z, 0, 0, 24 * e.s | 0); playE(e, 'wings'); const n = chief(e.T) ? 8 : den ? birds.length < 6 ? 1 : 0 : e.s > 1.15 ? 2 : 1;
@@ -174,7 +176,7 @@
       case 'fan': { const n = e.T.fan || 3, g = e.T.boss || e.T.mini ? 0.23 : 0.13; playE(e, 'ring'); for (let i = 0; i < n; i++) H.ring(at(), by + (i - (n - 1) / 2) * g, V, o); break; }
       case 'burst': playE(e, 'ring'); shake = Math.max(shake, 0.8); for (let k = 0; k < 2; k++) later(k * 0.55, () => { if (e.st === 'dead') return; const q = at(); q.y = P.y + 1.2; for (let i = 0; i < 14; i++) H.ring(q, by + (i + k * 0.5) * 6.283 / 14, 6.5, { ...o, flat: true, hot: true }); }); break;
       case 'stomp': { play('land'); playE(e, 'ring'); shake = Math.max(shake, 1); buzz(60); const q = at(); q.y = P.y + 1.2; for (let i = 0; i < 12; i++) { const a = by + (i + 0.5) * 6.283 / 12; H.ring(q, a, 6.5, { ...o, flat: true, hot: true }); FX.smoke(e.x + Math.sin(a), e.y + 0.2, e.z + Math.cos(a), 2, 0.5); } if (d < e.r + 1.9 && Math.abs(P.y - e.y) < 1.2) H.on.hit(12, e.x, e.z, true); break; }
-      case 'horn': train.t = 0; e.cool = Math.min(e.cool, 1); toast('막차를 부른다! 선로에서 나와라', 'bad', 2.2); break;
+      case 'horn': train.t = 0; e.cool = Math.min(e.cool, 1); toast('급행을 부른다! 선로에서 나와라', 'bad', 2.2); break;
       case 'kick': rollKick(e, lead()); break;
       case 'puff': { playE(e, 'ring'); const q = at(); for (let i = 0; i < 9; i++) FX.p(q.x, q.y, q.z, Math.sin(by) * (3 + R() * 3) + R() - 0.5, R() - 0.6, Math.cos(by) * (3 + R() * 3) + R() - 0.5, 0.6, 0.2, 0.8, 0.8, 0.76, 0.6, 1, 0, 1.1, 1.5); if (d < 3.4 && Math.abs(P.y - e.y) < 1.4 && clearTo(e, e.y + 1.2)) H.on.hit(D, e.x, e.z); break; }
       case 'spit': { const q = spitSpot(e, d); if (q) { play('ptui', clamp(1.1 - d / 22, 0.25, 1)); H.glob(at(), q[0], q[1], { from: e, time: 0.45 + Math.hypot(q[0] - e.x, q[1] - e.z) * 0.06 }); } break; }
@@ -271,7 +273,7 @@
     if (den || les || X.on) return;
     quiet = E.some(e => !e.legal && e.st !== 'dead' && (e.st === 'drop' || e.alert && e.see && dist(e) < 16)) ? 0 : quiet + dt; if (quiet < PR.quiet[S.stage] || S.time < 3) return; quiet = 0;
     for (const e of E.filter(o => !o.legal && !o.T.boss && o.st !== 'dead' && o.st !== 'wind' && o.st !== 'daze' && o.st !== 'zap' && o.st !== 'beam' && !o.hid && !H.globs.some(g => g.big && g.from === o)).sort((a, b) => dist(b) - dist(a)).slice(0, PR.fly[S.stage])) for (let i = 0; i < 30; i++) {
-      const a = P.yaw + Math.PI + (R() - 0.5) * 1.6, q = 9 + R() * 4, x = P.x + Math.sin(a) * q, z = P.z + Math.cos(a) * q; if (x < 2.6 || x > G.SIZE[0] - 2.6 || z < 2.6 || z > G.SIZE[1] - 3 || inB(x, z, 0.7)) continue;
+      const a = P.yaw + Math.PI + (R() - 0.5) * 1.6, q = 9 + R() * 4, x = P.x + Math.sin(a) * q, z = P.z + Math.cos(a) * q; if (x < 2.6 || x > G.SIZE[0] - 2.6 || z < 2.6 || z > G.SIZE[1] - 3 || inB(x, z, 0.7) || !Rd.inside(z)) continue;
       const y = W.floorAt(x, z, P.y + 2); if (Math.abs(y - P.y) > 1.3 || W.overlap(x, y + 0.5, z, 0.45, 1.3) >= 0 || !W.sees(x, y + 1.5, z, P.x, P.y + 1.4, P.z)) continue;
       FX.feathers(e.x, e.y + 1, e.z, 0, 0, 6); Object.assign(e, { x, z, y: y + 9, home: [x, z], st: 'drop', alert: true, cool: 0.4 + R() * 0.8, vx: 0, vy: 0, vz: 0, see: true, mv: 0 }); play('wings'); break;
     }
@@ -436,12 +438,13 @@
   function hydShow(h) { h.a.mesh.visible = h.pad.visible = h.s > 0.02; h.a.mesh.scale.set(1, Math.max(0.02, h.s), 1); h.pad.scale.setScalar(Math.max(0.02, h.s)); }
   const hydD = h => Math.hypot(h.at[0] - P.x, h.at[2] - P.z);
   function hydRise() {
-    const off = hyd.filter(h => !h.on && h !== hydLast), ok = off.filter(h => hydD(h) > 10 && !hyd.some(o => o.on && Math.hypot(o.at[0] - h.at[0], o.at[2] - h.at[2]) < 9)), h = ok.length ? ok[R() * ok.length | 0] : off.sort((a, b) => hydD(b) - hydD(a))[0]; if (!h) return;
+    const free = hyd.filter(h => !h.on && Rd.inside(h.at[2])), off = free.length > 1 ? free.filter(h => h !== hydLast) : Rd.on ? free : [], ok = off.filter(h => hydD(h) > (Rd.on ? 5 : 10) && !hyd.some(o => o.on && Math.hypot(o.at[0] - h.at[0], o.at[2] - h.at[2]) < 9)), h = ok.length ? ok[R() * ok.length | 0] : off.sort((a, b) => hydD(b) - hydD(a))[0]; if (!h) { if (Rd.on) hydT.push(1); return; }
     h.on = true; h.run = false; h.left = 100;
   }
   function hydReset() { hyd = G.MAPS[G.MAP].hyd; hydT = []; hydLast = null; hydTold = false; for (const h of hyd) { h.on = false; h.s = 0; } hydRise(); hydRise(); for (const h of hyd) { h.s = h.on ? 1 : 0; hydShow(h); } }
   // 채우는 중이면 true
   function stepHyd(dt) {
+    if (Rd.on && !X.on) for (const h of hyd) if (h.on && h.at[2] > Rd.wall) { h.on = h.run = false; hydT.push(0.4); }   // 연기에 먹힌 소화전은 앞쪽으로 옮겨 간다
     let fill = false; for (const h of hyd) {
       if (h.on) {
         const near = hydD(h) < REACH && Math.abs(h.at[1] - P.y) < 1.2; if (!near) h.run = false; else if (S.water < (les ? 100 : THIRST)) h.run = true; else if (!h.run && S.water < 100) hint('물이 ' + THIRST + ' 아래로 내려가면 채울 수 있다');
@@ -565,7 +568,7 @@
     for (const [ax, a, b, c0, c1] of G.RAILS) { const o = ax === 'x' ? 'z' : 'x', l = P[ax], c = P[o], p = railP[o], up = P.y - W.floorAt(ax === 'x' ? l : (c0 + c1) / 2, ax === 'x' ? (c0 + c1) / 2 : l); if (l > a && l < b && c > c0 - 0.3 && c < c1 + 0.3 && p > c0 && p < c1 && P.vy <= 0.5 && up > -0.3 && up < 0.5) { const lo = c0 + P.r + 0.02, hi = c1 - P.r - 0.02, m = 3 * dt, q = c < lo ? Math.min(lo, Math.max(c, p) + m) : c > hi ? Math.max(hi, Math.min(c, p) - m) : c; if (q !== c) { P[o] = q; P['v' + o] = 0; } } }
     railP.x = P.x; railP.z = P.z;
     if (P.ground) { let ok = true; for (const [a, b] of [[0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]]) if (W.floorAt(P.x + a, P.z + b, P.y + 0.6) < -5) ok = false; if (ok) safe = [P.x, P.y, P.z]; }
-    if (P.y > -4) return; [P.x, P.y, P.z] = safe; P.vx = P.vy = P.vz = 0; eyeY = P.y; S.air = Math.max(1, S.air - 15); S.combo = 0; shake = 1; faceDo('ouch'); play('cough'); buzz([60, 30, 60]); toast('연기 바다에 빠졌다! 폐 -15', 'bad', 1.8);
+    if (P.y > -4) return; [P.x, P.y, P.z] = safe; P.vx = P.vy = P.vz = 0; eyeY = P.y; S.air = Math.max(1, S.air - 15); S.combo = 0; shake = 1; faceDo('ouch'); play('cough'); buzz([60, 30, 60]); toast('연기 바다에 빠졌다! -15', 'bad', 1.8);
   }
   function stepShow(dt) {
     if (G.BELTS) {
@@ -600,7 +603,7 @@
     const g = new THREE.Group(); for (const q of bombG) g.add(new THREE.Mesh(...q)); return g;
   }
   // 물건이 나타날 자리: 너무 가깝지도 멀지도 않은 곳
-  function freeSpot(last) { const all = Object.entries(G.ZONES).filter(([k]) => k !== 'booth').flatMap(([, v]) => v).filter(q => q !== last && !inB(q[0], q[1], 1)), D = q => Math.hypot(q[0] - P.x, q[1] - P.z), ok = all.filter(q => D(q) > 9 && D(q) < 26); return (ok.length ? ok : all)[R() * (ok.length || all.length) | 0]; }
+  function freeSpot(last) { const all = Object.entries(G.ZONES).filter(([k]) => k !== 'booth').flatMap(([, v]) => v).filter(q => q !== last && !inB(q[0], q[1], 1) && Rd.inside(q[1])), D = q => Math.hypot(q[0] - P.x, q[1] - P.z), ok = all.filter(q => D(q) > 9 && D(q) < 26); return (ok.length ? ok : all)[R() * (ok.length || all.length) | 0]; }
   function bombRise(at) {
     if (!at) at = freeSpot(bombLast);
     bombLast = at; const g = bombMesh(), ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.68, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xc9a2ff, transparent: true, opacity: 0.85, depthWrite: false })), y = W.floorAt(at[0], at[1]); g.position.set(at[0], y + 0.8, at[1]); ring.position.set(at[0], y + 0.05, at[1]); scene.add(g, ring); bomb = { g, ring, x: at[0], y, z: at[1] };
@@ -742,10 +745,10 @@
   function faceDo(c) { const f = $('face'); f.classList.remove('nod', 'ouch'); void f.offsetWidth; f.classList.add(c); }
   G.toggleMap = v => { $('map').classList.toggle('hidden', v === undefined ? undefined : !v); };
   const mc = $('map'), mx = mc.getContext('2d'), mapBg = document.createElement('canvas');
-  const mapFit = g => { if (G.MAP === 'town') return; const k = Math.min(156 / G.SIZE[0], 120 / G.SIZE[1]); g.translate((156 - G.SIZE[0] * k) / 2, (120 - G.SIZE[1] * k) / 2); g.scale(k / 3, k / 3); };
-  function mapInit() { mapBg.width = 156; mapBg.height = 120; const g = mapBg.getContext('2d'), tw = G.MAP === 'town'; g.fillStyle = tw ? '#2b303b' : '#14161b'; g.fillRect(0, 0, 156, 120); mapFit(g); g.fillStyle = tw ? '#383a42' : '#3a332c'; g.fillRect(...(tw ? [6, 84, 144, 30] : [0, 0, G.SIZE[0] * 3, G.SIZE[1] * 3])); for (const b of G.BRUSHES) if (!b.ghost && !b.gate && b.min[1] < (tw ? 2 : G.VOID ? 2.7 : 1.5) && b.max[1] > (tw ? 2.2 : 0.5) && (tw ? b.max[0] - b.min[0] > 0.9 : Math.max(b.max[0] - b.min[0], b.max[2] - b.min[2]) > 0.7)) { g.fillStyle = G.VOID && b.tex === 'deck' ? '#b98d55' : b.max[1] < 3 ? '#565c6b' : '#8b93a6'; g.fillRect(b.min[0] * 3, b.min[2] * 3, (b.max[0] - b.min[0]) * 3, (b.max[2] - b.min[2]) * 3); } if (G.FOUNT) { g.fillStyle = '#2f8fc4'; g.beginPath(); g.arc(G.FOUNT.x * 3, G.FOUNT.z * 3, G.FOUNT.r * 3, 0, 7); g.fill(); } g.fillStyle = '#ff6fc1'; for (const [x, , z] of G.MICS || []) { g.beginPath(); g.arc(x * 3, z * 3, 3.4, 0, 7); g.fill(); } if (G.BOOTH) { const r = G.BOOTH.r; g.fillStyle = '#4fae6c'; g.fillRect(r[0] * 3, r[1] * 3, (r[2] - r[0]) * 3, (r[3] - r[1]) * 3); } }
+  const mapFit = (g, y = 0) => { if (G.MAP === 'town') return; if (G.ROAD) { const k = 156 / G.SIZE[0]; g.translate(0, y); return g.scale(k / 3, k / 3); } const k = Math.min(156 / G.SIZE[0], 120 / G.SIZE[1]); g.translate((156 - G.SIZE[0] * k) / 2, (120 - G.SIZE[1] * k) / 2); g.scale(k / 3, k / 3); };
+  function mapInit() { mapBg.width = 156; mapBg.height = G.ROAD ? Math.ceil(156 / G.SIZE[0] * G.SIZE[1]) : 120; const g = mapBg.getContext('2d'), tw = G.MAP === 'town'; g.fillStyle = tw ? '#2b303b' : '#14161b'; g.fillRect(0, 0, 156, mapBg.height); mapFit(g); g.fillStyle = tw ? '#383a42' : '#3a332c'; g.fillRect(...(tw ? [6, 84, 144, 30] : [0, 0, G.SIZE[0] * 3, G.SIZE[1] * 3])); for (const b of G.BRUSHES) if (!b.ghost && !b.gate && b.min[1] < (tw ? 2 : G.VOID ? 2.7 : 1.5) && b.max[1] > (tw ? 2.2 : 0.5) && (tw ? b.max[0] - b.min[0] > 0.9 : Math.max(b.max[0] - b.min[0], b.max[2] - b.min[2]) > 0.7)) { g.fillStyle = G.VOID && b.tex === 'deck' ? '#b98d55' : b.max[1] < 3 ? '#565c6b' : '#8b93a6'; g.fillRect(b.min[0] * 3, b.min[2] * 3, (b.max[0] - b.min[0]) * 3, (b.max[2] - b.min[2]) * 3); } if (G.FOUNT) { g.fillStyle = '#2f8fc4'; g.beginPath(); g.arc(G.FOUNT.x * 3, G.FOUNT.z * 3, G.FOUNT.r * 3, 0, 7); g.fill(); } g.fillStyle = '#ff6fc1'; for (const [x, , z] of G.MICS || []) { g.beginPath(); g.arc(x * 3, z * 3, 3.4, 0, 7); g.fill(); } if (G.BOOTH) { const r = G.BOOTH.r; g.fillStyle = '#4fae6c'; g.fillRect(r[0] * 3, r[1] * 3, (r[2] - r[0]) * 3, (r[3] - r[1]) * 3); } }
   function drawMap() {
-    mx.drawImage(mapBg, 0, 0); mx.save(); mapFit(mx); const dot = (x, z, r, c) => { mx.fillStyle = c; mx.fillRect(x * 3 - r, z * 3 - r, r * 2, r * 2); };
+    const my = G.ROAD ? -clamp(P.z * 156 / G.SIZE[0] - 78, 0, mapBg.height - 120) : 0; mx.drawImage(mapBg, 0, my); mx.save(); mapFit(mx, my); const dot = (x, z, r, c) => { mx.fillStyle = c; mx.fillRect(x * 3 - r, z * 3 - r, r * 2, r * 2); };
     for (const c of H.spits) dot(c.x, c.z, 1.5, '#c4e874'); const low = S.water < LOW && (S.time * 4 & 1); for (const h of hyd) if (h.on) dot(h.at[0], h.at[2], low ? 4 : 2.6, '#35d6ff'); if (bomb) dot(bomb.x, bomb.z, 3.4, '#b98cff'); if (G.ROLLS) for (const b of rolls) if (b.live) { mx.fillStyle = b.c; mx.beginPath(); mx.arc(b.x * 3, b.z * 3, 4.5, 0, 7); mx.fill(); } for (const i of items) dot(i.at[0], i.at[2], 2, i.kind === 'candy' ? '#7be07a' : i.kind === 'ext' ? '#ff4a3a' : '#ffe14f'); for (const e of E) if (!e.legal && e.st !== 'dead' && !e.hid) dot(e.x, e.z, e === boss ? 4 : 2, e === boss ? '#ff3b30' : '#ff7a2f');
     mx.save(); mx.translate(P.x * 3, P.z * 3); mx.rotate(-P.yaw); mx.fillStyle = 'rgba(255,255,255,.18)'; mx.beginPath(); mx.moveTo(0, 0); mx.lineTo(-22, -28); mx.lineTo(22, -28); mx.fill(); mx.fillStyle = '#fff'; mx.beginPath(); mx.moveTo(0, -5); mx.lineTo(3.5, 4); mx.lineTo(-3.5, 4); mx.fill(); mx.restore(); mx.restore();
   }
@@ -762,7 +765,7 @@
     for (let i = ps.length; i < marks.length; i++) marks[i].style.opacity = 0;
     show('arrowW', 'cls', 'arrow water ' + (G.playing && low && near && !near.on ? near.right ? 'r' : 'l' : 'hidden'));
     let seen = false, ne = null; for (const e of E) if (!e.legal && e.st !== 'dead') { const p = proj(e.x, e.y + 1, e.z); if (p.on && p.d < 26) seen = true; if (!ne || p.d < ne.d) ne = p; } noSee = seen ? 0 : noSee + dt;
-    const gp = les && les.go ? proj(les.go[0], les.go[1] + 1, les.go[2]) : null; show('arrowG', 'cls', 'arrow goal ' + (G.playing && gp && !gp.on ? gp.right ? 'r' : 'l' : 'hidden'));
+    const go = les ? les.go : Rd.goal(), gp = go ? proj(go[0], go[1] + 1, go[2]) : null; show('arrowG', 'cls', 'arrow goal ' + (G.playing && gp && !gp.on ? gp.right ? 'r' : 'l' : 'hidden'));
     show('arrowT', 'cls', 'arrow target ' + (G.playing && ne && !ne.on && (noSee > 2.5) ? ne.right ? 'r' : 'l' : 'hidden'));
     let warn = null; for (const e of E) if ((e.st === 'wind' && e.plan !== 'spit' || e.st === 'lunge' || e.st === 'beam') && !facing(e)) warn = e; show('arrowA', 'cls', 'arrow attack ' + (G.playing && warn ? Math.cos(P.yaw) * (warn.x - P.x) - Math.sin(P.yaw) * (warn.z - P.z) > 0 ? 'r' : 'l' : 'hidden'));
     smearT = Math.max(0, smearT - dt * 1.1); show('smear', 'opacity', smearT.toFixed(2));
@@ -806,10 +809,10 @@
     stepItems(dt); stepCans(dt); stepSpit(dt); S.comboT -= dt; if (S.comboT <= 0) S.combo = 0;
     if (G.TRAIN) stepTrain(dt); stepShow(dt); stepRolls(dt); if (mode !== 'play') return; stepBomb(dt); if (mode !== 'play') return; if (G.SECRET && !found && P.x > G.SECRET.x0 && P.x < G.SECRET.x1 && P.z > G.SECRET.z0 && P.z < G.SECRET.z1) { found = true; S.score += 800; S.bomb = BOMB.max; play('pick'); toast('숨은 방 발견! +800, 물폭탄 ' + BOMB.max + '개', 'good', 2.4); }
     if (les) stepLearn(dt); if (den) stepDen(dt); if (S.air < 20 && Q.use('candy')) { S.air = Math.min(100, S.air + 35); play('breath'); toast('비상 목캔디!  +35', 'good', 1.6); } if (S.air <= 0 && !X.on) return finish('air');
-    const last = G.STAGES[S.stage].waves.length - 1; if (!les) X.air(dt, S.wave >= last ? 1 : 0.15 + 0.5 * S.wave / Math.max(1, last)); if (X.on) { S.air = Math.max(1, S.air); X.step(raw); return; }
+    const last = G.STAGES[S.stage].waves.length - 1; if (!les) X.air(dt, S.wave >= last ? 1 : 0.15 + 0.5 * S.wave / Math.max(1, last)); if (Rd.on) Rd.step(dt); if (X.on) { S.air = Math.max(1, S.air); X.step(raw); return; } if (S.air <= 0) return finish('air');
     if (waveT > 0) { waveT -= dt; if (waveT <= 0 && illegal() + pend.length === 0) nextWave(); }
     // 몇 마리 안 남으면 쉴 틈 없이 다음 떼가 온다. 보스 앞에서만 한숨 돌린다
-    else if (!den && !les && S.wave < last - 1 && S.time > waveAt + 6 && illegal() + pend.length <= PR.over[S.stage]) nextWave();
+    else if (!den && !les && !G.ROAD && S.wave < last - 1 && S.time > waveAt + 6 && illegal() + pend.length <= PR.over[S.stage]) nextWave();
     // 처음 하는 사람에게 한 번씩 알려 준다
     if (S.stage === 0 && S.killed === 0 && !les && S.time > 1.8 && S.time < 5) hint('담배 문 비둘기를 쏘세요. 흡연부스 안은 안 됩니다');
   }
@@ -852,10 +855,10 @@
   let stageBase = 0, waveAt = 0;
   function setSky(k) { G.skyTop.material.color.set(G.SKY[k][0]); if (skyM.material.map) skyM.material.map.dispose(); const t = new THREE.CanvasTexture(G.skyCanvas(k)); t.magFilter = THREE.NearestFilter; t.wrapS = THREE.RepeatWrapping; t.repeat.x = 2; t.colorSpace = THREE.NoColorSpace; skyM.material.map = t; skyM.material.needsUpdate = true; }
   async function loadStage(i) {
-    mode = 'load'; stageBase = S.score; S.stage = i; S.wave = 0; const st = G.STAGES[i]; $('load').classList.remove('hidden'); $('loadT').textContent = st.name + ' 준비 중'; clearAll(); den = null; $('den').classList.add('hidden'); $('combo').className = ''; W.use(st.map || 'town'); mapInit(); A.room(st.map); G.shared.gain.value = 1; G.shared.fogM.value = 0.9;
+    mode = 'load'; stageBase = S.score; S.stage = i; S.wave = 0; const st = G.STAGES[i]; $('load').classList.remove('hidden'); $('loadT').textContent = st.name + ' 준비 중'; clearAll(); den = null; $('den').classList.add('hidden'); $('combo').className = ''; W.use(st.map || 'town'); mapInit(); A.room(st.air || st.map); G.shared.gain.value = 1; G.shared.fogM.value = 0.9;
     const bar = p => { $('loadF').className = ''; $('loadF').style.width = p * 100 + '%'; }, more = G.stageModels(i, bar); if (more) { bar(0); await more; }
     await W.bake(st, bar); G.shared.fogC.value.set(st.fog); G.shared.fogD.value = st.dens; setSky(st.sky); X.reset(st); G.sky = skyM; if (G.gfx.want === undefined) G.gfx.start(opt.q); G.gfx.enter(st);
-    spawnLegal(); S.time = 0; quiet = noiseT = smearT = 0; mopT = 9; mopHit = true; ungoo(true); spitG = 4; stuck = false; S.spitN = S.spitC = 0; flowT = 0; found = false; trainReset(); showReset(); bombReset(); hydReset(); if (st.den) denStart(st); else wave(); if (!S.owned[1]) item('rotary', G.SPOTS.rotary); if (S.owned[2] && !(S.ext > 0)) S.ext = 100; extLast = null; extT = EXT.first; if (i > 0 && !S.owned[2]) item('ext', G.SPOTS.ext); for (const p of [...G.SPOTS.candy].sort(() => R() - 0.5).slice(0, i > 2 ? 3 : 2)) item('candy', p); for (const o of decor) { o.visible = (st.strange || 0) >= o.userData.lv; o.position.y = G.VOID ? -6 : 0; }
+    spawnLegal(); S.time = 0; quiet = noiseT = smearT = 0; mopT = 9; mopHit = true; ungoo(true); spitG = 4; stuck = false; S.spitN = S.spitC = 0; flowT = 0; found = false; trainReset(); showReset(); Rd.reset(roadC); bombReset(); hydReset(); if (st.den) denStart(st); else wave(); if (!S.owned[1]) item('rotary', G.SPOTS.rotary); if (S.owned[2] && !(S.ext > 0)) S.ext = 100; extLast = null; extT = EXT.first; if (i > 0 && !S.owned[2]) item('ext', G.SPOTS.ext); for (const p of [...G.SPOTS.candy].sort(() => R() - 0.5).slice(0, G.ROAD ? 9 : i > 2 ? 3 : 2)) item('candy', p); for (const o of decor) { o.visible = (st.strange || 0) >= o.userData.lv; o.position.y = G.VOID ? -6 : 0; }
     for (const p of props) { if (p.m !== G.MAP) continue; G.lightAt(p.at[0], p.at[1], lit); p.a.u.lit.value.set(lit[0] + 0.1, lit[1] + 0.1, lit[2] + 0.1); if (p.a.u.sunK) p.a.u.sunK.value = G.sunK; if (p.mat) p.mat.color.setRGB(...lit.map(v => Math.min(1.2, v + 0.1))); }
     Object.assign(P, { x: G.START.x, y: G.START.y, z: G.START.z, yaw: G.START.yaw, pitch: 0, vx: 0, vy: 0, vz: 0, ground: true }); eyeY = P.y; safe = [P.x, P.y, P.z]; waveT = 0; S.water = 100; S.complaints = 0; S.combo = 0; haze = shake = 0; $('load').classList.add('hidden');
   }
@@ -878,6 +881,7 @@
     if (e >= 1 && !fallC.land) { fallC.land = 1; play('land'); buzz([90, 40, 60]); } if (fallT > 3) { vc.position.y = 0; koCls(''); finish('air'); }
   }
   function finish(why) {
+    if (Rd.on && mode === 'play' && why === 'clear') Rd.clear();
     if (mode === 'play' && why === 'air') { stop('fall'); fallT = 0; fallC.splice(0, 5, P.x, cam.position.y, P.z, P.yaw, cam.rotation.x); fallC.land = 0; fallC.back = Math.max(0, Math.min(0.9, W.ray(P.x, cam.position.y, P.z, Math.sin(P.yaw), 0, Math.cos(P.yaw), 1.3).t - 0.35)); S.air = 0; show('fury', 'opacity', '1'); koCls('on'); play('fit'); buzz([60, 30, 160]); return; }
     if (mode !== 'play' && mode !== 'fall') return;
     for (const e of E) e.zp = e.hid = 0;

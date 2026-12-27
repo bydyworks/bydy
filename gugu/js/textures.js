@@ -110,6 +110,7 @@
     pc: ['구구PC방', '#ff3fa0', '#1c0716'], store: ['24시 모이마트', '#fff27a', '#0c5a3a'], sing: ['둥지노래방', '#58e6ff', '#0a1530'],
     hof: ['깃털호프', '#ffb13b', '#3a0f06'], cafe: ['카페 부리', '#ffe9c4', '#4a2a16'], park: ['주차장', '#ffffff', '#1c4fa8'],
     nosmoke: ['금연구역', '#ffffff', '#c8231c'], booth: ['흡연부스', '#d8ffe0', '#0d7a35'], office: ['날개상사', '#dfe7ff', '#1c2230'], sub: ['구구역', '#ffffff', '#2d7f78'], plat: ['타는 곳', '#ffe14f', '#1a1d22'], exit: ['나가는 곳', '#ffe14f', '#1a1d22'], den: ['너구리굴', '#ffb45a', '#2a0f08'], gimbap: ['콩콩김밥', '#fff', '#d2501c'], grill: ['불타는 부리', '#ffd25a', '#8f1408'], pocha: ['모이포차', '#fff0c0', '#b03410'], chicken: ['콕콕치킨', '#3a1600', '#ffc52e'], roof: ['옥상 출입금지', '#ffe14f', '#7a1d14'], plant: ['뻐끔 공장', '#ffb45a', '#2a0f08'], second: ['이차가자', '#ff8fd0', '#2a0a2c'], menu: ['삼겹살 구천원', '#2a1a10', '#f0e2b8'], school: ['깃털학교', '#2b3f6b', '#f1ead6'], vacation: ['지금은 방학 중', '#ffffff', '#2c7a5a'], recycle: ['분리수거', '#ffffff', '#1f6aa8'], gym: ['체육창고', '#ffe9c4', '#5a3a22'],
+    home: ['우리집', '#5a2a16', '#f6e3b4'], market: ['둥지시장', '#fff6c8', '#b3271e'], bridge: ['육교', '#ffffff', '#2a5fa8'], work: ['공사 중', '#1d1a18', '#ffc52e'],
   };
   function sign(key) {
     const [t, fg, bg] = SIGNS[key];
@@ -128,7 +129,7 @@
 
   // 하늘: 낮 / 노을 / 밤, 먼 건물 실루엣 포함
   G.SKY = {
-    day: ['#5f93c4', '#a9c8dc', '#d8dcd2', '#6d7f8e', 0.05], dusk: ['#35305e', '#b0506a', '#f0a05a', '#3a2c40', 0.35], night: ['#070a1c', '#141a3a', '#3a2a55', '#0a0c18', 0.6],
+    day: ['#5f93c4', '#a9c8dc', '#d8dcd2', '#6d7f8e', 0.05], dawn: ['#6f8fc8', '#c9b7cf', '#ffd9a8', '#8b7f94', 0.12], dusk: ['#35305e', '#b0506a', '#f0a05a', '#3a2c40', 0.35], night: ['#070a1c', '#141a3a', '#3a2a55', '#0a0c18', 0.6],
     smog: ['#4d5347', '#6f7565', '#9a9a80', '#4a4f45', 0.12], ember: ['#120709', '#4a1512', '#c2481a', '#140808', 0.5],
   };
   G.skyCanvas = name => cv(1024, 256, (g, w, h) => {
@@ -136,7 +137,7 @@
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, a); gr.addColorStop(0.55, b); gr.addColorStop(0.85, c); gr.addColorStop(1, c);
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
     if (name === 'night') for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(255,255,255,${rnd() * 0.7})`; g.fillRect(rnd() * w, rnd() * h * 0.6, 1, 1); }
-    else for (let i = 0; i < 26; i++) { const x = rnd() * w, y = 30 + rnd() * 110; for (let k = 0; k < 6; k++) { g.fillStyle = name === 'day' ? 'rgba(255,255,255,.16)' : name === 'smog' ? 'rgba(40,44,36,.22)' : name === 'ember' ? 'rgba(20,6,6,.35)' : 'rgba(255,190,150,.14)'; const l = 40 + rnd() * 80; g.fillRect(x - l / 2 + rnd() * 30, y + k * 3, l, 4); } }
+    else for (let i = 0; i < 26; i++) { const x = rnd() * w, y = 30 + rnd() * 110; for (let k = 0; k < 6; k++) { g.fillStyle = name === 'day' || name === 'dawn' ? 'rgba(255,255,255,.16)' : name === 'smog' ? 'rgba(40,44,36,.22)' : name === 'ember' ? 'rgba(20,6,6,.35)' : 'rgba(255,190,150,.14)'; const l = 40 + rnd() * 80; g.fillRect(x - l / 2 + rnd() * 30, y + k * 3, l, 4); } }
     for (let layer = 0; layer < 2; layer++) {
       let x = 0;
       while (x < w) {
