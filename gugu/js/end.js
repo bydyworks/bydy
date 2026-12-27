@@ -39,6 +39,7 @@
   // 결과 화면 뒤: 서 있던 자리에서 맑아진 거리를 천천히 둘러본다
   X.idle = raw => { if (X.mk < 0) { X.on = true; X.air(raw, -1); X.on = false; } };
   // 뿌린 물에 뜨는 무지개: 보고 있는 쪽 하늘에 건다. 건물 뒤로는 가려진다
+  X.bow = (P, a) => { rainbow(P); bow.material.uniforms.a.value = a; };
   function rainbow(P) {
     if (!bow) {
       bow = new T3.Mesh(new T3.RingGeometry(34, 41, 64, 1, 0, Math.PI), new T3.ShaderMaterial({ uniforms: { a: { value: 0 } }, transparent: true, depthWrite: false, side: T3.DoubleSide, blending: T3.AdditiveBlending, vertexShader: 'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',

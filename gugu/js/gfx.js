@@ -309,7 +309,7 @@
   function late(name) { gx.fetch(name).then(k => { k = k && k.filter(Boolean); if (!k || !k.length || !SET[name] || MAP !== name) return; if (k.includes('marble')) k.push('white'); if (k.includes('asphalt')) k.push('cross'); skins(k); }); }
   gx.enter = st => {
     const want = LOOK[G.MAP] && !gx.dead && gx.lv < LEVEL.length; if (!want) return gx.leave();
-    if (gx.on && MAP !== G.MAP) hush(); MAP = G.MAP; const k = LOOK[MAP], M = G.MAPS[MAP].group;
+    if (gx.on && MAP !== G.MAP) hush(); MAP = G.MAP; const k = { ...LOOK[MAP], ...st.look }, M = G.MAPS[MAP].group;
     fine = made ? fine : gx.lv < 3; const dark = st.sun[0] + st.sun[1] + st.sun[2] < 0.1, l = Math.hypot(...st.dir); u.sunD.value.set(...(dark ? [0.22, 0.96, 0.16] : st.dir.map(v => v / l))); u.sunC.value.set(...st.sun); const F = G.MAPS[MAP].FOUNT; F ? u.fnt.value.set(F.x, F.r, F.z) : u.fnt.value.set(-99, 0.01, -99);
     u.pudK.value = k.pud; u.wetK.value = k.wet; u.shK.value = k.sh || 0; u.litK.value = k.lit || 0; u.gloK.value = k.glo || 0; u.fxA.value.set(...(k.a || [0.42, 0.48, 0.56])); u.fxS.value.set(...(k.s || [1.2, 1.12, 0.98])); PL = u.plY.value = k.pl[0];
     if (!made) { u.shS.value = u.dyS.value = noShadow; u.reT.value = black; u.noiT.value = noise(); wetInit(); fxInit(); made = true; } sky(k.sky);
