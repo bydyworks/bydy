@@ -4,7 +4,7 @@
   'use strict';
   const G = window.GUGU, T3 = THREE, FX = G.fx, R = Math.random, $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // DAY: 끝나면 하늘까지 바뀌는 단계. IN: 지붕이 있어 하늘이 안 보이는 단계
-  const DAY = { roof: 'day', plant: 'day', road: 'day' }, IN = { sub: 1, den: 1 }, GREY = new T3.Color(), CLEAR = new T3.Color();
+  const DAY = { roof: 'day', plant: 'day', road: 'day' }, IN = { sub: 1, den: 1, office: 1 }, GREY = new T3.Color(), CLEAR = new T3.Color();
   const X = G.end = { on: false, t: 0, mk: 0 }; let from = null, bow = null, st = null, day = false, fog0 = new T3.Color();
 
   // 탁한 정도 mk: 물결이 갈수록 0에서 1(보스)로, 끝나면 -1(맑음)로 간다. 너구리굴은 제 안개를 따로 쓴다

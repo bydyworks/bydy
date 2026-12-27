@@ -594,7 +594,7 @@
   }
 
   // 새 단계의 장치(gear.js)에 빌려주는 것
-  const gearC = { P, S, play, tell, toast, daze, hurt, shake: v => { shake = Math.max(shake, v); }, foes: () => E.filter(e => !e.legal && e.st !== 'dead' && e.st !== 'drop' && !e.gone), all: () => E, sees: (x, y, z, a, b, c) => { const dx = a - x, dy = b - y, dz = c - z, d = Math.hypot(dx, dy, dz) || 1; return W.ray(x, y, z, dx / d, dy / d, dz / d, d).i < 0; }, bonus: (e, t, n) => { S.score += n; pop(tmp.set(e.x, e.y + e.h + 0.4, e.z), t, true); }, wash: (x, z, r) => { for (const o of H.rings) { const q = o.m.position; if (Math.hypot(q.x - x, q.z - z) < r) o.dead = true; } } };
+  const gearC = { P, S, play, tell, toast, daze, hurt, shake: v => { shake = Math.max(shake, v); }, foes: () => E.filter(e => !e.legal && e.st !== 'dead' && e.st !== 'drop' && !e.gone), all: () => E, sees: (x, y, z, a, b, c) => { const dx = a - x, dy = b - y, dz = c - z, d = Math.hypot(dx, dy, dz) || 1; return W.ray(x, y, z, dx / d, dy / d, dz / d, d).i < 0; }, bonus: (e, t, n) => { S.score += n; pop(tmp.set(e.x, e.y + e.h + 0.4, e.z), t, true); }, wash: (x, z, r, a) => { for (const o of H.rings) { const q = o.m.position; if (a ? q.x > a[0] && q.x < a[2] && q.z > a[1] && q.z < a[3] : Math.hypot(q.x - x, q.z - z) < r) o.dead = true; } } };
 
   // ---------- 물폭탄 ----------
   // 맵에 하나씩 나타난다. 주우면 얼마 뒤 떨어진 다른 자리에 다시 생기고, 두 개까지 든다. 던지면 터지며 둘레를 모두 적신다
