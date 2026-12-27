@@ -817,7 +817,7 @@
     // 이동: 바닥에서는 빨리 붙고 빨리 멈추고, 공중에서는 살짝만 조절
     const sn = Math.sin(P.yaw), cs = Math.cos(P.yaw), n = Math.max(1, Math.hypot(I.f, I.s)), tx = (-sn * I.f + cs * I.s) / n * SPEED * up1('shoes', 0.06) * (stuck ? 0.45 : 1), tz = (-cs * I.f - sn * I.s) / n * SPEED * up1('shoes', 0.06) * (stuck ? 0.45 : 1), moving = Math.hypot(tx, tz) > 0.3, k = P.ground ? (moving ? 13 : 11) : 2.4;
     P.vx += (tx - P.vx) * (1 - Math.exp(-k * dt)); P.vz += (tz - P.vz) * (1 - Math.exp(-k * dt)); P.vy -= GRAV * dt; if (I.jump) { I.jump = false; if (P.ground) { P.vy = JUMP * (stuck ? 0.75 : 1); P.ground = false; play('jump'); airJ = 0; } else if (airJ < Pk.lv('jump')) { airJ++; P.vy = JUMP * 1.05; play('jump'); play('swing'); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; FX.p(P.x, P.y + 0.1, P.z, Math.sin(a) * 3, -0.5, Math.cos(a) * 3, 0.35, 0.09, 0.85, 0.96, 1, 0.8, 0, 3); } } } if (P.ground) airJ = 0;
-    const vy0 = P.vy; W.move(P, dt); if (G.VOID) edgeP(dt); if (P.ground && !wasG && vy0 < -4) { rec.sy = -0.05; play('land'); } wasG = P.ground; eyeY = Math.abs(P.y - eyeY) > 1.5 ? P.y : lerp(eyeY, P.y, 1 - Math.exp(-18 * dt));
+    const vy0 = P.vy; if (Op.rail()) { P.vx = P.vy = P.vz = 0; P.ground = true; eyeY = P.y; } else W.move(P, dt); if (G.VOID) edgeP(dt); if (P.ground && !wasG && vy0 < -4) { rec.sy = -0.05; play('land'); } wasG = P.ground; eyeY = Math.abs(P.y - eyeY) > 1.5 ? P.y : lerp(eyeY, P.y, 1 - Math.exp(-18 * dt));
     const sp = Math.hypot(P.vx, P.vz); if (P.ground) { bob += sp * dt * 1.55; stepD += sp * dt; if (stepD > 2.5) { stepD = 0; play('step'); } }
     // 물 채우기
     const filling = stepHyd(dt);
@@ -895,8 +895,8 @@
   }
   function stepHome(dt) {
     X.mk = -1; bombT = extT = 1e9; if (!home) return; home.all += dt; if ((home.b -= dt) < 0 && birds.length < 12) { home.b = 0.5 + R() * 0.7; const a = P.yaw + Math.PI + (R() - 0.5) * 1.6, d = 6 + R() * 12, x = clamp(P.x + Math.sin(a) * d, 2, 50), z = clamp(P.z + Math.cos(a) * d, 2, 40); bird(x, W.floorAt(x, z) + 0.2, z, a + R() - 0.5); if (R() < 0.3) play('wings'); }
-    if (home.t) { if ((home.t += dt) > 3.4) { home = null; $('word').className = ''; Object.assign(P, { x: 30, z: 40.4, yaw: 0, pitch: 0 }); view(0); finish('clear'); } return; }
-    if (Math.hypot(P.x - home.at[0], P.z - home.at[2]) < 2.2) { home.t = 0.01; play('win'); say('다녀왔습니다!'); $('word').textContent = '집 도착!'; $('word').className = 'on'; for (let i = 0; i < 6; i++) { const x = 25 + R() * 10; bird(x, 0.3, 36 + R() * 3, R() * 6.3); } }
+    if (home.t) { Op.homeStep(P, dt); if ((home.t += dt) > 5) { home = null; Op.homeEnd(); $('word').className = ''; Object.assign(P, { x: 30, z: 40.4, yaw: 0, pitch: 0 }); view(0); finish('clear'); } return; }
+    if (Math.hypot(P.x - home.at[0], P.z - home.at[2]) < 2.2) { home.t = 0.01; Op.homeward(P); play('win'); say('다녀왔습니다!'); $('word').textContent = '집 도착!'; $('word').className = 'on'; for (let i = 0; i < 6; i++) { const x = 25 + R() * 10; bird(x, 0.3, 30 + R() * 4, R() * 6.3); } }
   }
   function setSky(k) { G.skyTop.material.color.set(G.SKY[k][0]); if (skyM.material.map) skyM.material.map.dispose(); const t = new THREE.CanvasTexture(G.skyCanvas(k)); t.magFilter = THREE.NearestFilter; t.wrapS = THREE.RepeatWrapping; t.repeat.x = 2; t.colorSpace = THREE.NoColorSpace; skyM.material.map = t; skyM.material.needsUpdate = true; }
   async function loadStage(i, show) {
@@ -969,14 +969,14 @@
   // 시작: 1단계는 오프닝(js/open.js)부터, 뒤 단계에서 시작하면 능력을 하나 고르고 들어간다
   const begin1 = async () => {
     away = false; dropStar(); if (startAt !== FIRST) { fresh(); gear(startAt); const go = async () => { await loadStage(startAt); ready2(); toast(G.STAGES[startAt].name, 'info', 1.6); }; return Pk.open(go); }
-    fresh(); await loadStage(FIRST, true); alarm(true);
+    fresh(); await loadStage(FIRST, true); openGo();
   };
-  // 알람 화면. 끄면 어두운 현관에 서 있다
-  function alarm(again) { mode = 'title'; $('overlay').classList.add('hidden'); act = openGo; lockUntil = performance.now() + 400; Op.alarm(again); }
+  // 처음 온 사람에게는 검은 화면부터
+  function black() { mode = 'title'; $('overlay').classList.add('hidden'); act = openGo; lockUntil = performance.now() + 400; Op.black(); }
   function openGo() {
-    fresh(); noFoe(); for (const q of items) q.a.free(); items = []; for (const h of hyd) { h.on = h.run = false; h.s = 0; hydShow(h); } hydT = []; bombOff(); les = { i: -1, op: true, go: null, wait: 0 }; Op.start(openC); eyeY = P.y; ready2(); if (skipOp) { skipOp = false; Op.end(true); }
+    fresh(); noFoe(); for (const q of items) q.a.free(); items = []; for (const h of hyd) { h.on = h.run = false; h.s = 0; hydShow(h); } hydT = []; bombOff(); les = { i: -1, op: true, go: null, wait: 0 }; Op.start(openC); eyeY = P.y; ready2();
   }
-  let skipOp = false; $('alarmX').addEventListener('click', e => { e.stopPropagation(); skipOp = true; G.go(); if (act) skipOp = false; }); $('alarm').addEventListener('click', () => G.go());
+  $('dark').addEventListener('click', () => G.go());
   // 오프닝이 끝난 그 자리에서 1단계가 시작된다
   function stageGo(skip) {
     opt.op = 3; keep(); learnOff(); noFoe(); H.clear(); fresh(); stageBase = 0; Object.assign(S, { time: 0, complaints: 0, combo: 0, wave: 0, spitN: 0, spitC: 0 }); quiet = noiseT = waveT = 0; eyeY = P.y; hydReset(); bombReset(); item('rotary', G.SPOTS.rotary); extT = EXT.first; sayT = 0; if (skip) say(G.STAGES[FIRST].say);
@@ -993,7 +993,7 @@
     }
     denBuild(G.MAPS.den); trainBuild(G.MAPS.sub); showBuild(); showBuild2(); rollBuild(); G.gear.build(gearC); W.use('town'); foliage(); strange(); cigI = new THREE.InstancedMesh(cigG, new THREE.MeshBasicMaterial({ color: 0xf4f1e6 }), 40); tipI = new THREE.InstancedMesh(tipG, new THREE.MeshBasicMaterial(), 40); cigI.frustumCulled = tipI.frustumCulled = false; scene.add(cigI, tipI); haloInit();
     const cold = opt.op !== 3; hudInit(); setup(); await loadStage(cold ? FIRST : 0, true); for (const im of ['st5', 'st6']) new Image().src = 'art/' + im + '.webp'; mode = 'title'; ready = true; lockUntil = 0; G.loaded = true; $('loadS').textContent = ''; $('retry').classList.add('hidden'); A.load(); G.restModels();
-    if (cold) return alarm(false); overlay('구구', '', '시작', begin1); lockUntil = 0;   // 처음 온 사람은 제목 대신 알람 소리로 깬다
+    if (cold) return black(); overlay('구구', '', '시작', begin1); lockUntil = 0;   // 처음 온 사람은 제목 대신 검은 화면에서 시작한다
   }
   // 나뭇잎 덩어리와 카페 파라솔
   function foliage() {

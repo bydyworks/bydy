@@ -64,9 +64,8 @@
   body:has(#goal:not(.hidden)) #card { top: 52px; }
   body:not(.play) :is(#den, #combo, #road, #goal) { visibility: hidden; }
   /* 오프닝: 알람, 문, 첫 담배, 제목 */
-  #alarm { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: min(4vmin, 26px); background: radial-gradient(ellipse at 50% 46%, #16202c, #04050a 58%); cursor: pointer; } #alarm p { margin: 0; color: #8fa3b8; font-size: clamp(15px, 4.4vmin, 26px); } #alarmT { font-size: min(34vmin, 30vw); line-height: 1; color: #dff3ff; text-shadow: 0 0 .22em rgba(90,180,255,.75); animation: ringing 1s linear infinite; } @keyframes ringing { 0%, 48%, 100% { transform: none; } 6%, 18%, 30%, 42% { transform: translate(-3px, 1px) rotate(-.7deg); } 12%, 24%, 36% { transform: translate(3px, -1px) rotate(.7deg); } }
-  #alarmB { font-size: clamp(18px, 5vmin, 28px); min-height: 56px; padding: 0 34px; border: 0; border-bottom: 5px solid #97290c; background: #ff5a2a; color: #fff; animation: beat 1s infinite; } #alarm.out { pointer-events: none; opacity: 0; transition: opacity .6s .05s; background: #04050a; } #alarm.out > * { visibility: hidden; } #alarmX { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); min-height: 44px; padding: 0 14px; font-size: 14px; background: rgba(20,21,27,.8); border: 2px solid #868b9e; }
-  #opW { position: absolute; inset: 0; background: #fff6dc; opacity: 0; pointer-events: none; }
+  #dark { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; background: #000; cursor: pointer; color: #b9bdc9; font-size: clamp(18px, 5vmin, 28px); } #dark span { animation: beat 1.6s infinite; }
+  #opW { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
   #opH { position: absolute; left: 0; right: 0; bottom: 17%; text-align: center; font-size: clamp(18px, 5.4vmin, 32px); color: #ffe14f; text-shadow: 0 2px 0 #000, 0 0 6px #000; opacity: 0; transition: opacity .25s; pointer-events: none; word-break: keep-all; padding: 0 6vw; } #opH.on { opacity: 1; }
   body[data-op="title"] #say { display: none; }
   #opT { position: absolute; inset: 0; z-index: 2; display: none; place-content: center; overflow: hidden; pointer-events: none; font-size: min(56vmin, 47vw); line-height: 1; white-space: nowrap; color: #ffe14f; } #opT.on, #opT.off { display: grid; background: radial-gradient(circle, rgba(255,120,40,.35), rgba(12,8,12,.8)); } #opT.on { animation: opflash .5s ease-out; } @keyframes opflash { 0% { background-color: #fff; } 100% { background-color: transparent; } }
@@ -160,7 +159,7 @@
   <div id="shop" class="hidden ui"><header><h2>상점</h2><p>클린포인트 <b id="shopP"></b></p><button id="shopX" type="button">닫기</button></header><div id="shopL"></div></div>
   <div id="story" class="hidden ui"><img id="storyI" alt=""><div id="storyT"></div><button id="skip" type="button">건너뛰기</button></div>
   <div id="perk" class="hidden ui"><h2>능력 하나 고르기</h2><div id="perkL"></div></div>
-  <div id="alarm" class="hidden ui"><p>월요일 아침</p><div id="alarmT">7:20</div><button id="alarmB" type="button">알람 끄기</button><button id="alarmX" class="hidden" type="button">건너뛰기</button></div>
+  <div id="dark" class="hidden ui"><span>화면을 눌러 시작</span></div>
   <div id="load"><div id="loadT">불러오는 중</div><div class="track"><i id="loadF" class="wait" style="display:block;height:100%"></i></div><p id="loadS"></p><button id="retry" class="hidden" type="button">다시 시도</button></div>
   <div id="turn">폰을 가로로 돌리면 더 넓게 보입니다</div>
 </div>
