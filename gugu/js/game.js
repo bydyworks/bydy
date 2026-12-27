@@ -19,16 +19,17 @@
   // ---------- 화면 ----------
   const canvas = $('view'), rd = (() => { try { return new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); } catch (e) { G.fail('이 브라우저에서 3D 화면을 켤 수 없습니다. 크롬이나 사파리에서 열어 주세요'); throw e; } })();
   const Q = G.shop, up1 = (id, k) => 1 + Q.lv(id) * k, cost = w => w.can ? w.cost : w.cost * up1('tank', -0.15), ammo = w => w.can ? S.ext : S.water, chief = T => !!T.line; let badShader = false; G.shaderErrors = [];
-  rd.debug.onShaderError = (gl, pr, vsh, fsh) => { const src = gl.getShaderSource(fsh) || ''; G.shaderErrors.push([gl.getProgramInfoLog(pr), gl.getShaderInfoLog(vsh), gl.getShaderInfoLog(fsh)].join(' ').trim()); if (src.includes('lightTex')) badShader = true; console.error(G.shaderErrors.at(-1)); };
+  rd.debug.onShaderError = (gl, pr, vsh, fsh) => { const src = gl.getShaderSource(fsh) || ''; G.shaderErrors.push([gl.getProgramInfoLog(pr), gl.getShaderInfoLog(vsh), gl.getShaderInfoLog(fsh)].join(' ').trim()); if (G.gfx.on) G.gfx.bad = true; else if (src.includes('lightTex')) badShader = true; console.error(G.shaderErrors.at(-1)); };
   rd.outputColorSpace = THREE.LinearSRGBColorSpace; rd.autoClear = false; THREE.ColorManagement.enabled = false;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(74, 2, 0.06, 160), vs = new THREE.Scene(), vc = new THREE.PerspectiveCamera(58, 2, 0.01, 5);
   cam.rotation.order = 'YXZ';
   const QUAL = [300, 420, 600]; const opt = { q: 1, sens: 1, inv: false, snd: true, mus: true };
   try { Object.assign(opt, JSON.parse(localStorage.getItem('gugu3') || '{}')); } catch (e) { /* 저장 못 해도 됨 */ }
   function resize() {
-    const w = innerWidth, h = innerHeight, k = Math.min(1.5, QUAL[opt.q] / Math.min(w, h)); rd.setPixelRatio(1); rd.setSize(Math.round(w * k), Math.round(h * k), false);
-    cam.aspect = vc.aspect = w / h; cam.fov = baseFov = w > h ? clamp(2 * Math.atan(Math.tan(0.8) / (w / h)) * 57.3, 50, 74) : 74; vc.updateProjectionMatrix(); FX.uH.value = rd.domElement.height;
+    const w = innerWidth, h = innerHeight, px = G.gfx.px(), k = px ? Math.min(devicePixelRatio || 1, px / Math.min(w, h)) : Math.min(1.5, QUAL[opt.q] / Math.min(w, h)); rd.setPixelRatio(1); rd.setSize(Math.round(w * k), Math.round(h * k), false);
+    cam.aspect = vc.aspect = w / h; cam.fov = baseFov = w > h ? clamp(2 * Math.atan(Math.tan(0.8) / (w / h)) * 57.3, 50, 74) : 74; vc.updateProjectionMatrix(); FX.uH.value = rd.domElement.height; G.gfx.size(rd.domElement.width, rd.domElement.height);
   }
+  G.resize = resize; G.canvas = canvas; G.gfx.init(rd, scene, cam);
   let baseFov = 60, skyM;
 
   // ---------- 상태 ----------
@@ -279,7 +280,7 @@
     e.gh = e.hid > 0 ? Math.min(0.94, e.gh + dt * 3) : Math.max(0, e.gh - dt * 5); e.a.u.gho.value = e.gh; e.a.u.zap.value = e.zp > 0 ? Math.sin(G.shared.time.value * 60 + e.home[0]) > -0.1 ? 1 : 0.4 : 0; if (e.zp > 0) e.yaw += (R() - 0.5) * 0.3;
     if (e.hid > 0) { e.a.mouth(tmp); const k = 0.75 + Math.sin(e.t * 11) * 0.25; const c = e.T.vape ? [0.1, 0.45, 1, 0.6, 0.9, 1] : [1, 0.3, 0.05, 1, 0.8, 0.4]; FX.p(tmp.x, tmp.y, tmp.z, 0, 0, 0, 0.14, 1.15 * k, c[0], c[1], c[2], 1, 1, 0, 0); FX.p(tmp.x, tmp.y, tmp.z, 0, 0, 0, 0.09, 0.24 * k, c[3], c[4], c[5], 1, 0, 0); if (R() < 0.12) FX.vapor(e.x + (R() - 0.5) * 0.8, e.y + R() * e.h, e.z + (R() - 0.5) * 0.8, 1.8, 0.3); }
     const a = e.a, m = a.mesh, g = 0.2 + G.STAGES[S.stage].glow; m.position.set(e.x, e.y, e.z); m.rotation.y = e.yaw; m.updateMatrixWorld(); a.step(dt);
-    G.lightAt(e.x, e.z, lit); a.u.lit.value.set(lit[0] * 0.95 + g, lit[1] * 0.95 + g, lit[2] * 0.95 + g).multiplyScalar(G.shared.gain.value); a.u.flash.value.w = e.flash * 0.55; a.u.wet.value = e.wet; if (e.fired && !e.lit2) { e.lit2 = true; a.u.tint.value.set(e.tint[0] * 1.6, e.tint[1] * 0.95, e.tint[2] * 0.6); }
+    G.lightAt(e.x, e.z, lit); a.u.lit.value.set(lit[0] * 0.95 + g, lit[1] * 0.95 + g, lit[2] * 0.95 + g).multiplyScalar(G.shared.gain.value); a.u.sunK.value = G.sunK; a.u.flash.value.w = e.flash * 0.55; a.u.wet.value = e.wet; if (e.fired && !e.lit2) { e.lit2 = true; a.u.tint.value.set(e.tint[0] * 1.6, e.tint[1] * 0.95, e.tint[2] * 0.6); }
   }
   // 담배: 비둘기마다 흰 막대와 빨간 불
   const cigG = new THREE.CylinderGeometry(0.011, 0.011, 0.15, 5).rotateX(Math.PI / 2).translate(0, 0, 0.07), tipG = new THREE.SphereGeometry(0.017, 5, 4).translate(0, 0, 0.15);
@@ -340,7 +341,8 @@
   let autoT = 0, autoN = 0;
   function autoAim(w, a) {
     if (les && LES[les.i] && LES[les.i].id === 'bomb') { autoT = 0; return false; }   // 물폭탄이 할 일을 총이 가로채지 않게
-    const far = w.cone ? 9 : w.id === 'pump' ? 15 : 25; let on = !!a && a[4] < far && (!w.can || !!a[3]) && (!a[5] || S.water > 35);   // 소화기는 아까우니 비둘기에게만 const safe = on && !w.cone && a[3] && (w.n > 1 || w.spread * a[4] < a[3].r * 0.8), v = a || [fwd.x, fwd.y, fwd.z];
+    const far = w.cone ? 9 : w.id === 'pump' ? 15 : 25; let on = !!a && a[4] < far && (!w.can || !!a[3]) && (!a[5] || S.water > 35);   // 소화기는 아까우니 비둘기에게만
+    const safe = on && !w.cone && a[3] && (w.n > 1 || w.spread * a[4] < a[3].r * 0.8), v = a || [fwd.x, fwd.y, fwd.z];
     if (aimW === 'no') { autoT = 0; return false; }
     if (!on && I.free) for (const o of [...H.rings, ...H.butts, ...H.globs.filter(g => g.big)]) { if (o.back) continue; const q = o.m.position, x = q.x - eye.x, y = q.y - eye.y, z = q.z - eye.z, d = Math.hypot(x, y, z) || 1; if (d < 7 && (x * fwd.x + y * fwd.y + z * fwd.z) / d > 0.985) { on = true; break; } }
     if (!safe) for (const e of E) if (e.legal) { const x = e.x - eye.x, y = e.y + 1 - eye.y, z = e.z - eye.z, d = Math.hypot(x, y, z) || 1; if (d < w.range && (x * v[0] + y * v[1] + z * v[2]) / d > Math.cos((w.cone ? 0.12 : w.spread) + 0.6 / d) && W.ray(eye.x, eye.y, eye.z, x / d, y / d, z / d, d).i < 0) { autoT = 0; return false; } }
@@ -814,7 +816,7 @@
     const mt = mopT / 0.42, on = mt < 1; mopA.mesh.visible = on; if (on) { const k = mt < 0.24 ? 0 : Math.min(1, (mt - 0.24) / 0.42), e1 = 1 - (1 - k) ** 2, o = mt > 0.7 ? (mt - 0.7) / 0.3 : 0; g.mesh.position.y -= 0.28 * Math.sin(Math.min(1, mt * 1.15) * Math.PI); mopA.mesh.position.set(lerp(0.62, -0.42, e1), lerp(-0.12, -0.3, e1) - o * 0.6, -0.55 - Math.sin(e1 * Math.PI) * 0.25); mopA.mesh.rotation.set(lerp(0.75, 0.1, e1), lerp(-0.9, 1.15, e1), lerp(-0.6, 0.7, e1)); mopA.u.lit.value.copy(g.u.lit.value); }
     const jon = w.can && lastFire < 0.13 && mode === 'play'; if (jon) { g.mesh.position.x += (R() - 0.5) * 0.008; g.mesh.position.y += (R() - 0.5) * 0.008; } jetP.copy(eye).addScaledVector(fwd, 0.95).addScaledVector(up, -0.27).addScaledVector(right, 0.015); jetAt.copy(eye).addScaledVector(jetD, Math.max(2, jetL)).sub(jetP).normalize(); FX.jet(jon, jetP, jetAt, Math.max(0.6, jetL - 0.8), dt);
     if (w.spin) g.mesh.rotation.z += Math.sin(S.time * spin * 2.4) * 0.012 * Math.min(1, spin / 12);
-    G.lightAt(P.x, P.z, lit); g.u.lit.value.set(lit[0] * 0.9 + 0.22, lit[1] * 0.9 + 0.22, lit[2] * 0.9 + 0.22); g.u.flash.value.set(0.6, 0.95, 1, flashV * 0.22); flashV = Math.max(0, flashV - dt * 7); G.shared.dc.value[0].set(0.35 * flashV, 0.9 * flashV, 1.2 * flashV);
+    G.lightAt(P.x, P.z, lit); g.u.sunK.value += (G.sunK - g.u.sunK.value) * Math.min(1, dt * 6); g.u.lit.value.set(lit[0] * 0.9 + 0.22, lit[1] * 0.9 + 0.22, lit[2] * 0.9 + 0.22); g.u.flash.value.set(0.6, 0.95, 1, flashV * 0.22); flashV = Math.max(0, flashV - dt * 7); G.shared.dc.value[0].set(0.35 * flashV, 0.9 * flashV, 1.2 * flashV);
   }
   let last = 0, fpsT = 0, fpsN = 0; G.tick = 0; G.fps = 0;
   function frame(now) {
@@ -823,7 +825,7 @@
     G.shared.time.value += dt;
     if (mode === 'play') update(dt, raw); else if (mode === 'fall') stepFall(raw); else if (mode === 'title' || mode === 'over') { S.time += dt; const t = now / 1000 * 0.07, home = mode === 'title' && G.MAP === 'city'; cam.fov = baseFov; const [cx, cz, rx, rz, cy, lz] = G.CAM; cam.position.set(cx + Math.sin(t) * rx, cy, cz + Math.cos(t) * rz); cam.lookAt(cx, 1.6, lz); if (home) titleCam(dt, now); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); eye.copy(cam.position); for (const e of E) { if (e.st === 'dead') continue; if (e === star) e.puff = 1; else if (home && Math.hypot(e.x - 40, e.z - 14) < 6) { e.a.mesh.visible = false; continue; } e.puff -= dt; if (e.puff < 0) { e.puff = 0.35; e.a.mouth(tmp); FX.smoke(tmp.x, tmp.y, tmp.z, 0.8); } draw(e, dt); } }
     if (mode !== 'pause') { weird(); FX.step(dt); drawCigs(); hud(raw); }
-    skyM.position.copy(cam.position); rd.clear(); rd.render(scene, cam); if (mode === 'play' || mode === 'pause' || mode === 'fall') { rd.clearDepth(); rd.render(vs, vc); }
+    skyM.position.copy(cam.position); const gun = mode === 'play' || mode === 'pause' || mode === 'fall'; if (G.gfx.on && G.gfx.render(vs, vc, gun)) return; rd.clear(); rd.render(scene, cam); if (gun) { rd.clearDepth(); rd.render(vs, vc); }
   }
 
   // ---------- 단계 ----------
@@ -844,9 +846,9 @@
   async function loadStage(i) {
     mode = 'load'; stageBase = S.score; S.stage = i; S.wave = 0; const st = G.STAGES[i]; $('load').classList.remove('hidden'); $('loadT').textContent = st.name + ' 준비 중'; clearAll(); den = null; $('den').classList.add('hidden'); $('combo').className = ''; W.use(st.map || 'town'); mapInit(); A.room(st.map); G.shared.gain.value = 1; G.shared.fogM.value = 0.9;
     const bar = p => { $('loadF').className = ''; $('loadF').style.width = p * 100 + '%'; }, more = G.stageModels(i, bar); if (more) { bar(0); await more; }
-    await W.bake(st, bar); G.shared.fogC.value.set(st.fog); G.skyTop.material.color.set(G.SKY[st.sky][0]); G.shared.fogD.value = st.dens; if (skyM.material.map) skyM.material.map.dispose(); const t = new THREE.CanvasTexture(G.skyCanvas(st.sky)); t.magFilter = THREE.NearestFilter; t.wrapS = THREE.RepeatWrapping; t.repeat.x = 2; t.colorSpace = THREE.NoColorSpace; skyM.material.map = t; skyM.material.needsUpdate = true;
+    await W.bake(st, bar); G.shared.fogC.value.set(st.fog); G.skyTop.material.color.set(G.SKY[st.sky][0]); G.shared.fogD.value = st.dens; if (skyM.material.map) skyM.material.map.dispose(); const t = new THREE.CanvasTexture(G.skyCanvas(st.sky)); t.magFilter = THREE.NearestFilter; t.wrapS = THREE.RepeatWrapping; t.repeat.x = 2; t.colorSpace = THREE.NoColorSpace; skyM.material.map = t; skyM.material.needsUpdate = true; G.sky = skyM; if (G.gfx.want === undefined) G.gfx.start(opt.q); G.gfx.enter(st);
     spawnLegal(); S.time = 0; quiet = noiseT = smearT = 0; mopT = 9; mopHit = true; ungoo(true); spitG = 4; stuck = mopup = false; S.spitN = S.spitC = 0; flowT = 0; found = false; trainReset(); showReset(); bombReset(); hydReset(); if (st.den) denStart(st); else wave(); if (!S.owned[1]) item('rotary', G.SPOTS.rotary); if (S.owned[2] && !(S.ext > 0)) S.ext = 100; extLast = null; extT = EXT.first; if (i > 0 && !S.owned[2]) item('ext', G.SPOTS.ext); for (const p of [...G.SPOTS.candy].sort(() => R() - 0.5).slice(0, i > 2 ? 3 : 2)) item('candy', p); for (const o of decor) { o.visible = (st.strange || 0) >= o.userData.lv; o.position.y = G.VOID ? -6 : 0; }
-    for (const p of props) { if (p.m !== G.MAP) continue; G.lightAt(p.at[0], p.at[1], lit); p.a.u.lit.value.set(lit[0] + 0.1, lit[1] + 0.1, lit[2] + 0.1); if (p.mat) p.mat.color.setRGB(...lit.map(v => Math.min(1.2, v + 0.1))); }
+    for (const p of props) { if (p.m !== G.MAP) continue; G.lightAt(p.at[0], p.at[1], lit); p.a.u.lit.value.set(lit[0] + 0.1, lit[1] + 0.1, lit[2] + 0.1); if (p.a.u.sunK) p.a.u.sunK.value = G.sunK; if (p.mat) p.mat.color.setRGB(...lit.map(v => Math.min(1.2, v + 0.1))); }
     Object.assign(P, { x: G.START.x, y: G.START.y, z: G.START.z, yaw: G.START.yaw, pitch: 0, vx: 0, vy: 0, vz: 0, ground: true }); eyeY = P.y; safe = [P.x, P.y, P.z]; waveT = 0; S.water = 100; S.complaints = 0; S.combo = 0; haze = shake = 0; $('load').classList.add('hidden');
   }
   let ready = false, act = null, lockUntil = 0;
@@ -892,7 +894,7 @@
   function setup() {
     const L = { q: ['화질 낮음', '화질 보통', '화질 높음'], sens: { 0.7: '감도 느림', 1: '감도 보통', 1.5: '감도 빠름' } };
     const sync = () => { $('oq').textContent = L.q[opt.q]; $('os').textContent = L.sens[opt.sens] || '감도 보통'; $('oi').textContent = opt.free ? '조준 자유' : '조준 좌우만'; $('oa').textContent = '소리 ' + (opt.snd ? '켬' : '끔'); $('om').textContent = '음악 ' + (opt.mus ? '켬' : '끔'); $('ol').textContent = '시작 ' + (G.STAGES[startAt].den ? '너구리굴' : G.no(startAt) + '단계'); $('ot').textContent = '연습 ' + (opt.tut !== false ? '켬' : '끔'); $('ot').classList.toggle('hidden', mode !== 'title' && mode !== 'load' || !!startAt); I.sens = opt.sens; I.free = !!opt.free; I.auto = opt.auto !== false; $('of').textContent = '발사 ' + (I.auto ? '자동' : '수동'); document.body.classList.toggle('manual', !I.auto); document.querySelector('#keys .ph').textContent = '왼쪽 이동 · 오른쪽 ' + (I.free ? '밀어서' : '좌우로 밀면') + ' 조준' + (I.auto ? ', 발사는 저절로 · 톡 치면 한 발' : ' · 발사 버튼으로 발사') + ' · 총을 톡 치면 무기 바꾸기'; A.on = opt.snd; A.music = opt.mus; A.set(); resize(); keep(); if (les && LES[les.i]) $('learnS').textContent = LES[les.i].d(); };
-    const on = (id, f) => $(id).addEventListener('click', e => { e.stopPropagation(); f(); sync(); }); on('ol', () => { startAt = G.ORDER[(G.ORDER.indexOf(startAt) + 1) % G.ORDER.length]; }); on('ot', () => { opt.tut = opt.tut === false; }); $('learnX').addEventListener('click', () => G.skipLearn()); on('oq', () => { opt.q = (opt.q + 1) % 3; }); on('os', () => { opt.sens = { 0.7: 1, 1: 1.5, 1.5: 0.7 }[opt.sens] || 1; }); on('of', () => { opt.auto = opt.auto === false; }); on('oi', () => { opt.free = !opt.free; }); on('oa', () => { opt.snd = !opt.snd; }); on('om', () => { opt.mus = !opt.mus; }); sync();
+    const on = (id, f) => $(id).addEventListener('click', e => { e.stopPropagation(); f(); sync(); }); on('ol', () => { startAt = G.ORDER[(G.ORDER.indexOf(startAt) + 1) % G.ORDER.length]; }); on('ot', () => { opt.tut = opt.tut === false; }); $('learnX').addEventListener('click', () => G.skipLearn()); on('oq', () => { opt.q = (opt.q + 1) % 3; G.gfx.start(opt.q); if (mode !== 'load') G.gfx.enter(G.STAGES[S.stage]); }); on('os', () => { opt.sens = { 0.7: 1, 1: 1.5, 1.5: 0.7 }[opt.sens] || 1; }); on('of', () => { opt.auto = opt.auto === false; }); on('oi', () => { opt.free = !opt.free; }); on('oa', () => { opt.snd = !opt.snd; }); on('om', () => { opt.mus = !opt.mus; }); sync();
     $('view').addEventListener('webglcontextlost', () => G.pause()); $('story').addEventListener('click', e => turnPage(e.target.id === 'skip')); let ox = 0, oy = 0; $('overlay').addEventListener('touchstart', e => { ox = e.changedTouches[0].clientX; oy = e.changedTouches[0].clientY; }, { passive: true }); $('overlay').addEventListener('click', e => { if (!e.target.closest('#opts, #shopB, #setB')) G.go(); }); $('setB').addEventListener('click', e => { e.stopPropagation(); $('opts').classList.toggle('hidden'); }); $('shopB').addEventListener('click', e => { e.stopPropagation(); Q.open(() => { lockUntil = performance.now() + 500; if ($('bank')) $('bank').textContent = Q.data.cp.toLocaleString(); }); }); $('mapB').addEventListener('click', () => G.toggleMap()); $('pause').addEventListener('click', G.pause); $('pause').addEventListener('touchend', e => { e.preventDefault(); G.pause(); });
     $('overlay').addEventListener('touchend', e => { if (e.target.closest('#opts, #shopB, #setB')) return; e.preventDefault(); const t = e.changedTouches[0]; if (Math.hypot(t.clientX - ox, t.clientY - oy) < 14) G.go(); }); addEventListener('resize', resize);
   }
@@ -928,7 +930,7 @@
   function foliage() {
     const add = (g, tex, x, y, z) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { map: { value: G.TEX[tex] }, lit: { value: new V3(1, 1, 1) }, ...G.shared }, vertexShader: 'varying vec2 vU; varying vec3 vW; varying float vD; void main(){ vU=uv*3.; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vec4 e=viewMatrix*w; vD=-e.z; gl_Position=projectionMatrix*e; }', fragmentShader: `uniform sampler2D map; uniform vec3 lit; varying vec2 vU; ${G.GLSL_FOG} void main(){ vec3 n=normalize(cross(dFdx(vW),dFdy(vW))); gl_FragColor=vec4(fogged(texture2D(map,vU).rgb*(lit*(.72+.42*n.y)+dyn())),1.); }` })); m.position.set(x, y, z); M.group.add(m); props.push({ a: { u: m.material.uniforms }, m: M.name, at: [x, z] }); }; let M;
     for (const k of ['town', 'city', 'alley', 'school']) { M = G.MAPS[k];
-    for (const [x, z, y = z > 28 ? 0 : 0.6] of M.TREES) { for (const [dx, dy, dz, r] of [[0, 3.3, 0, 1.25], [0.75, 2.8, 0.35, 0.85], [-0.7, 2.9, -0.3, 0.9], [0.1, 4.2, 0.1, 0.8]]) { const g = new THREE.IcosahedronGeometry(r, 1); add(g, 'leaf', x + dx, y + dy, z + dz); } }
+    for (const [x, z, y = z > 28 ? 0 : 0.6] of M.TREES) { for (const [dx, dy, dz, r] of [[0, 3.3, 0, 1.25], [0.75, 2.8, 0.35, 0.85], [-0.7, 2.9, -0.3, 0.9], [0.1, 4.2, 0.1, 0.8]]) { const g = new THREE.IcosahedronGeometry(r, 1); add(g, 'leaf', x + dx, y + dy, z + dz); M.group.children.at(-1).userData.leaf = true; } }
     M.TABLES.forEach(([x, z, y = 1], i) => add(new THREE.ConeGeometry(1.35, 0.55, 8), i % 2 ? 'tarp' : 'red', x, y + 2.3, z)); }
   }
   // 이상한 세상: 건물 너머로 솟은 거대한 담배들

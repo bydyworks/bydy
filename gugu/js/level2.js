@@ -10,7 +10,7 @@
     const lamp = (x, y, z) => { box(x - 0.08, y, z - 0.08, x + 0.08, 4.8, z + 0.08, 'metal'); box(x - 0.35, 4.8, z - 0.2, x + 0.35, 4.95, z + 0.2, 'metal', { ghost: true }); box(x - 0.28, 4.72, z - 0.15, x + 0.28, 4.8, z + 0.15, 'white', { glow: 'all', ghost: true }); };
     // 승용차. along이면 x 방향으로 선다
     const car = (x, y, z, tex, along) => {
-      const b = (a0, y0, c0, a1, y1, c1, t) => along ? box(x + c0, y0, z + a0, x + c1, y1, z + a1, t) : box(x + a0, y0, z + c0, x + a1, y1, z + c1, t);
+      (G.CARS ||= []).push([x, y, z, tex, along]); const o = { car: true }, b = (a0, y0, c0, a1, y1, c1, t) => along ? box(x + c0, y0, z + a0, x + c1, y1, z + a1, t, o) : box(x + a0, y0, z + c0, x + a1, y1, z + c1, t, o);
       b(0, y + 0.25, 0, 1.8, y + 0.85, 4.2, tex); b(0.15, y + 0.85, 1, 1.65, y + 1.4, 3.3, 'dark'); b(0.1, y + 1.4, 1.1, 1.7, y + 1.47, 3.2, tex); for (const w of [0.5, 3]) for (const s of [-0.02, 1.52]) b(s, y, w, s + 0.3, y + 0.55, w + 0.65, 'dark');
     };
     const vend = (x, y, z, side) => { const s = side === 'left' || side === 'right'; box(x, y, z, x + (s ? 0.9 : 1), y + 1.9, z + (s ? 1 : 0.9), 'metal', { [side]: 'vend', glow: side }); };
@@ -62,7 +62,7 @@
   car(24.4, P, 33, 'white'); car(27.2, P, 33.2, 'red'); car(45, P, 33.2, 'dark'); sgn(24.6, 4.5, 29.8, 29.4, 5.7, 30, 'park', 'back'); sgn(38, 4.5, 29.8, 43.4, 5.8, 30, 'pc', 'back'); for (const x of [26, 33, 40, 46]) box(x - 1, 4.32, 32, x + 1, 4.4, 32.3, 'white', { glow: 'all', ghost: true });
   box(32.6, P, 37.1, 36.8, P + 0.44, 37.7, 'tarp'); sgn(22.1, 2.2, 31.6, 22.2, 2.9, 34.4, 'nosmoke', 'left');
   // 큰길: 버스와 택시, 정류장, 신호등
-  box(33.5, 0.35, 23.7, 43, 3.05, 26.1, 'tarp', { front: 'bus', back: 'bus', left: 'dark', right: 'dark', top: 'white' }); for (const x of [35, 40.6]) box(x, 0, 23.76, x + 1, 0.35, 26.04, 'dark'); car(6.4, 0, 18.4, 'white', true); car(13, 0, 23.8, 'taxi', true); car(44, 0, 17.9, 'taxi', true);
+  box(33.5, 0.35, 23.7, 43, 3.05, 26.1, 'tarp', { front: 'bus', back: 'bus', left: 'dark', right: 'dark', top: 'white', car: true }); G.CARS.push([33.5, 0, 23.7, 'bus', true]); for (const x of [35, 40.6]) box(x, 0, 23.76, x + 1, 0.35, 26.04, 'dark', { car: true }); car(6.4, 0, 18.4, 'white', true); car(13, 0, 23.8, 'taxi', true); car(44, 0, 17.9, 'taxi', true);
   box(33, P + 2.5, 27.5, 39, P + 2.62, 29, 'metal', { ghost: true }); box(33, P, 28.8, 39, P + 2.5, 28.9, 'glass', { glass: true }); for (const x of [33, 38.9]) box(x, P, 27.6, x + 0.1, P + 2.5, 27.7, 'metal'); box(33.6, P + 0.33, 28.2, 38.4, P + 0.44, 28.65, 'metal'); box(34, P, 28.3, 34.2, P + 0.33, 28.6, 'metal'); box(37.8, P, 28.3, 38, P + 0.33, 28.6, 'metal');
   for (const [x, z, s] of [[22.3, 16.3, 1], [29.7, 27.5, -1]]) { box(x - 0.09, P, z - 0.09, x + 0.09, 5.2, z + 0.09, 'metal'); box(Math.min(x, x + s * 2.4), 4.9, z - 0.06, Math.max(x, x + s * 2.4), 5.02, z + 0.06, 'metal', { ghost: true }); box(x + s * 2.4 - 0.6, 4.6, z - 0.14, x + s * 2.4 + 0.6, 5, z + 0.14, 'dark', { ghost: true }); box(x + s * 2.4 - 0.5, 4.68, z - 0.17, x + s * 2.4 - 0.22, 4.92, z + 0.17, 'red', { glow: 'all', ghost: true }); }
   G.LAMPS = [[4, 16.1], [14, 16.1], [35, 16.1], [48.6, 16.1], [11, 27.8], [45, 27.8]]; for (const [x, z] of G.LAMPS) lamp(x, P, z);

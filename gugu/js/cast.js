@@ -42,7 +42,7 @@
   // 웨이브: '!종류'로 시작하면 그 캐릭터가 혼자 먼저 나와 소개된다
   const w = s => s.split(' ').map(q => { const [t, z] = q.split('@'); return [z, t]; });
   G.STAGES = [
-    { name: '빌딩숲 점심시간', map: 'city', sky: 'day', amb: [0.52, 0.56, 0.64], sun: [1.15, 1.02, 0.8], dir: [0.45, 0.8, 0.4], fog: 0xb7c4c8, dens: 0.008, lamp: 0, neon: 0.35, glow: 0,
+    { name: '빌딩숲 점심시간', map: 'city', sky: 'day', amb: [0.52, 0.56, 0.64], sun: [1.15, 1.02, 0.8], dir: [0.38, 0.9, 0.2], fog: 0xb7c4c8, dens: 0.008, lamp: 0, neon: 0.35, glow: 0,
       waves: ['n@street n@plaza n@plaza n@top', '!r@plaza r@street n@lot n@plaza n@plaza n@top', 'r@plaza r@street r@lot n@plaza n@plaza n@deck n@cafe n@street', 'gang@plaza n@street n@plaza r@lot n@top'] },
     { name: '퇴근길 지하철역', map: 'sub', sky: 'night', amb: [0.37, 0.4, 0.43], sun: [0, 0, 0], dir: [0, 1, 0], fog: 0x4e5a5c, dens: 0.012, lamp: 1, neon: 0.5, glow: 0.12,
       waves: ['!x@plaza n@street r@street n@plaza n@lot r@top n@plaza', '!b@plaza x@street n@plaza r@plaza n@lot r@alley n@street b@cafe', '!g@plaza x@street x@plaza r@top n@cafe r@plaza b@lot n@street n@plaza', 'chief@plaza n@street r@lot b@cafe n@plaza n@top'] },

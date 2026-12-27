@@ -16,13 +16,13 @@
       vertexShader: `attribute vec4 col; attribute vec2 sz; uniform float hh; varying vec4 vC; varying float vS; varying vec3 vW; varying float vD; void main(){ vC=col; vS=sz.y; vW=position; vec4 e=viewMatrix*vec4(position,1.); vD=-e.z; gl_Position=projectionMatrix*e; gl_PointSize=clamp(sz.x*projectionMatrix[1][1]*hh*.5/max(.1,-e.z),1.,170.); }`,
       fragmentShader: `varying vec4 vC; varying float vS; ${G.GLSL_FOG} void main(){ vec2 p=floor(gl_PointCoord*9.)/8.-.5; float r=length(p), a=vC.a; if(vS>1.5){ if(abs(p.x+p.y*.4)>.18||abs(p.y)>.5) discard; } else if(vS>.5){ if(r>.5) discard; a*=1.-r*1.3; } else if(r>.56) discard; gl_FragColor=vec4(fogged(vC.rgb),a); }`,
     }));
-    pts.renderOrder = 8; scene.add(pts);
-    trM = new T3.InstancedMesh(new T3.BoxGeometry(1, 1, 1), new T3.MeshBasicMaterial({ transparent: true, opacity: 0.85 }), 80); trM.frustumCulled = false; trM.renderOrder = 7; scene.add(trM);
+    pts.renderOrder = 8; scene.add(pts); FX.pts = pts; FX.P = P;
+    trM = new T3.InstancedMesh(new T3.BoxGeometry(1, 1, 1), new T3.MeshBasicMaterial({ transparent: true, opacity: 0.85 }), 80); trM.frustumCulled = false; trM.renderOrder = 7; scene.add(trM); FX.trM = trM;
     for (let i = 0; i < 80; i++) { FX.tracers.push({ life: 0 }); trM.setMatrixAt(i, zero); trM.setColorAt(i, cA.set(0x8fe9ff)); }
     jetInit(scene); const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); x.fillStyle = '#fff';
     for (let i = 0; i < 90; i++) { const a = R() * 7, r = R() ** 0.7 * 14; x.fillRect(16 + Math.cos(a) * r | 0, 16 + Math.sin(a) * r | 0, 3, 3); }
     const dt = new T3.CanvasTexture(c); dt.magFilter = T3.NearestFilter;
-    dcM = new T3.InstancedMesh(new T3.PlaneGeometry(1, 1), G.fogMat(new T3.MeshBasicMaterial({ color: 0x0a141c, map: dt, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })), 90); dcM.frustumCulled = false; dcM.renderOrder = 2; scene.add(dcM);
+    dcM = new T3.InstancedMesh(new T3.PlaneGeometry(1, 1), G.fogMat(new T3.MeshBasicMaterial({ color: 0x0a141c, map: dt, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })), 90); dcM.frustumCulled = false; dcM.renderOrder = 2; scene.add(dcM); FX.dcM = dcM;
     for (let i = 0; i < 90; i++) { FX.decals.push({ life: 0 }); dcM.setMatrixAt(i, zero); }
   };
   // kind: 0 네모 방울, 1 부드러운 연기, 2 깃털
@@ -79,7 +79,7 @@
   FX.spray = (x, y, z, nx, ny, nz) => { for (let i = 0; i < 2; i++) FX.p(x + nx * 0.15, y + ny * 0.15, z + nz * 0.15, nx * 1.6 + j(2.6), ny * 1.6 + j(1.4) + 0.6, nz * 1.6 + j(2.6), 0.35 + R() * 0.3, 0.25, 0.86, 0.97, 1, 0.42, 1, 1, 2.2, 1.5); };
   FX.tracer = (a, b, thick, speed = 60, c = 0x8fe9ff) => { const t = FX.tracers.find(o => o.life <= 0) || FX.tracers[0]; t.ax = a.x; t.ay = a.y; t.az = a.z; t.dx = b.x - a.x; t.dy = b.y - a.y; t.dz = b.z - a.z; t.len = Math.hypot(t.dx, t.dy, t.dz) || 0.01; t.s = -0.5 * R(); t.speed = speed; t.life = 1; t.thick = thick; t.tail = 0.9 + R() * 0.9; trM.setColorAt(FX.tracers.indexOf(t), cA.set(c)); trM.instanceColor.needsUpdate = true; };
   let dc = 0;
-  FX.wet = (x, y, z, nx, ny, nz, s) => { const i = dc = (dc + 1) % 90; FX.decals[i] = { life: 7, x: x + nx * 0.02, y: y + ny * 0.02, z: z + nz * 0.02, n: new T3.Vector3(nx, ny, nz), s, rot: R() * 6.3 }; };
+  FX.wet = (x, y, z, nx, ny, nz, s) => { if (ny > 0.5 && G.gfx.on) return G.gfx.wet(x, z, s * 3.2); const i = dc = (dc + 1) % 90; FX.decals[i] = { life: 7, x: x + nx * 0.02, y: y + ny * 0.02, z: z + nz * 0.02, n: new T3.Vector3(nx, ny, nz), s, rot: R() * 6.3 }; };
   // 지도가 바뀌면 남은 자국과 물방울을 지운다 (0으로 두면 마지막 모습이 남으므로 다음 step이 지우게 한다)
   FX.clear = () => { for (const o of P) if (o.life > 0) o.life = 1e-6; for (const d of FX.decals) if (d.life > 0) d.life = 1e-6; for (const t of FX.tracers) if (t.life > 0) t.s = 1e9; };
   FX.step = dt => {
