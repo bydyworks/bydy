@@ -74,7 +74,10 @@
   // 우리 아파트 단지 앞(8): 하루의 첫 단계. 처음 하는 사람은 여기서 연습한다. 아이들이 노는 곳이라 비행청년은 나오지 않는다
   G.STAGES.push({ name: '우리 아파트 단지 앞', say: '아침 공기가… 콜록! 여기도 비둘기들이 많군.', map: 'home', air: 'school', sky: 'dawn', amb: [0.47, 0.49, 0.6], sun: [1.1, 0.86, 0.58], dir: [0.58, 0.6, -0.4], fog: 0xc3c0c4, dens: 0.009, lamp: 0.25, neon: 0.4, glow: 0,
     waves: ['n@plaza n@street n@plaza n@top n@cafe', '!x@plaza n@cafe n@lot n@plaza n@street n@top', 'b@cafe n@plaza x@lot n@top n@deck n@street n@alley x@street n@plaza', 'head@plaza n@top n@lot x@cafe n@street n@plaza'].map(w) });
-  G.ORDER = location.hash === '#town' ? [1, 2, 3, 4] : [8, 7, 1, 0, 2, 3, 4]; G.no = i => G.ORDER.indexOf(i) + 1;   // 화면에 보이는 단계 번호
+  // 강남역 가는 퇴근길(9): 막차 시간 안에 역까지 간다. 물결 하나가 구간 하나이고, 다 끄지 않고 지나가도 된다(road.js의 clock)
+  G.STAGES.push({ name: '강남역 가는 퇴근길', say: '집에 좀 가자, 제발. 막차 놓치겠네!', map: 'night', air: 'city', sky: 'night', amb: [0.19, 0.19, 0.29], sun: [0.14, 0.17, 0.32], dir: [0.3, 0.8, 0.4], fog: 0x1b1d33, dens: 0.013, lamp: 1.5, neon: 1.6, glow: 0.4,
+    waves: ['n@a r@a n@a o1@a o2@a o1@a', 't@b n@b o1@b x@b r@b o2@b n@b o1@b', 'x@c v@c n@c o2@c r@c o1@c x@c', 'g@d r@d n@d t@d o3@d x@d n@d o2@d', 'cabbie@plaza n@street t@street r@plaza x@street'].map(w) });
+  G.ORDER = location.hash === '#town' ? [1, 2, 3, 4] : [8, 7, 1, 0, 2, 9, 3, 4]; G.no = i => G.ORDER.indexOf(i) + 1;   // 화면에 보이는 단계 번호
   // 단계별 압박: 총소리에 깨는 거리, 눈으로 알아채는 거리, 아무도 안 덤빌 때 날아오기까지의 시간과 마릿수, 동시에 공격하는 수, 고리 피해와 속도
   G.PRESS = { crowd: [9, 18], over: [2, 3, 3, 3, 4, 0, 3, 0, 2, 3, 3], hurt: [0.17, 0.6, 0.29, 0.16, 0.12, 0.85, 0.9, 0.37, 0.4, 0.3, 0.5], wake: [18, 18, 22, 20, 22, 30, 20, 18, 18, 20, 18], sight: [18, 18, 18, 15, 18, 30, 20, 20, 18, 20, 18], quiet: [0.7, 0.8, 1.5, 1.5, 1.8, 9, 1, 0.9, 1.1, 1, 0.9], fly: [4, 4, 3, 3, 3, 0, 4, 4, 3, 4, 4], cap: [4, 5, 4, 4, 4, 6, 5, 4, 4, 5, 5], dmg: [8, 7, 6, 5, 5, 5, 7, 7, 6, 6, 7], speed: [7.2, 7.4, 8, 8, 8, 6.4, 7.6, 7.2, 7, 8, 7.4], pace: [0.72, 0.7, 0.74, 0.76, 0.72, 0.85, 0.7, 0.74, 0.82, 0.72, 0.7], spit: [3.8, 3.8, 3.6, 3.4, 3.4, 9, 3.8, 4, 4.4, 3.6, 3.8] }; // crowd: 빌딩숲에 한꺼번에 나와 있는 직장인 수(처음, 가장 많을 때), over: 이만큼만 남으면 다음 떼가 겹쳐 온다, hurt: 맞았을 때 목숨이 줄어드는 배율, spit: 누군가 침을 뱉는 간격(초)
   G.STORY = {
