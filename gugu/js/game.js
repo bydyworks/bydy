@@ -360,7 +360,7 @@
     for (let i = 0; i < (w.id === 'pump' ? 9 : 2); i++) FX.p(mz.x, mz.y, mz.z, fwd.x * 5 + (R() - 0.5) * 3 + P.vx, fwd.y * 5 + (R() - 0.3) * 2.5, fwd.z * 5 + (R() - 0.5) * 3 + P.vz, 0.22, 0.022, 0.75, 0.96, 1);
     const lock = assist(w), hit0 = I.free && trace(eye.x, eye.y, eye.z, fwd.x, fwd.y, fwd.z, w.range); let ax = fwd.x, ay = fwd.y, az = fwd.z; if (!hit0 && lock) [ax, ay, az] = lock;
     if (w.cone) {
-      jet(mz, ax, ay, az, w.range); rollShoot(ax, ay, az, Math.min(w.range, jetL + 0.6), 0.95);
+      jet(mz, ax, ay, az, w.range); rollShoot(ax, ay, az, Math.min(w.range, jetL + 0.6), 0.95); G.gear.shoot(eye, ax, ay, az, Math.min(w.range, jetL), 0.8);
       for (const e of [...E]) { if (e.st === 'dead' || e.legal && lock && lock[3]) continue; const px = e.x - eye.x, py = e.y + e.h * 0.6 - eye.y, pz = e.z - eye.z, d = Math.hypot(px, py, pz); if (d > w.range || (px * ax + py * ay + pz * az) / d < Math.cos(e.legal ? 0.12 : w.cone) || W.ray(eye.x, eye.y, eye.z, px / d, py / d, pz / d, d).i >= 0) continue; hurt(e, w.dmg * (e.T.boss || e.T.mini ? w.weak : 1) * (1 - 0.45 * clamp((d - 5) / (w.range - 5), 0, 1)), px / d, 0, pz / d, w.knock, e.x - px / d * 0.3, e.y + e.h * 0.65, e.z - pz / d * 0.3, false); if (R() < 0.3) play('splat'); if (mode !== 'play') return; }
       H.cone(eye, tmp2.set(ax, ay, az), w.range, Math.cos(w.cone)); if (S.ext <= 0) dropCan(); return;
     }
@@ -369,7 +369,7 @@
       const s = i ? w.spread : w.spread * 0.2, u = R() * 6.283, v = Math.sqrt(R()) * s; let dx = ax + (right.x * Math.cos(u) + up.x * Math.sin(u)) * v, dy = ay + (right.y * Math.cos(u) + up.y * Math.sin(u)) * v, dz = az + (right.z * Math.cos(u) + up.z * Math.sin(u)) * v; const l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l;
       const wall = W.ray(eye.x, eye.y, eye.z, dx, dy, dz, w.range), wt = wall.t, wi = wall.i, nx = wall.nx, ny = wall.ny, nz = wall.nz, h = trace(eye.x, eye.y, eye.z, dx, dy, dz, wt), t = h ? h.t : wt, x = eye.x + dx * t, y = eye.y + dy * t, z = eye.z + dz * t;
       FX.tracer(mz, tmp.set(x, y, z), w.thick);
-      H.shoot(eye, dx, dy, dz, t, w.n > 1 ? 1 : 1.6); rollShoot(dx, dy, dz, wt + 0.6, w.n > 1 ? 0.62 : 0.85);
+      H.shoot(eye, dx, dy, dz, t, w.n > 1 ? 1 : 1.6); rollShoot(dx, dy, dz, wt + 0.6, w.n > 1 ? 0.62 : 0.85); G.gear.shoot(eye, dx, dy, dz, wt, w.n > 1 ? 0.3 : 1);
       if (h) { const g = got.get(h.e) || { n: 0, head: 0, x, y, z }; g.n++; if (h.head) g.head++; got.set(h.e, g); slap = true; crit = crit || h.head; }
       else if (wi >= 0) { FX.splash(x, y, z, nx, ny, nz, w.n > 1 ? 5 : 7, w.n > 1 ? 1 : 0.8); if (!W.solid[wi].glass && !W.solid[wi].hidden) FX.wet(x, y, z, nx, ny, nz, w.n > 1 ? 0.26 + R() * 0.24 : 0.28); splat = true; }
     }
@@ -550,7 +550,7 @@
       b.m.position.set(b.x, b.y + ROLL.r, b.z); b.sh.position.set(b.x, W.floorAt(b.x, b.z, b.y + 0.4) + 0.03, b.z); if (d < 9 && b.at) tell('roll', '큰 공을 물로 굴려 비둘기를 쓰러뜨리세요');
     }
   }
-  function showReset() { safe = [P.x, P.y, P.z]; fount.t = 9; fount.on = 0; for (const j of fount.jets) j.visible = false; if (G.ROLLS) rollReset(); for (const m of mics) { m.cd = 0; m.w = 9; m.wave.material.opacity = 0; } }
+  function showReset() { safe = [P.x, P.y, P.z]; fount.t = 9; fount.on = 0; for (const j of fount.jets) j.visible = false; if (G.ROLLS) rollReset(); G.gear.reset(G.STAGES[S.stage]); for (const m of mics) { m.cd = 0; m.w = 9; m.wave.material.opacity = 0; } }
   // 옥상에서 떨어지면: 비둘기는 날아가 버리고, 나는 목숨이 깎이고 마지막으로 서 있던 곳에 돌아온다
   let safe = [0, 0, 0];
   function fell(e) {
@@ -568,6 +568,7 @@
     if (P.y > -4) return; [P.x, P.y, P.z] = safe; P.vx = P.vy = P.vz = 0; eyeY = P.y; S.air = Math.max(1, S.air - 10); S.combo = 0; shake = 1; faceDo('ouch'); play('cough'); buzz([60, 30, 60]); toast('연기 바다에 빠졌다! -10', 'bad', 1.8);
   }
   function stepShow(dt) {
+    G.gear.step(dt);
     if (G.BELTS) {
       for (const b of belts) { b.top.material.map.offset.x -= Math.abs(b.v) * dt / 2.4; for (const c of b.cigs) { c.position.x += b.v * dt; if (c.position.x > b.x1) c.position.x -= b.x1 - b.x0; else if (c.position.x < b.x0) c.position.x += b.x1 - b.x0; } }
       const on = (o, h, k = 1) => { for (const b of G.BELTS) if (o.ground && o.z > b.z0 && o.z < b.z1 && o.x > b.x0 && o.x < b.x1 && Math.abs(o.y - b.y) < 0.12) { const x = o.x + b.v * k * dt; if (W.overlap(x, o.y + 0.02, o.z, o.r, h) < 0) o.x = x; return true; } }; if (on(P, 1.7)) tell('belt', '컨베이어 위에서는 흐르는 쪽으로 밀립니다'); for (const e of E) if (e.st !== 'dead' && e.st !== 'drop') on(e, e.h, 0.5);   // 비둘기는 반만 밀린다. 거슬러 걸어올 수 있게
@@ -591,6 +592,9 @@
       for (const r of H.rings) { const q = r.m.position; if (Math.hypot(q.x - m.at[0], q.z - m.at[2]) < HOWL) r.dead = true; } toast(n ? '삐이이― 비둘기 ' + n + '마리가 멍해졌다!' : '삐이이― 아무도 없었다', n ? 'good' : 'info', 1.8);
     }
   }
+
+  // 새 단계의 장치(gear.js)에 빌려주는 것
+  const gearC = { P, S, play, tell, toast, daze, hurt, shake: v => { shake = Math.max(shake, v); }, foes: () => E.filter(e => !e.legal && e.st !== 'dead' && e.st !== 'drop' && !e.gone), all: () => E, sees: (x, y, z, a, b, c) => { const dx = a - x, dy = b - y, dz = c - z, d = Math.hypot(dx, dy, dz) || 1; return W.ray(x, y, z, dx / d, dy / d, dz / d, d).i < 0; }, bonus: (e, t, n) => { S.score += n; pop(tmp.set(e.x, e.y + e.h + 0.4, e.z), t, true); }, wash: (x, z, r) => { for (const o of H.rings) { const q = o.m.position; if (Math.hypot(q.x - x, q.z - z) < r) o.dead = true; } } };
 
   // ---------- 물폭탄 ----------
   // 맵에 하나씩 나타난다. 주우면 얼마 뒤 떨어진 다른 자리에 다시 생기고, 두 개까지 든다. 던지면 터지며 둘레를 모두 적신다
@@ -938,7 +942,7 @@
       for (const [k, at] of G.PROPS) { const a = new G.Actor(k); a.mesh.position.set(...at); a.mesh.frustumCulled = false; g.add(a.mesh); a.mesh.updateMatrixWorld(); props.push({ a, m: name, at: [at[0] - 1.6, at[2]] }); }
       hydBuild(G.MAPS[name]);
     }
-    denBuild(G.MAPS.den); trainBuild(G.MAPS.sub); showBuild(); showBuild2(); rollBuild(); W.use('town'); foliage(); strange(); cigI = new THREE.InstancedMesh(cigG, new THREE.MeshBasicMaterial({ color: 0xf4f1e6 }), 40); tipI = new THREE.InstancedMesh(tipG, new THREE.MeshBasicMaterial(), 40); cigI.frustumCulled = tipI.frustumCulled = false; scene.add(cigI, tipI); haloInit();
+    denBuild(G.MAPS.den); trainBuild(G.MAPS.sub); showBuild(); showBuild2(); rollBuild(); G.gear.build(gearC); W.use('town'); foliage(); strange(); cigI = new THREE.InstancedMesh(cigG, new THREE.MeshBasicMaterial({ color: 0xf4f1e6 }), 40); tipI = new THREE.InstancedMesh(tipG, new THREE.MeshBasicMaterial(), 40); cigI.frustumCulled = tipI.frustumCulled = false; scene.add(cigI, tipI); haloInit();
     hudInit(); setup(); await loadStage(0, true); for (const im of ['st1', 'st2', 'st3', 'st4', 'st6']) new Image().src = 'art/' + im + '.webp'; mode = 'title'; ready = true; lockUntil = 0; G.loaded = true; $('loadS').textContent = ''; $('retry').classList.add('hidden'); A.load(); G.restModels();
     overlay('구구', '', '시작', begin1); lockUntil = 0;
   }

@@ -1,0 +1,8 @@
+// 뺑뺑이(우리 아파트 단지): 물로 쏘면 도나, 도는 동안 둘레의 비둘기가 젖나, 벽 뒤에서는 안 도나 + 사진(out/spin.png)
+const {chromium}=require('playwright'),D=(require('fs').mkdirSync(__dirname+'/out',{recursive:true}),__dirname+'/out/');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const p=await b.newPage({viewport:{width:832,height:384}});p.on('pageerror',e=>console.log('ERR',e.stack.slice(0,500)));await p.addInitScript(()=>localStorage.setItem('gugu3','{"q":2,"snd":false,"tut":false}'));await p.goto('file://'+require('path').resolve(__dirname,'../..')+'/index.html');await p.waitForFunction(()=>window.GUGU&&GUGU.dbg&&GUGU.dbg.ready,null,{timeout:60000});
+const r=await p.evaluate(async()=>{const G=GUGU,D=G.dbg,S=D.S,w=ms=>new Promise(r=>setTimeout(r,ms));await D.loadStage(8);D.run();D.pend.length=0;S.owned[1]=true;for(const e of G.enemies())if(!e.legal){e.x=2.5;e.z=2.5;e.dummy='still';e.cool=1e9}
+ const [x,y,z]=G.SPIN,L=[[2.6,0],[-3.2,1],[0.5,-4.5],[9,0]].map(([a,c])=>{const e=D.spawn('plaza','n');Object.assign(e,{x:x+a,z:z+c,home:[x+a,z+c],hp:1e4,cool:1e9,spT:1e9,dummy:'still'});e.y=G.world.floorAt(e.x,e.z);return e});
+ Object.assign(D.P,{x:x-1,z:z+8,y:G.world.floorAt(x-1,z+8),yaw:-Math.atan2(1,8),pitch:-0.09});const E=[D.P.x,D.P.y+1.58,D.P.z],px=x-E[0],py=y+.6-E[1],pz=z-E[2],d=Math.hypot(px,py,pz);
+ for(let i=0;i<14;i++){G.gear.shoot({x:E[0],y:E[1],z:E[2]},px/d,py/d,pz/d,d,1);await w(60)}setInterval(()=>{S.air=100},50);await w(2600);window.L=L;return {깎인체력:L.map(e=>1e4-e.hp|0),상태:L.map(e=>e.st)}});
+await p.screenshot({path:D+'spin.png'});console.log(JSON.stringify(r));const [a,c,e,far]=r.깎인체력;console.log(a>30&&c>30&&e>15&&far===0?'통과':'문제!!');await b.close()})();
