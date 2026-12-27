@@ -41,13 +41,15 @@
 - `python3 tools/font.py` 화면 글자를 바꾼 뒤 꼭 실행
 - `python3 tools/cast.py <GLB 폴더> <이름>` 새 3D 악당 굽기
 - `node tools/tests/<이름>.js` 검사(Playwright 필요). 스크린샷은 `tools/tests/out/`
-- `node tools/tests/maps.js city|sub|school|alley|roof|plant [x,y,z,yaw ...]` 지도 점검: 길이 다 이어지나, 끼는 곳이 없나, 사진
+- `node tools/tests/maps.js home|night|office|city|sub|school|alley|roof|plant [x,y,z,yaw ...]` 지도 점검: 길이 다 이어지나, 끼는 곳이 없나, 사진
 - `node tools/tests/learn.js` 연습을 끝까지 해 보기, `node tools/tests/learn3.js` 연습 자리 검사, `node tools/tests/fixes.js` 낭떠러지·다리·보스 길 검사(빨리 감기)
 - `node tools/tests/sound.js [fx|mus]` 소리 파일을 다 받나, 모든 소리가 오류 없이 나나, 크기가 넘치지 않나. 녹음은 `out/snd_*.wav`
 - `node tools/tests/view.js <단계> <이름> "x,z,yaw,pitch;…" [화질]` 어느 단계든 정한 자리에서 그림 찍기
 - `node tools/tests/gfx.js` 고운 화면을 켜고 끄기, 느릴 때 내려가기, 셰이더 실패, 화질 설정. `node tools/tests/look.js <이름> [화질 칸] [가로x세로] [장면,장면]` 1단계의 정해진 자리에서 같은 장면을 찍는다(전후 비교용)
 - `node tools/tests/day.js [가로x세로] [단계,단계]` 단계마다 연기 속 시작, 대사, 숫자가 다시 차지 않는지
 - `node tools/tests/road.js [가로x세로]` 나아가는 단계: 장막, 뒤따르는 연기, 보스, 역 입구까지. 자리마다 사진을 찍는다
+- `node tools/tests/spin.js`, `night.js [가로x세로]`, `bell.js` 새 맵의 장치: 뺑뺑이, 막차 시계와 환풍구, 비상벨
+- `node tools/tests/home.js [가로x세로]` 끝 장면: 공장 뒤 맑아진 집 앞, 현관, 마지막 결과
 - `node tools/tests/end.js [단계,단계] [가로x세로]` 단계의 끝: 남은 비둘기가 꺼지고 안개가 걷히고 결과가 나오나. 사진도 찍는다
 - `node tools/tests/loading.js` 느린 인터넷, 파일 실패, 3D를 못 켜는 기기에서도 '불러오는 중'에 갇히지 않나
 - `node tools/tests/boss.js` 단계마다 보스가 나오고, 공격하고, 지면 단계가 끝나나. 소화기 줍기와 버리기
