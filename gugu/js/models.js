@@ -99,7 +99,7 @@
   // 받아서 푼다. 푼 뒤에는 받은 글자를 버린다
   const load = n => open[n] = open[n] || (async () => { try { if (!has(n) && await fetchM(n)) { G.MODELS[n] = await unpack(D[n]); D[n] = 0; } } catch (e) { console.error(n, e); } open[n] = null; })();
   // 단계에 나오는 캐릭터와 흡연구역 사람들
-  const cast = i => { const s = G.STAGES[i], b = (G.MAPS[s.map] || {}).BOOTH, k = [...s.waves.flat().map(q => q[1].replace('!', '')), ...(s.den ? ['d1', 'd2', 'd3', 'd4'] : []), ...(b ? b.who || ['p1', 'p2', 'p3', 'p4'] : [])]; return [...new Set(k.map(q => G.TYPES[q].model))]; };
+  const cast = i => { const s = G.STAGES[i], b = (G.MAPS[s.map] || {}).BOOTH, w = [...s.waves.flat().map(q => q[1].replace('!', '')), ...(s.den ? [...(s.mobs || ['d1', 'd2', 'd3', 'd4']), s.boss] : [])], k = [...w, ...w.flatMap(q => (G.TYPES[q].calls || []).flatMap(c => c[2])), ...(b ? b.who || ['p1', 'p2', 'p3', 'p4'] : [])]; return [...new Set(k.map(q => G.TYPES[q].model))]; };
   async function need(names, step) {
     await Promise.all(names.map(async n => { await load(n); if (step) step(); }));
     for (const n of names) if (!G.MODELS[n]) { const s = n.startsWith('man') && Object.keys(G.MODELS).find(k => k.startsWith('man')) || 'pigeon'; G.MODELS[n] = { ...G.MODELS[s], sub: true }; }
@@ -111,30 +111,31 @@
   G.loadModels = async step => {
     const mk = { pigeon: procPigeon, bird: procBird, hydrant: procHydrant, candy: procCandy, mop: procMop, ...procGun };
     G.MODELS = {}; mk.truck = () => assemble([{ g: bx(2, 2.2, 5.2), c: 9, at: [0, 1.2, 0], k: 'a' }], still, [0, 0, 0]);
-    const real = ['pigeon', 'pump', 'rotary', 'ext', 'hydrant', 'truck', 'mop'], first = cast(0).filter(n => !mk[n]), all = real.length + first.length; let k = 0; const up = () => step && step(++k / all);
+    const real = ['pigeon', 'pump', 'rotary', 'ext', 'hydrant', 'truck', 'mop'], first = cast(G.ORDER[0]).filter(n => !mk[n]), all = real.length + first.length; let k = 0; const up = () => step && step(++k / all);
     await Promise.all(real.map(async n => { await load(n); up(); }));
     for (const n in mk) if (!G.MODELS[n]) G.MODELS[n] = mk[n]();
     await need(first, up);
   };
 
+  const VERT = `attribute vec3 posB; uniform float k; uniform vec2 shp; varying vec2 vU; varying vec3 vW,vP; varying float vD; void main(){ vU=uv; vec3 p=mix(position,posB,k); vP=p; float cx=1.-smoothstep(.22,.34,abs(p.x)); p=mix(p,vec3(0.,1.4,0.)+(p-vec3(0.,1.4,0.))*shp.x,smoothstep(1.36,1.44,p.y)*cx); p.xz*=1.+shp.y*exp(-pow((p.y-.95)/.2,2.))*cx; vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; vec4 e=viewMatrix*w; vD=-e.z; gl_Position=projectionMatrix*e; }`;
+  // 감전될 때 비치는 뼈
+  const BONE = `float bone(vec3 n){ vec3 p=vP; float x=abs(p.x), f=abs(dot(n,normalize(cameraPosition-vW))), b=0.;
+            if(p.y>1.4){ b=step(length(vec2(x,p.y-1.56)),.17); b*=step(.045,length(vec2(x-.06,p.y-1.58))); b*=1.-step(p.y,1.46)*step(.4,fract(p.x*28.)); }
+            else if(x<.21&&p.y>.8){ b=max(step(x,.028),step(.35,sin(p.y*88.))*step(.98,p.y)*step(x,.19-(1.35-p.y)*.12)); b=max(b,step(abs(p.y-.88),.045)*step(x,.15)); }
+            else b=step(.9,f); return b; }`;
   // 한 개체. play(이름), step(dt)
+  const ALL = G.actors = new Set();
   G.Actor = class {
     constructor(model, o = {}) {
       this.m = G.MODELS[model] || G.MODELS.pigeon; const g = new THREE.BufferGeometry(), m = this.m;
       g.setAttribute('position', m.attr[0]); g.setAttribute('posB', m.attr[0]); g.setAttribute('uv', m.uvA); g.setIndex(m.idxA); g.boundingSphere = new THREE.Sphere(new V(0, 0.9, 0), 2.5);
-      this.u = { map: { value: m.map }, k: { value: 0 }, lit: { value: new V(1, 1, 1) }, flash: { value: new THREE.Vector4(1, 1, 1, 0) }, tint: { value: new V(1, 1, 1) }, wet: { value: 0 }, shp: { value: new THREE.Vector2(1, 0) }, zap: { value: 0 }, gho: { value: 0 }, ...G.shared };
-      this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
-        uniforms: this.u, side: THREE.DoubleSide,
-        vertexShader: `attribute vec3 posB; uniform float k; uniform vec2 shp; varying vec2 vU; varying vec3 vW,vP; varying float vD; void main(){ vU=uv; vec3 p=mix(position,posB,k); vP=p; float cx=1.-smoothstep(.22,.34,abs(p.x)); p=mix(p,vec3(0.,1.4,0.)+(p-vec3(0.,1.4,0.))*shp.x,smoothstep(1.36,1.44,p.y)*cx); p.xz*=1.+shp.y*exp(-pow((p.y-.95)/.2,2.))*cx; vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; vec4 e=viewMatrix*w; vD=-e.z; gl_Position=projectionMatrix*e; }`,
-        fragmentShader: `uniform sampler2D map; uniform vec3 lit,tint; uniform vec4 flash; uniform float wet,zap,gho,time; varying vec2 vU; varying vec3 vP; ${G.GLSL_FOG}
-          float bone(vec3 n){ vec3 p=vP; float x=abs(p.x), f=abs(dot(n,normalize(cameraPosition-vW))), b=0.;
-            if(p.y>1.4){ b=step(length(vec2(x,p.y-1.56)),.17); b*=step(.045,length(vec2(x-.06,p.y-1.58))); b*=1.-step(p.y,1.46)*step(.4,fract(p.x*28.)); }
-            else if(x<.21&&p.y>.8){ b=max(step(x,.028),step(.35,sin(p.y*88.))*step(.98,p.y)*step(x,.19-(1.35-p.y)*.12)); b=max(b,step(abs(p.y-.88),.045)*step(x,.15)); }
-            else b=step(.9,f); return b; }
+      this.u = { map: { value: m.map }, k: { value: 0 }, lit: { value: new V(1, 1, 1) }, flash: { value: new THREE.Vector4(1, 1, 1, 0) }, tint: { value: new V(1, 1, 1) }, wet: { value: 0 }, shp: { value: new THREE.Vector2(1, 0) }, zap: { value: 0 }, gho: { value: 0 }, sunK: { value: 0 }, ...G.shared };
+      this.view = !!o.view; this.lo = new THREE.ShaderMaterial({ uniforms: this.u, side: THREE.DoubleSide, vertexShader: VERT, fragmentShader: `uniform sampler2D map; uniform vec3 lit,tint; uniform vec4 flash; uniform float wet,zap,gho,time; varying vec2 vU; varying vec3 vP; ${G.GLSL_FOG}
+          ${BONE}
           void main(){ if(gho>0.&&fract(sin(dot(floor(gl_FragCoord.xy/2.),vec2(12.99,78.23))+floor(time*12.))*43758.5)<gho) discard; vec3 n=normalize(cross(dFdx(vW),dFdy(vW))); if(!gl_FrontFacing&&false) n=-n; float s=.62+.3*n.y+.22*dot(n,normalize(vec3(.6,.2,.7)));
           vec3 t=texture2D(map,vU).rgb*tint; float sp=pow(max(0.,dot(n,normalize(cameraPosition-vW+vec3(0.,3.,0.)))),18.)*wet;
-          vec3 c=t*(lit*s*(1.-.35*wet)+dyn()*1.2)+sp*.5; c=mix(c,flash.rgb,flash.a); if(zap>.5) c=mix(vec3(.02,.05,.2),vec3(.88,.98,1.),bone(n)); else if(zap>0.) c=c*.6+vec3(.15,.4,.75); gl_FragColor=vec4(${o.view ? 'c' : 'fogged(c)'},1.); }`,
-      }));
+          vec3 c=t*(lit*s*(1.-.35*wet)+dyn()*1.2)+sp*.5; c=mix(c,flash.rgb,flash.a); if(zap>.5) c=mix(vec3(.02,.05,.2),vec3(.88,.98,1.),bone(n)); else if(zap>0.) c=c*.6+vec3(.15,.4,.75); gl_FragColor=vec4(${o.view ? 'c' : 'fogged(c)'},1.); }` });
+      this.mesh = new THREE.Mesh(g, this.lo); this.hi = null; this.dep = null; if (!o.view) this.mesh.userData.act = this; ALL.add(this);
       this.clip = null; this.t = 0; this.done = false; this.play(Object.keys(m.clips)[0]);
     }
     play(name, restart) { if (this.clip === name && !restart) return; this.clip = this.m.clips[name] ? name : Object.keys(this.m.clips)[0]; this.t = 0; this.done = false; this.step(0); }
@@ -143,8 +144,12 @@
       let a = Math.floor(this.t), b = a + 1; const k = this.t - a;
       if (once) { if (a >= n - 1) { a = n - 1; this.done = true; } b = Math.min(n - 1, b); } else { a %= n; b %= n; }
       this.fa = s + a; const at = this.mesh.geometry.attributes; at.position = this.m.attr[s + a]; at.posB = this.m.attr[s + b]; this.u.k.value = k;
+      if (G.gfx.on) { if (!this.hi) this.hi = G.gfx.actorMat(this.u, VERT, BONE, this.view); at.nA = G.gfx.normals(this.m, s + a); at.nB = G.gfx.normals(this.m, s + b); } this.skin();
     }
+    // 고운 화면이 켜졌는지에 따라 옷을 갈아입는다
+    skin() { const on = G.gfx.on, w = on && this.hi || this.lo; if (on && !this.hi) this.step(0); else if (this.mesh.material !== w) this.mesh.material = w; }
+    dmat() { return this.dep ||= G.gfx.depthMat(this.u, VERT); }
     mouth(out) { const m = this.m, p = m.mouths ? m.mouths[this.fa] : m.mouth; const h = p[1] > 1.4 ? this.u.shp.value.x : 1; return out.set(p[0] * h, 1.4 + (p[1] - 1.4) * h, p[2] * h).applyMatrix4(this.mesh.matrixWorld); }
-    free() { this.mesh.removeFromParent(); this.mesh.material.dispose(); }
+    free() { ALL.delete(this); this.mesh.removeFromParent(); for (const m of [this.lo, this.hi, this.dep]) if (m) m.dispose(); }
   };
 })();

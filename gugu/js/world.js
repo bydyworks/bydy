@@ -3,7 +3,7 @@
   'use strict';
   const G = window.GUGU;
   // 지금 쓰는 지도. compile이 만든 묶음을 use가 바꿔 끼운다
-  let solid, N, A, ON, OA, faces, AH, lmData, lmTex, grid; const LUX = 0.5, AW = 1024, GW = 52, GH = 40;
+  let solid, N, A, ON, OA, faces, AH, lmData, lmTex, grid, sunG; const LUX = 0.5, AW = 1024; let GW = 52, GH = 40;
   // 면 6개: 축, 방향, 이름
   const FACES = [[0, 1, 'right'], [0, -1, 'left'], [1, 1, 'top'], [2, 1, 'front'], [2, -1, 'back'], [1, -1, 'bottom']];
   function compile(B, SX, SZ) {
@@ -32,7 +32,7 @@
   const lmData = new Uint8Array(AW * AH * 4), lmTex = new THREE.DataTexture(lmData, AW, AH);
   lmTex.magFilter = lmTex.minFilter = THREE.LinearFilter; lmTex.colorSpace = THREE.NoColorSpace;
 
-  return { solid, N, A, ON, OA, faces, AH, lmData, lmTex, grid: new Float32Array(GW * GH * 3) };
+  return { solid, N, A, ON, OA, faces, AH, lmData, lmTex, GW: Math.max(52, SX), GH: Math.max(40, SZ), grid: new Float32Array(Math.max(52, SX) * Math.max(40, SZ) * 3), sunG: new Float32Array(Math.max(52, SX) * Math.max(40, SZ)) };
   }
 
   // 지나가는 급행이 시선과 물줄기를 막는 구간 [x0, x1]. 몸이 닿는 것은 game.js stepTrain이 따로 처리한다
@@ -98,7 +98,7 @@
   }
   // ---------- 길찾기 ----------
   // 반 미터 칸마다 바닥 높이를 재 두고, 목표에서 거꾸로 번져 나간 거리로 어느 지도에서나 길을 찾는다
-  const FN = 0.5, FW = 104, FH = 80; let flow = null;
+  const FN = 0.5; let FW = 104, FH = 80, flow = null;
   const cell = (x, z) => Math.min(FH - 1, Math.max(0, z / FN | 0)) * FW + Math.min(FW - 1, Math.max(0, x / FN | 0));
   function flowInit() {
     const H = new Float32Array(FW * FH).fill(-9), w = Math.min(FW, G.SIZE[0] / FN), h = Math.min(FH, G.SIZE[1] / FN), R = G.BOOTH && G.BOOTH.r;
@@ -137,9 +137,9 @@
       }
       ao = 1 - c * 0.17;
     }
-    let r = st.amb[0] * ao, g = st.amb[1] * ao, b = st.amb[2] * ao;
+    let k0 = 0, r = st.amb[0] * ao, g = st.amb[1] * ao, b = st.amb[2] * ao;
     const [sx, sy, sz] = st.d, nl = ny === undefined ? 0.75 : nx * sx + ny * sy + nz * sz;
-    if (nl > 0 && !blockedRay(x, y, z, sx, sy, sz, 90)) { r += st.sun[0] * nl; g += st.sun[1] * nl; b += st.sun[2] * nl; }
+    if (nl > 0 && !blockedRay(x, y, z, sx, sy, sz, 90)) { k0 = nl; r += st.sun[0] * nl; g += st.sun[1] * nl; b += st.sun[2] * nl; }
     for (const L of lights) {
       const dx = L.x - x, dy = L.y - y, dz = L.z - z, d2 = dx * dx + dy * dy + dz * dz;
       if (d2 > L.r * L.r) continue;
@@ -147,20 +147,20 @@
       if (q <= 0 || blockedRay(x, y, z, dx / d, dy / d, dz / d, d - 0.3)) continue;
       const k = (1 - d / L.r) ** 1.6 * (0.35 + 0.65 * q); r += L.c[0] * k; g += L.c[1] * k; b += L.c[2] * k;
     }
-    out[0] = r; out[1] = g; out[2] = b;
+    out[0] = r; out[1] = g; out[2] = b; out[3] = k0;
   }
 
   // 움직이는 사람·무기용 밝기 (1m 격자)
-  G.lightAt = (x, z, out) => { const i = (Math.min(GH - 1, Math.max(0, z | 0)) * GW + Math.min(GW - 1, Math.max(0, x | 0))) * 3; out[0] = grid[i]; out[1] = grid[i + 1]; out[2] = grid[i + 2]; return out; };
+  G.lightAt = (x, z, out) => { let i = Math.min(GH - 1, Math.max(0, z | 0)) * GW + Math.min(GW - 1, Math.max(0, x | 0)); G.sunK = sunG[i]; i *= 3; out[0] = grid[i]; out[1] = grid[i + 1]; out[2] = grid[i + 2]; return out; };
 
   // 조각내어 굽는다 (진행률을 보여 주려고)
   async function bake(stage, progress) {
-    const l = Math.hypot(...stage.dir), st = { ...stage, d: stage.dir.map(v => v / l) }, lights = G.LIGHTS(stage), c = [0, 0, 0], p = [0, 0, 0], n = [0, 0, 0];
+    const l = Math.hypot(...stage.dir), st = { ...stage, d: stage.dir.map(v => v / l) }, lights = G.LIGHTS(stage), c = [0, 0, 0, 0], p = [0, 0, 0], n = [0, 0, 0];
     let t0 = performance.now();
     for (let fi = 0; fi < faces.length; fi++) {
       const f = faces[fi]; n[0] = n[1] = n[2] = 0; n[f.axis] = f.dir;
       for (let j = 0; j < f.lh; j++) for (let i = 0; i < f.lw; i++) {
-        if (f.glow) c[0] = c[1] = c[2] = 1.05 + 0.35 * stage.neon;
+        if (f.glow) { c[0] = c[1] = c[2] = 1.05 + 0.35 * stage.neon; c[3] = 0; }
         else {
           p[f.axis] = f.at + f.dir * 0.03;
           p[f.ua] = f.b.min[f.ua] + Math.min(f.w - 0.04, Math.max(0.04, f.w * i / (f.lw - 1)));
@@ -168,11 +168,11 @@
           light(st, lights, p[0], p[1], p[2], n[0], n[1], n[2], c);
         }
         const k = ((f.ly + j) * AW + f.lx + i) * 4;
-        for (let q = 0; q < 3; q++) lmData[k + q] = Math.min(255, c[q] * 127); lmData[k + 3] = 255;
+        for (let q = 0; q < 3; q++) lmData[k + q] = Math.min(255, c[q] * 127); lmData[k + 3] = c[3] * 255;   // 마지막 칸은 햇빛이 닿는 정도. gfx.js가 햇빛만 떼어 내 고운 그림자로 바꾼다
       }
       if (performance.now() - t0 > 40) { progress(fi / faces.length * 0.9); await new Promise(r => setTimeout(r)); t0 = performance.now(); }
     }
-    for (let z = 0; z < GH; z++) for (let x = 0; x < GW; x++) { const fy = Math.max(0, floorAt(x + 0.5, z + 0.5)); light(st, lights, x + 0.5, fy + 1.1, z + 0.5, undefined, undefined, undefined, c); grid.set(c, (z * GW + x) * 3); }
+    for (let z = 0; z < GH; z++) for (let x = 0; x < GW; x++) { const fy = Math.max(0, floorAt(x + 0.5, z + 0.5)); light(st, lights, x + 0.5, fy + 1.1, z + 0.5, undefined, undefined, undefined, c); grid[(z * GW + x) * 3] = c[0]; grid[(z * GW + x) * 3 + 1] = c[1]; grid[(z * GW + x) * 3 + 2] = c[2]; sunG[z * GW + x] = c[3] > 0 ? 1 : 0; }
     lmTex.needsUpdate = true; progress(1);
   }
 
@@ -194,13 +194,13 @@
   }
   function build(scene) {
     const groups = {};
-    for (const f of faces) (groups[f.tex + (f.b.glass ? '|g' : '')] ||= []).push(f);
+    for (const f of faces) (groups[f.tex + (f.b.glass ? '|g' : f.b.car ? '|c' : '')] ||= []).push(f);
     for (const key in groups) {
-      const pos = [], uv = [], uv2 = [], idx = [], tex = key.split('|')[0], size = G.TEXSIZE[tex];
+      const pos = [], uv = [], uv2 = [], idx = [], nor = [], glo = [], tex = key.split('|')[0], size = G.TEXSIZE[tex];
       for (const f of groups[key]) {
         const v0 = pos.length / 3, b = f.b;
         for (const [s, t] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
-          const p = [0, 0, 0]; p[f.axis] = f.at; p[f.ua] = b.min[f.ua] + f.w * s; p[f.va] = b.min[f.va] + f.h * t; pos.push(...p);
+          const p = [0, 0, 0]; p[f.axis] = f.at; p[f.ua] = b.min[f.ua] + f.w * s; p[f.va] = b.min[f.va] + f.h * t; pos.push(...p); glo.push(f.glow ? 1 : 0); nor.push(f.axis === 0 ? f.dir : 0, f.axis === 1 ? f.dir : 0, f.axis === 2 ? f.dir : 0);
           const mir = (f.axis === 0 && f.dir > 0) || (f.axis === 2 && f.dir < 0);       // 글자가 뒤집히지 않게
           if (size) { const u = p[f.ua] / size; uv.push(mir ? -u : u, (f.axis === 1 ? -p[f.va] : p[f.va] - (tex === 'store' || tex === 'shutter' ? 0.6 : 0)) / size); }
           else uv.push(mir ? 1 - s : s, f.axis === 1 ? 1 - t : t);
@@ -210,19 +210,19 @@
         idx.push(...(flip2 ? [v0, v0 + 2, v0 + 1, v0, v0 + 3, v0 + 2] : [v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3]));
       }
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); { const a = new THREE.Float32BufferAttribute(uv2, 2); g.setAttribute('aLight', a); g.setAttribute('uv1', a); } g.setIndex(idx);
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); { const a = new THREE.Float32BufferAttribute(uv2, 2); g.setAttribute('aLight', a); g.setAttribute('uv1', a); g.setAttribute('aGlow', new THREE.Float32BufferAttribute(glo, 1)); } g.setIndex(idx);
       const glass = key.endsWith('|g');
       const m = new THREE.ShaderMaterial({
         uniforms: { map: { value: G.TEX[tex] }, lightTex: { value: lmTex }, ...shared }, transparent: glass, depthWrite: !glass, side: glass ? THREE.DoubleSide : THREE.FrontSide,
         vertexShader: `attribute vec2 aLight; varying vec2 vU; varying vec2 vL; varying vec3 vW; varying float vD; void main(){ vU=uv; vL=aLight; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vec4 e=viewMatrix*w; vD=-e.z; gl_Position=projectionMatrix*e; }`,
         fragmentShader: `uniform sampler2D map; uniform sampler2D lightTex; uniform float gain; varying vec2 vU; varying vec2 vL; ${G.GLSL_FOG} void main(){ vec4 t=texture2D(map,vU); vec3 l=texture2D(lightTex,vL).rgb*2.*gain; gl_FragColor=vec4(fogged(t.rgb*(l+dyn())),${glass ? 't.a' : '1.'}); }`,
       });
-      const mesh = new THREE.Mesh(g, m); mesh.userData.lm = lmTex; worldMeshes.push(mesh); mesh.renderOrder = glass ? 5 : 0; scene.add(mesh);
+      const mesh = new THREE.Mesh(g, m); mesh.userData.lm = lmTex; mesh.userData.tex = tex; mesh.userData.glass = glass; mesh.userData.car = key.endsWith('|c'); worldMeshes.push(mesh); mesh.renderOrder = glass ? 5 : 0; scene.add(mesh);
     }
   }
   // 지도 바꾸기: 충돌, 빛, 자리표가 한꺼번에 바뀐다
   function use(name) {
-    const m = G.MAPS[name]; m.c ||= compile(m.BRUSHES, ...m.SIZE); ({ solid, N, A, ON, OA, faces, AH, lmData, lmTex, grid } = m.c); G.useKeys(name); G.MAP = name; gi = solid.findIndex(b => b.gate); gate(0, 0); if (gi >= 0) gateY(-99, -98); flow = null;
+    const m = G.MAPS[name]; m.c ||= compile(m.BRUSHES, ...m.SIZE); ({ solid, N, A, ON, OA, faces, AH, lmData, lmTex, grid, sunG, GW, GH } = m.c); FW = GW * 2; FH = GH * 2; G.useKeys(name); G.MAP = name; gi = solid.findIndex(b => b.gate); gate(0, 0); if (gi >= 0) gateY(-99, -98); flow = null;
     for (const k in G.MAPS) if (G.MAPS[k].group) G.MAPS[k].group.visible = k === name; Object.assign(G.world, { solid, faces: faces.length, atlas: [AW, AH] });
   }
   G.world = { overlap, move, ray, sees, floorAt, bake, build, fallback, use, gate, flowTo, flowNext, walkable, open: (x, z) => { if (!flow) flowInit(); const c = near(cell(x, z)); return c < 0 ? [x, z] : [(c % FW + 0.5) * FN, ((c / FW | 0) + 0.5) * FN]; }, get flow() { if (!flow) flowInit(); return flow; } }; use('town');

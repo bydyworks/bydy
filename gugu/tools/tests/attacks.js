@@ -1,6 +1,6 @@
 const { chromium } = require('playwright'); const D=(require('fs').mkdirSync(__dirname+'/out',{recursive:true}),__dirname+'/out/');
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:640,height:300}});p.on('pageerror',e=>console.log('ERR',e.stack.slice(0,600)));p.on('console',m=>m.type()==='error'&&console.log('C',m.text().slice(0,300)));
-await p.addInitScript(()=>{Element.prototype.requestPointerLock=undefined;localStorage.setItem('gugu3','{"q":0,"snd":false}');const real=requestAnimationFrame.bind(window);window.__man=false;window.requestAnimationFrame=f=>{if(window.__man){window.__f=f;return 1}return real(t=>window.__man?(window.__f=f):f(t))}});
+await p.addInitScript(()=>{Element.prototype.requestPointerLock=undefined;setInterval(()=>{for(const q of ['body[data-op]:not([data-op=title]) #learnX','#perk:not(.hidden) #perkL button']){const b=document.querySelector(q);if(b)b.click()}},200)&&localStorage.setItem('gugu3','{"q":0,"snd":false,"op":3}');const real=requestAnimationFrame.bind(window);window.__man=false;window.requestAnimationFrame=f=>{if(window.__man){window.__f=f;return 1}return real(t=>window.__man?(window.__f=f):f(t))}});
 await p.goto('file://'+require('path').resolve(__dirname,'../..')+'/index.html#town');await p.waitForFunction(()=>GUGU.dbg&&GUGU.dbg.ready,null,{timeout:90000});
 const out=await p.evaluate(async()=>{const G=GUGU,D=G.dbg,S=D.S,P=D.P,H=D.H,I=G.input,o=[];D.rd.render=()=>{};window.__man=true;let t=performance.now()+1e5;const step=n=>{for(let i=0;i<n;i++){t+=1000/30;const f=__f;__f=null;f(t)}};
 await new Promise(r=>setTimeout(r,60));I.poll=()=>{};
@@ -14,8 +14,8 @@ for(const type of Object.keys(G.TYPES)){const e=await set(type,type==='t'?7.5:7)
 {const e=await set('x',8);let h=0;for(let i=0;i<150;i++){I.s=e.st==='lunge'?1:0;step(1);if(e.st==='daze'){h=1;break}}I.s=0;o.push('돌진 피하기: '+(h?'빗나가 멍해짐':'?')+' 공기 '+Math.round(S.air))}
 // 굴뚝 앞뒤
 for(const back of[0,1]){const e=await set('c',5);e.yaw=back?Math.PI:0;const h=e.hp;D.hurt(e,99,0,0,-1,0,e.x,2,e.z,false);o.push('굴뚝 '+(back?'뒤':'앞')+' 한 발 피해 '+Math.round(h-e.hp))}
-// 가까이서 끄면 분노가 내려간다
-{const e=await set('b',4);S.air=40;I.fire=true;step(70);I.fire=false;step(60);o.push('가까이서 끈 뒤 분노 60 -> '+Math.round(100-S.air)+' '+e.st)}
+// 가까이서 끄면 폐가 회복된다
+{const e=await set('b',4);S.air=40;I.fire=true;step(70);I.fire=false;step(60);o.push('가까이서 끈 뒤 목숨 40 -> '+Math.round(S.air)+' '+e.st)}
 // 라이터
 {const e=await set('l',8);const n=D.spawn('plaza','n');Object.assign(n,{x:29,z:19,y:.6,alert:false});let f=0;for(let i=0;i<240&&!f;i++){step(1);if(n.fired)f=i}o.push('라이터: '+(f?'동료 불붙음 '+(f/30).toFixed(1)+'초, 체력 '+n.hp:'실패 '+e.st))}
 return o});console.log(out.join('\n'));await b.close()})().catch(e=>{console.log(e);process.exit(1)});

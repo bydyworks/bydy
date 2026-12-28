@@ -4,7 +4,7 @@
 브라우저에서 `index.html`을 열면 바로 돌아간다(빌드 없음). 갤럭시 가로 화면이 기준이다.
 
 ## 지키는 것
-- 게이지는 분노 하나. 연기를 맞을 때만 차고 100이면 뒷목 잡고 쓰러져 진다(폭발 없음). 코드의 `S.air`는 남은 참을성(100 - 분노).
+- 게이지는 목숨 하나(`S.air`, 화면에는 숫자만). 연기를 맞을 때만 줄고 0이면 콜록대다 쓰러져 진다. 얼굴 그림 `art/face.png`은 다섯 칸이고 뒤로 갈수록 창백하다.
 - 피와 죽음은 없다. 담배만 끈다. 흡연구역 안은 비둘기가 아니라 사람이고 쏘면 민원.
 - 화면은 고전 1인칭 게임처럼: 아래쪽 숫자, 발사 버튼 없음(자동 발사), 좌우만 조준. 밀기만 해서는 발사되지 않는다.
 - 소화전은 한 통(100)을 채우면 사라지고 6초 뒤 다른 자리에 솟는다. 한 번에 두 개만 켜진다. 물이 70 아래일 때만 채워진다.
@@ -13,25 +13,26 @@
 - 다른 게임의 이름·그림·맵·소리·캐릭터, 실제 상표는 쓰지 않는다.
 
 ## 순서
-1 빌딩숲(`city`) → 2 지하철역(`sub`) → 3 먹자골목(`alley`) → 특별 너구리굴(`den`) → 4 옥상(`roof`) → 5 담배 공장(`plant`). 순서표는 `js/cast.js`의 `G.ORDER`.
+역까지 가는 길(`road`) → 지하철역(`sub`) → 빌딩숲(`city`) → 먹자골목(`alley`) → 아파트 옥상(`roof`) → 담배 공장(`plant`). 순서표는 `js/cast.js`의 `G.ORDER`.
 **맵도 캐릭터다**: 단계마다 구조가 다르고, 고유한 장치가 하나씩 있다. 같은 지도를 두 단계에 쓰지 않는다.
 | 지도 | 구조 | 장치 |
 |---|---|---|
-| city | 큰길 양쪽의 뚫린 로비, 광장, 테라스, 기둥 주차장 | 바닥분수 `FOUNT` |
+| city | 큰길 양쪽의 뚫린 로비, 광장, 테라스, 기둥 주차장 | 초록불마다 건너오는 직장인 떼 |
 | sub | 높은 대합실과 승강장, 선로 | 급행 `TRAIN` |
+| school | 높은 뒷마당, 세 칸 스탠드, 낮은 운동장, 조회대, 체육창고 | 물로 굴리는 큰 공 `ROLLS` |
 | alley | 골목 두 줄과 사거리, 뚫고 지나는 노래방과 고깃집 | 마이크 `MICS` |
 | den | 연기로 찬 넓은 방 하나 | 100마리와 환풍기 |
 | roof | 높이가 다른 옥상 여섯과 다리 | 낭떠러지 `VOID` (바닥 없는 곳은 floorAt이 -9) |
 | plant | 가마를 도는 넓은 홀과 높은 난간길 | 컨베이어 `BELTS` |
 
-1단계를 처음 시작하면 연습 아홉 걸음(걷기, 조준, 무기 줍기, 무기 바꾸기, 대걸레, 침 닦기, 물 채우기, 물폭탄 줍기, 물폭탄 던지기)이 먼저 나온다. `js/game.js`의 `LES`. 한 번 끝내면 저장되고, 첫 화면의 `연습` 단추로 다시 켠다.
+설정에서 연습을 켜면 첫 단계 앞에 연습 아홉 걸음(걷기, 조준, 무기 줍기, 무기 바꾸기, 대걸레, 침 닦기, 물 채우기, 물폭탄 줍기, 물폭탄 던지기)이 나온다. `js/game.js`의 `LES`. 한 번 끝내면 저장되고, 첫 화면의 `연습` 단추로 다시 켠다.
 
 물폭탄은 맵에 하나씩 나타나고 주우면 22초 뒤 다른 자리에 다시 생긴다(최대 2개). 값은 `js/game.js`의 `BOMB`. 자리는 `ZONES`를 그대로 쓴다.
 
 옛 동네(`town`)는 게임에 나오지 않고 `index.html#town`으로 여는 검사에만 쓴다.
 
 ## 파일
-- `js/level.js`(동네, 역, 굴) `js/level2.js`(빌딩숲, 골목) `js/level3.js`(옥상, 공장) 지도(`G.MAPS`): 상자로 짓는다. `FLOW`를 켜면 길찾기가 자동으로 된다. 바닥은 0 이상 2.9 이하, 층을 겹치지 않는다.
+- `js/level.js`(동네, 역, 굴) `js/level2.js`(빌딩숲, 골목) `js/level3.js`(옥상, 공장) `js/level4.js`(학교) `js/level5.js`(역까지 가는 길, 규칙은 `js/road.js`) 지도(`G.MAPS`): 상자로 짓는다. `FLOW`를 켜면 길찾기가 자동으로 된다. 바닥은 0 이상 2.9 이하, 층을 겹치지 않는다.
 - `js/world.js` 충돌·빛 굽기·길찾기, `js/cast.js` 비둘기·단계·이야기, `js/hazards.js` 연기 공격, `js/game.js` 진행
 - `js/models.js` 3D, `js/fx.js` 효과, `js/audio.js` 소리, `js/textures.js` 벽 그림과 간판, `js/shop.js` 상점
 - `assets/m/<이름>.js` 구운 3D 모델 하나씩(비둘기, 흡연구역 사람 man1~16, 무기, 소화전). 처음에는 1단계에 나오는 것만 받고 나머지는 뒤에서 받는다(`js/models.js`의 `G.stageModels`)
@@ -40,8 +41,21 @@
 - `python3 tools/font.py` 화면 글자를 바꾼 뒤 꼭 실행
 - `python3 tools/cast.py <GLB 폴더> <이름>` 새 3D 악당 굽기
 - `node tools/tests/<이름>.js` 검사(Playwright 필요). 스크린샷은 `tools/tests/out/`
-- `node tools/tests/maps.js city|sub|alley|roof|plant [x,y,z,yaw ...]` 지도 점검: 길이 다 이어지나, 끼는 곳이 없나, 사진
+- `node tools/tests/maps.js home|night|office|city|sub|school|alley|roof|plant [x,y,z,yaw ...]` 지도 점검: 길이 다 이어지나, 끼는 곳이 없나, 사진
 - `node tools/tests/learn.js` 연습을 끝까지 해 보기, `node tools/tests/learn3.js` 연습 자리 검사, `node tools/tests/fixes.js` 낭떠러지·다리·보스 길 검사(빨리 감기)
+- `node tools/tests/sound.js [fx|mus]` 소리 파일을 다 받나, 모든 소리가 오류 없이 나나, 크기가 넘치지 않나. 녹음은 `out/snd_*.wav`
+- `node tools/tests/view.js <단계> <이름> "x,z,yaw,pitch;…" [화질]` 어느 단계든 정한 자리에서 그림 찍기
+- `node tools/tests/gfx.js` 고운 화면을 켜고 끄기, 느릴 때 내려가기, 셰이더 실패, 화질 설정. `node tools/tests/look.js <이름> [화질 칸] [가로x세로] [장면,장면]` 1단계의 정해진 자리에서 같은 장면을 찍는다(전후 비교용)
+- `node tools/tests/day.js [가로x세로] [단계,단계]` 단계마다 연기 속 시작, 대사, 숫자가 다시 차지 않는지
+- `node tools/tests/road.js [가로x세로]` 나아가는 단계: 장막, 뒤따르는 연기, 보스, 역 입구까지. 자리마다 사진을 찍는다
+- `node tools/tests/spin.js`, `night.js [가로x세로]`, `bell.js` 새 맵의 장치: 뺑뺑이, 막차 시계와 환풍구, 비상벨
+- `node tools/tests/opening.js [가로x세로] [pc]` 오프닝을 처음부터 1단계까지, 다시 온 사람, 건너뛰기
+- `node tools/tests/goals.js [가로x세로] [pc] [perk|train|seek]` 능력 고르기와 효과, 열차, 숨바꼭질
+- `node tools/tests/home.js [가로x세로]` 끝 장면: 공장 뒤 맑아진 집 앞, 현관, 마지막 결과
+- `node tools/tests/end.js [단계,단계] [가로x세로]` 단계의 끝: 남은 비둘기가 꺼지고 안개가 걷히고 결과가 나오나. 사진도 찍는다
+- `node tools/tests/live.js <주소> <이름> <가로x세로> [pc]` 공개 주소를 새 브라우저로 열어 첫 화면, 전체 화면, 1단계, 물총, 받은 양, 오류를 본다
 - `node tools/tests/loading.js` 느린 인터넷, 파일 실패, 3D를 못 켜는 기기에서도 '불러오는 중'에 갇히지 않나
+- `node tools/tests/boss.js` 단계마다 보스가 나오고, 공격하고, 지면 단계가 끝나나. 소화기 줍기와 버리기
+- `node tools/tests/school.js` 큰 공: 물, 대걸레, 몸, 스탠드, 보스가 찬 공, 지도 밖으로 안 나가나
 - `bash tools/tests/bots.sh "ST=1"` 자동 플레이로 난이도 재기
 - `node tools/icons.js && python3 tools/icons.py` 무기 버튼 그림을 3D 무기에서 다시 찍기

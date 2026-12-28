@@ -10,7 +10,7 @@
     const lamp = (x, y, z) => { box(x - 0.08, y, z - 0.08, x + 0.08, 4.8, z + 0.08, 'metal'); box(x - 0.35, 4.8, z - 0.2, x + 0.35, 4.95, z + 0.2, 'metal', { ghost: true }); box(x - 0.28, 4.72, z - 0.15, x + 0.28, 4.8, z + 0.15, 'white', { glow: 'all', ghost: true }); };
     // 승용차. along이면 x 방향으로 선다
     const car = (x, y, z, tex, along) => {
-      const b = (a0, y0, c0, a1, y1, c1, t) => along ? box(x + c0, y0, z + a0, x + c1, y1, z + a1, t) : box(x + a0, y0, z + c0, x + a1, y1, z + c1, t);
+      (G.CARS ||= []).push([x, y, z, tex, along]); const o = { car: true }, b = (a0, y0, c0, a1, y1, c1, t) => along ? box(x + c0, y0, z + a0, x + c1, y1, z + a1, t, o) : box(x + a0, y0, z + c0, x + a1, y1, z + c1, t, o);
       b(0, y + 0.25, 0, 1.8, y + 0.85, 4.2, tex); b(0.15, y + 0.85, 1, 1.65, y + 1.4, 3.3, 'dark'); b(0.1, y + 1.4, 1.1, 1.7, y + 1.47, 3.2, tex); for (const w of [0.5, 3]) for (const s of [-0.02, 1.52]) b(s, y, w, s + 0.3, y + 0.55, w + 0.65, 'dark');
     };
     const vend = (x, y, z, side) => { const s = side === 'left' || side === 'right'; box(x, y, z, x + (s ? 0.9 : 1), y + 1.9, z + (s ? 1 : 0.9), 'metal', { [side]: 'vend', glow: side }); };
@@ -19,7 +19,7 @@
   const lights = L => (x, y, z, r, c, k) => { if (k > 0.01) L.push({ x, y, z, r, c: c.map(v => v * k) }); };
 
   // ---------- 빌딩숲 ----------
-  // 가운데 큰길, 북쪽에 뚫린 로비와 분수 광장과 높은 테라스, 남쪽에 쌈지공원과 기둥만 선 주차장
+  // 가운데 큰길, 북쪽에 뚫린 로비와 광장과 높은 테라스, 남쪽에 쌈지공원과 기둥만 선 주차장
   {
   const { B, box, sgn, bld, tree, lamp, car, vend } = kit(), P = 0.2, T = 2.4;
   box(0, -1, 17, W, 0, 27, 'asphalt'); box(0, -1, 0, W, P, 17, 'paving'); box(0, -1, 27, W, P, D, 'paving');
@@ -39,8 +39,7 @@
   box(10.4, 0.5, 9, 13.8, 1.55, 9.9, 'dark', { front: 'sign_office', glow: 'front', top: 'marble' }); for (const x of [6.4, 15.6]) { box(x, 0.5, 9, x + 0.9, 0.94, 11, 'red'); box(x, 0.94, 9, x + 0.25, 1.4, 11, 'red'); }
   for (const x of [8, 12, 16]) box(x - 0.8, 4.4, 9.6, x + 0.8, 4.5, 10, 'white', { glow: 'all', ghost: true }); sgn(9, 5.2, 13.6, 15, 6.7, 13.85, 'office', 'front'); vend(7.4, 0.5, 6.25, 'front');
   sgn(19, 1.9, 6.8, 19.12, 2.6, 8.3, 'nosmoke', 'right'); sgn(8.2, 2.1, 5.95, 10.6, 2.8, 6.02, 'nosmoke', 'back');
-  // 바닥분수 광장과 큰 전광판
-  box(22.9, P, 5.9, 30.1, P + 0.012, 13.1, 'dark', { ghost: true }); box(23.3, P, 6.3, 29.7, P + 0.022, 12.7, 'tile', { ghost: true }); G.FOUNT = { x: 26.5, y: P, z: 9.5, r: 3.4 };
+  // 빈 광장과 큰 전광판
   box(20.6, 5.4, 2, 33.4, 12.2, 2.35, 'dark', { ghost: true }); G.SCREEN = [27, 8.8, 2.38, 12.2, 6.2]; sgn(22, 2.2, 2, 25, 2.95, 2.1, 'nosmoke', 'front'); vend(28.4, P, 2, 'front'); vend(29.6, P, 2, 'front');
   G.TREES = [[21, 3.6, P], [31, 3.6, P], [21, 14.8, P], [31.4, 14.8, P], [3.6, 30.4, P], [12.8, 30.2, P], [13.4, 36, P]]; for (const [x, z, y] of G.TREES) tree(x, y, z);
   const seat = (x, z) => { box(x, P + 0.33, z, x + 2.6, P + 0.44, z + 0.55, 'deck'); for (const a of [0.2, 2.2]) box(x + a, P, z + 0.1, x + a + 0.2, P + 0.33, z + 0.45, 'metal'); }; seat(22.6, 14.6); seat(27.6, 14.6); seat(6.4, 30.2);
@@ -62,18 +61,19 @@
   car(24.4, P, 33, 'white'); car(27.2, P, 33.2, 'red'); car(45, P, 33.2, 'dark'); sgn(24.6, 4.5, 29.8, 29.4, 5.7, 30, 'park', 'back'); sgn(38, 4.5, 29.8, 43.4, 5.8, 30, 'pc', 'back'); for (const x of [26, 33, 40, 46]) box(x - 1, 4.32, 32, x + 1, 4.4, 32.3, 'white', { glow: 'all', ghost: true });
   box(32.6, P, 37.1, 36.8, P + 0.44, 37.7, 'tarp'); sgn(22.1, 2.2, 31.6, 22.2, 2.9, 34.4, 'nosmoke', 'left');
   // 큰길: 버스와 택시, 정류장, 신호등
-  box(33.5, 0.35, 23.7, 43, 3.05, 26.1, 'tarp', { front: 'bus', back: 'bus', left: 'dark', right: 'dark', top: 'white' }); for (const x of [35, 40.6]) box(x, 0, 23.76, x + 1, 0.35, 26.04, 'dark'); car(6.4, 0, 18.4, 'white', true); car(13, 0, 23.8, 'taxi', true); car(44, 0, 17.9, 'taxi', true);
+  box(33.5, 0.35, 23.7, 43, 3.05, 26.1, 'tarp', { front: 'bus', back: 'bus', left: 'dark', right: 'dark', top: 'white', car: true }); G.CARS.push([33.5, 0, 23.7, 'bus', true]); for (const x of [35, 40.6]) box(x, 0, 23.76, x + 1, 0.35, 26.04, 'dark', { car: true }); car(6.4, 0, 18.4, 'white', true); car(13, 0, 23.8, 'taxi', true); car(44, 0, 17.9, 'taxi', true);
   box(33, P + 2.5, 27.5, 39, P + 2.62, 29, 'metal', { ghost: true }); box(33, P, 28.8, 39, P + 2.5, 28.9, 'glass', { glass: true }); for (const x of [33, 38.9]) box(x, P, 27.6, x + 0.1, P + 2.5, 27.7, 'metal'); box(33.6, P + 0.33, 28.2, 38.4, P + 0.44, 28.65, 'metal'); box(34, P, 28.3, 34.2, P + 0.33, 28.6, 'metal'); box(37.8, P, 28.3, 38, P + 0.33, 28.6, 'metal');
   for (const [x, z, s] of [[22.3, 16.3, 1], [29.7, 27.5, -1]]) { box(x - 0.09, P, z - 0.09, x + 0.09, 5.2, z + 0.09, 'metal'); box(Math.min(x, x + s * 2.4), 4.9, z - 0.06, Math.max(x, x + s * 2.4), 5.02, z + 0.06, 'metal', { ghost: true }); box(x + s * 2.4 - 0.6, 4.6, z - 0.14, x + s * 2.4 + 0.6, 5, z + 0.14, 'dark', { ghost: true }); box(x + s * 2.4 - 0.5, 4.68, z - 0.17, x + s * 2.4 - 0.22, 4.92, z + 0.17, 'red', { glow: 'all', ghost: true }); }
   G.LAMPS = [[4, 16.1], [14, 16.1], [35, 16.1], [48.6, 16.1], [11, 27.8], [45, 27.8]]; for (const [x, z] of G.LAMPS) lamp(x, P, z);
   G.HYDRANTS = [[3.4, P, 4], [12, 0.5, 11.6], [33.4, P, 12.6], [48.4, T, 5.4], [23.4, 0, 25.4], [14.4, P, 32.6], [47, P, 29], [33.8, P, 35.6], [4.6, 0, 25.4], [40.6, 0, 20], [21, P, 9.4]];
   G.PROPS = []; G.BRUSHES = B; G.SIZE = [W, D]; G.CAM = [26, 21, 13, 3.4, 5, 9]; G.FLOW = true; G.START = { x: 26, y: P, z: 28.8, yaw: 0 };
   G.SPOTS = { rotary: [46, T, 7.6], ext: [12, 0.5, 7.6], candy: [[3.4, P, 9], [48.6, P, 14], [40, P, 35.6], [31, P, 36.6]] };
-  // 구역 이름은 동네와 같게: plaza 분수 광장, street 큰길, top 테라스, lot 기둥 주차장, deck 뒷골목, cafe 로비, alley 공원
+  // 구역 이름은 동네와 같게: plaza 광장, street 큰길, top 테라스, lot 기둥 주차장, deck 뒷골목, cafe 로비, alley 공원
   G.ZONES = {
     plaza: [[22, 6.4], [31, 7.4], [26, 14], [28.6, 4.6], [23.8, 4.4], [33.6, 11]], street: [[12.4, 20.6], [17.6, 22.6], [27, 21.6], [31.4, 19], [46, 22], [38, 20.6]], top: [[39, 7.6], [46.6, 5.2], [42, 9.6]],
     lot: [[25.6, 31.6], [32.6, 33.6], [35, 31.6], [45.8, 31.6], [31.4, 35]], deck: [[6.4, 4], [11.4, 3.7], [16.6, 4]], cafe: [[8.6, 11], [15, 11.6], [16.4, 7.8]], alley: [[12, 33.4], [10.6, 30.6]],
   };
+  G.ZONES.den = Object.values(G.ZONES).flat();   // 직장인 떼가 내려앉는 곳
   G.LIGHTS = s => { const L = [], add = lights(L); for (const [x, z] of G.LAMPS) add(x, 4.6, z, 11, [1, 0.74, 0.42], s.lamp * 1.25); for (const x of [8.6, 12, 15.6]) add(x, 4, 9.8, 8, [1, 0.94, 0.8], 0.62); for (const x of [26, 33, 40, 46]) add(x, 4, 32.4, 9, [0.9, 1, 0.95], 0.42); add(40, 2.4, 35.8, 5, [1, 0.8, 0.45], 0.9); add(27, 8, 5, 12, [0.4, 0.9, 1], 0.3 + s.neon * 0.5); add(7, 2.6, 34.6, 6, [0.55, 1, 0.65], 0.35); return L; };
   G.keepMap('city');
   }
