@@ -53,6 +53,7 @@
 - `node tools/tests/goals.js [가로x세로] [pc] [perk|train|seek]` 능력 고르기와 효과, 열차, 숨바꼭질
 - `node tools/tests/home.js [가로x세로]` 끝 장면: 공장 뒤 맑아진 집 앞, 현관, 마지막 결과
 - `node tools/tests/end.js [단계,단계] [가로x세로]` 단계의 끝: 남은 비둘기가 꺼지고 안개가 걷히고 결과가 나오나. 사진도 찍는다
+- `node tools/tests/live.js <주소> <이름> <가로x세로> [pc]` 공개 주소를 새 브라우저로 열어 첫 화면, 전체 화면, 1단계, 물총, 받은 양, 오류를 본다
 - `node tools/tests/loading.js` 느린 인터넷, 파일 실패, 3D를 못 켜는 기기에서도 '불러오는 중'에 갇히지 않나
 - `node tools/tests/boss.js` 단계마다 보스가 나오고, 공격하고, 지면 단계가 끝나나. 소화기 줍기와 버리기
 - `node tools/tests/school.js` 큰 공: 물, 대걸레, 몸, 스탠드, 보스가 찬 공, 지도 밖으로 안 나가나
