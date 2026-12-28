@@ -32,8 +32,8 @@
   H.beam = (e, a0, a1, o) => { const m = mesh(beamG, beamM, e.x, e.y + H.BEAM, e.z), c = new THREE.Mesh(beamG, coreM); c.scale.set(0.4, 0.4, 1); m.add(c); const b = { m, from: e, a0, a1, a: a0, t: 0, arm: o.arm, T: o.T, legs: o.legs || 1, dmg: o.dmg, tick: 0, len: 1 }; H.beams.push(b); return b; };
   // 침: big이면 가래 반장의 한 방. 떨어진 자리에 끈적한 자국이 남는다
   H.glob = (from, tx, tz, o = {}) => {
-    const T = o.time || 0.6, ty = W.floorAt(tx, tz, o.big ? G.player.y + 0.9 : from.y + 0.4), m = mesh(globG, globM, from.x, from.y, from.z); m.scale.setScalar(o.big ? 2.7 : 0.8); let mk = null; if (o.big) { mk = mesh(circG, aimM, tx, ty + 0.07, tz); mk.scale.setScalar(1.2); }
-    H.globs.push({ m, mk, t: 0, T, x: from.x, y: from.y, z: from.z, vx: (tx - from.x) / T, vz: (tz - from.z) / T, vy: (ty - from.y) / T + 0.5 * 11 * T, big: o.big, dmg: o.dmg || 0, tx, ty, tz, from: o.from });
+    const T = o.time || 0.6, ty = W.floorAt(tx, tz, o.big ? G.player.y + 0.9 : from.y + 0.4), m = mesh(globG, globM, from.x, from.y, from.z); const sz = o.sz || (o.big ? 2.7 : 0.8); m.scale.setScalar(sz); let mk = null; if (o.big) { mk = mesh(circG, aimM, tx, ty + 0.07, tz); mk.scale.setScalar(1.2); }
+    H.globs.push({ m, mk, sz, r: o.r || (o.big ? 1.15 : 0.72), t: 0, T, x: from.x, y: from.y, z: from.z, vx: (tx - from.x) / T, vz: (tz - from.z) / T, vy: (ty - from.y) / T + 0.5 * 11 * T, big: o.big, dmg: o.dmg || 0, tx, ty, tz, from: o.from });
   };
   H.spit = (x, y, z, r) => { const m = mesh(flatG, spitM[R() * 3 | 0], x, y + 0.03, z); m.rotation.y = R() * 6.3; m.renderOrder = 3; H.spits.push({ m, x, y, z, r, t: 0, hp: 3 }); H.on.made(); };
   // 대걸레로 앞바닥 닦기
@@ -80,12 +80,12 @@
       else if (b.t >= b.T) { b.dead = true; FX.spark(b.tx, b.ty + 0.2, b.tz, 12); for (let i = 0; i < 6; i++) FX.smoke(b.tx, b.ty + 0.2, b.tz, 1.8, 0.5); if (Math.hypot(P.x - b.tx, P.z - b.tz) < 1.35 && Math.abs(P.y - b.ty) < 1.4 && open({ x: b.tx, y: b.ty + 0.6, z: b.tz })) H.on.hit(b.dmg, b.tx - b.vx, b.tz - b.vz); H.cloud(b.tx, b.tz, { y: b.ty, r: 1, life: 3.2, dps: 4, col: 'fire', hp: 5, arm: 0.6 }); }
     }
     for (const g of H.globs) {
-      if (g.dead) continue; g.t += dt; g.vy -= 11 * dt; g.x += g.vx * dt; g.y += g.vy * dt; g.z += g.vz * dt; g.m.position.set(g.x, g.y, g.z); const s = (g.big ? 2.7 : 0.8) * (1 + 0.18 * Math.sin(g.t * 30)); g.m.scale.set(s, s * 0.85, s); if (g.big || R() < 0.5) FX.p(g.x, g.y, g.z, 0, 0, 0, 0.35, g.big ? 0.1 : 0.05, 0.78, 0.92, 0.45, 0.9, 0, 6); if (g.mk) g.mk.scale.setScalar(1.2 * (0.75 + 0.25 * Math.sin(g.t * 18)));
+      if (g.dead) continue; g.t += dt; g.vy -= 11 * dt; g.x += g.vx * dt; g.y += g.vy * dt; g.z += g.vz * dt; g.m.position.set(g.x, g.y, g.z); const s = g.sz * (1 + 0.18 * Math.sin(g.t * 30)); g.m.scale.set(s, s * 0.85, s); if (g.big || R() < 0.5) FX.p(g.x, g.y, g.z, 0, 0, 0, 0.35, g.big ? 0.1 : 0.05, 0.78, 0.92, 0.45, 0.9, 0, 6); if (g.mk) g.mk.scale.setScalar(1.2 * Math.min(1, g.sz / 2.7 + 0.1) * (0.75 + 0.25 * Math.sin(g.t * 18)));
       const plop = n => { g.dead = true; for (let i = 0; i < n; i++) FX.p(g.x, g.y + 0.05, g.z, (R() - 0.5) * 4, 1 + R() * 2, (R() - 0.5) * 4, 0.4, 0.07, 0.78, 0.92, 0.45, 1); };
       if (g.back) { for (const e of G.enemies()) if (near(e, g.m.position, 0.5)) { plop(16); H.on.gooFoe(e, g); break; } if (!g.dead && (g.t > 3 || g.t > 0.05 && cut(g, g.vx, g.vy, g.vz, dt))) plop(8); continue; }
       if (g.big && Math.hypot(g.x - P.x, g.z - P.z) < 0.6 && g.y > P.y && g.y < P.y + 1.95 && open(g)) { plop(12); H.on.goo(g.dmg, g.x - g.vx, g.z - g.vz); }
       else if (g.t > 0.1 && g.T - g.t > 0.1 && cut(g, g.vx, g.vy, g.vz, dt)) plop(6);
-      else if (g.t >= g.T) { g.x = g.tx; g.y = g.ty; g.z = g.tz; plop(g.big ? 14 : 5); if (g.big && Math.hypot(P.x - g.tx, P.z - g.tz) < 1.15 && Math.abs(P.y - g.ty) < 1 && open({ x: g.tx, y: g.ty + 0.6, z: g.tz })) H.on.goo(g.dmg, g.x - g.vx, g.z - g.vz); if (g.ty > -5 && W.overlap(g.tx, g.ty + 0.05, g.tz, 0.05, 0.3) < 0) H.spit(g.tx, g.ty, g.tz, g.big ? 1.15 : 0.72); }
+      else if (g.t >= g.T) { g.x = g.tx; g.y = g.ty; g.z = g.tz; plop(g.big ? 14 : 5); if (g.big && Math.hypot(P.x - g.tx, P.z - g.tz) < Math.min(1.15, g.r + 0.25) && Math.abs(P.y - g.ty) < 1 && open({ x: g.tx, y: g.ty + 0.6, z: g.tz })) H.on.goo(g.dmg, g.x - g.vx, g.z - g.vz); if (g.ty > -5 && (g.sz > 2 || H.spits.length < 12) && W.overlap(g.tx, g.ty + 0.05, g.tz, 0.05, 0.3) < 0) H.spit(g.tx, g.ty, g.tz, g.r); }
     }
     for (const c of H.spits) { c.t += dt; const k = Math.min(1, 0.4 + c.t * 5) * (c.hp < 3 ? 0.8 : 1) * c.r; c.m.scale.set(k, 1, k); if (c.hp <= 0) { c.dead = true; FX.splash(c.x, c.y + 0.1, c.z, 0, 1, 0, 8, 0.9); H.on.clean(c); } }
     for (const c of H.clouds) {

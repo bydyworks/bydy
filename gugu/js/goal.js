@@ -34,7 +34,7 @@
     else if (phase === 'stop') {
       if (queue.length && (qt -= dt) < 0 && c.count() < 12) { qt = 0.32; out(); }
       const s = Math.max(0, Math.ceil(t)); hud('출발 ' + (s / 60 | 0) + ':' + String(s % 60).padStart(2, '0'), t / STAY[n], '담배 ' + left, t < 10); if (t < 10 && Math.ceil(t + dt) !== Math.ceil(t) && t > 0) c.play('tick'); if (t < 10 && t + dt >= 10) { c.play('hurry'); c.toast('곧 출발! ' + left + '마리 남았다', 'bad', 1.8); }
-      if (!left && !X.miss) { const b = 300 + s * 20; c.S.score += b; c.S.water = 100; c.play('full'); c.toast('정시 청소! +' + b + ', 물 가득', 'good', 2.4); return leave(); }
+      if (!left && !X.miss) { c.S.water = 100; c.play('full'); c.toast('정시 청소! 물 가득', 'good', 2.4); return leave(); }
       // 떠나기 직전에는 문으로 뛰어가 타 버린다
       if (t < 3.6) for (const e of riders()) { if (!e.board) { e.board = DOORS.reduce((a, d) => Math.abs(d - e.x) < Math.abs(a - e.x) ? d : a, 99); e.hid = 0; } if (Math.abs(e.z - G.TRAIN.edge) < 1 && Math.abs(e.x - e.board) < 1) gone(e); }
       if (t <= 0 || !left) { for (const e of riders()) gone(e); lost += k = X.miss; X.miss = 0; if (k) { const d = Math.min(12, k * 2); c.S.air = Math.max(1, c.S.air - d); c.cough(); c.toast(k + '마리를 놓쳤다! -' + d, 'bad', 2.6); } leave(); }
@@ -62,7 +62,7 @@
   };
   X.find = (e, quiet) => {
     if (!e.hide) return; e.hide = false; e.h = e.h0; e.a.mesh.scale.y = e.sy; e.alert = true; e.cool = 0.9 + R() * 0.6; e.vy = 3; for (let i = 0; i < 6; i++) FX.smoke(e.x + R() - 0.5, e.y + 0.6 + R(), e.z + R() - 0.5, 1.6, 0.5);
-    if (quiet) return; found++; idle = 0; cue = null; g = Math.max(0, g - FIND); c.S.score += 100; c.playE(e, 'alert'); c.pop(e, '들켰다! +100'); const T = G.TYPES[e.type]; if (T.tip && !seen[e.type]) { seen[e.type] = 1; c.card(T.name, T.tip); }
+    if (quiet) return; found++; idle = 0; cue = null; g = Math.max(0, g - FIND); c.playE(e, 'alert'); c.pop(e, '들켰다!'); const T = G.TYPES[e.type]; if (T.tip && !seen[e.type]) { seen[e.type] = 1; c.card(T.name, T.tip); }
     for (let i = 0; i < 2 && mates.length; i++) c.later(['plaza', 'street', 'lot', 'cafe'][R() * 4 | 0], mates.shift(), 1.2 + i * 0.6); const n = hiders().length; if (n) c.toast(found === 1 ? n + '마리 더 숨어 있다' : n + '마리 남았다', 'info', 1.8); else c.toast('전부 찾아냈다!', 'good', 2);
   };
   function seekStep(dt) {
@@ -74,6 +74,6 @@
       if (c.count() - n < 3) idle += dt; if (idle > 11) { idle = 3; const e = H.sort((a, b) => Math.hypot(a.x - c.P.x, a.z - c.P.z) - Math.hypot(b.x - c.P.x, b.z - c.P.z))[0]; cue = { at: [e.x, e.y, e.z], t: 4.5 }; c.play('cough'); c.pop(e, '콜록!'); }
     }
     hud('화재경보', g / FULL, n ? '숨은 비둘기 ' + n : '담배 ' + c.count(), g > 75 && !!n);
-    if (!n && c.count() + c.pend() <= 1) { if (!alarmed) { c.S.score += 1000; c.toast('경보 전에 다 찾았다! +1000', 'good', 2.6); } boss(); }
+    if (!n && c.count() + c.pend() <= 1) { if (!alarmed) { c.toast('경보 전에 다 찾았다!', 'good', 2.6); } boss(); }
   }
 })();

@@ -34,7 +34,7 @@
 ## 파일
 - `js/level.js`(동네, 역, 굴) `js/level2.js`(빌딩숲, 골목) `js/level3.js`(옥상, 공장) `js/level4.js`(학교) `js/level5.js`(역까지 가는 길, 규칙은 `js/road.js`) 지도(`G.MAPS`): 상자로 짓는다. `FLOW`를 켜면 길찾기가 자동으로 된다. 바닥은 0 이상 2.9 이하, 층을 겹치지 않는다.
 - `js/world.js` 충돌·빛 굽기·길찾기, `js/cast.js` 비둘기·단계·이야기, `js/hazards.js` 연기 공격, `js/game.js` 진행
-- `js/models.js` 3D, `js/fx.js` 효과, `js/audio.js` 소리, `js/textures.js` 벽 그림과 간판, `js/shop.js` 상점
+- `js/models.js` 3D, `js/fx.js` 효과, `js/audio.js` 소리, `js/textures.js` 벽 그림과 간판
 - `assets/m/<이름>.js` 구운 3D 모델 하나씩(비둘기, 흡연구역 사람 man1~16, 무기, 소화전). 처음에는 1단계에 나오는 것만 받고 나머지는 뒤에서 받는다(`js/models.js`의 `G.stageModels`)
 
 ## 도구
@@ -50,12 +50,13 @@
 - `node tools/tests/road.js [가로x세로]` 나아가는 단계: 장막, 뒤따르는 연기, 보스, 역 입구까지. 자리마다 사진을 찍는다
 - `node tools/tests/spin.js`, `night.js [가로x세로]`, `bell.js` 새 맵의 장치: 뺑뺑이, 막차 시계와 환풍구, 비상벨
 - `node tools/tests/opening.js [가로x세로] [pc]` 오프닝을 처음부터 1단계까지, 다시 온 사람, 건너뛰기
-- `node tools/tests/goals.js [가로x세로] [pc] [perk|train|seek]` 능력 고르기와 효과, 열차, 숨바꼭질
+- `node tools/tests/goals.js [가로x세로] [pc] [train|seek]` 열차, 숨바꼭질
 - `node tools/tests/home.js [가로x세로]` 끝 장면: 공장 뒤 맑아진 집 앞, 현관, 마지막 결과
 - `node tools/tests/end.js [단계,단계] [가로x세로]` 단계의 끝: 남은 비둘기가 꺼지고 안개가 걷히고 결과가 나오나. 사진도 찍는다
 - `node tools/tests/live.js <주소> <이름> <가로x세로> [pc]` 공개 주소를 새 브라우저로 열어 첫 화면, 전체 화면, 1단계, 물총, 받은 양, 오류를 본다
 - `node tools/tests/loading.js` 느린 인터넷, 파일 실패, 3D를 못 켜는 기기에서도 '불러오는 중'에 갇히지 않나
 - `node tools/tests/boss.js` 단계마다 보스가 나오고, 공격하고, 지면 단계가 끝나나. 소화기 줍기와 버리기
+- `node tools/tests/brain.js [단계 번호...]` 보스가 피하고 이어 치고 빈틈을 보이나, 전자담배 침이 얼굴에 붙나, 감전이 죽이지는 않나
 - `node tools/tests/school.js` 큰 공: 물, 대걸레, 몸, 스탠드, 보스가 찬 공, 지도 밖으로 안 나가나
 - `bash tools/tests/bots.sh "ST=1"` 자동 플레이로 난이도 재기
 - `node tools/icons.js && python3 tools/icons.py` 무기 버튼 그림을 3D 무기에서 다시 찍기
