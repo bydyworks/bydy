@@ -155,11 +155,15 @@
         if (Math.abs(o.x - tx) < 0.7) { const q = p.x >= o.x ? 1 : -1, a = o.x + q * 0.7, b = o.x - q * 0.7; tx = a >= lo - 0.01 && a <= hi + 0.01 ? a : b >= lo - 0.01 && b <= hi + 0.01 ? b : tx; sv = 1; if (d < 0.75 && Math.abs(o.x - p.x) < 0.62) vz = 0; }
       }
     }
-    tx = clamp(tx, lo, hi); if (jam) sv = Math.max(sv, 1.1); if (p.z < D.z1 + 0.5) sv = 1; let nx = p.x + clamp(tx - p.x, -sv * dt, sv * dt), nz = p.z + vz * dt;
+    tx = clamp(tx, lo, hi); if (jam && p.by.z > p.z && p.by.z - p.z < 0.85 && (p.x < lo - 0.12 || p.x > hi + 0.12)) vz = 0;   // 비둘기 옆 빈 쪽으로 먼저 옮기고 나서 지나간다
+    if (jam) sv = Math.max(sv, 1.1); if (p.z < D.z1 + 0.5) sv = 1; let nx = p.x + clamp(tx - p.x, -sv * dt, sv * dt), nz = p.z + vz * dt;
     // 내 몸을 뚫고 지나가지는 않는다. 정면이면 모르고 그대로 밀고 온다
     const m = P.r + p.r, d0 = Math.hypot(p.x - P.x, p.z - P.z), d1 = Math.hypot(nx - P.x, nz - P.z); if (d1 < m && d1 < d0 && !end && P.y < 1.3) {
-      p.touch = S.time; const q = MAN.push * dt, front = P.z > p.z && Math.abs(P.x - p.x) < (p.by && p.by.gate ? 0.67 : 0.55) && p.st === 'walk'; nz = p.z; if (front && P.ground && G.world.overlap(P.x, P.y + 0.05, P.z + q, P.r, P.h - 0.1) < 0) { P.z += q; nz += q; }
-      if (Math.hypot(nx - P.x, nz - P.z) < Math.min(m, d0) - 0.001) nx = p.x;
+      p.touch = S.time; const q = MAN.push * dt, front = P.z > p.z && Math.abs(P.x - p.x) < (p.by ? 0.67 : 0.55) && p.st === 'walk', ok = (x, z) => Math.hypot(x - P.x, z - P.z) >= Math.min(m, d0) - 0.001;
+      const free = (x, z) => G.world.overlap(x, P.y + 0.05, z, P.r, P.h - 0.1) < 0;
+      if (front) { nz = p.z; if (P.ground && free(P.x, P.z + q)) { P.z += q; if (vz) nz += q; } if (!ok(nx, nz)) nx = p.x; }
+      else if (vz && ok(p.x, nz)) nx = p.x;   // 옆구리가 닿았으면 앞으로라도 빠져나간다
+      else { nz = p.z; if (!ok(nx, nz)) nx = p.x; if (jam && p.tt > 0.3 && P.ground) { const ux = (P.x - p.x) / d0 * q, uz = (P.z - p.z) / d0 * q; if (free(P.x + ux, P.z)) P.x += ux; const w = uz < 0 ? uz : Math.max(uz, q * 0.6); if (free(P.x, P.z + w)) P.z += w; } }   // 비둘기 옆 하나뿐인 틈에 내가 서 있으면 어깨로 밀고 간다
     }
     p.x = nx; p.z = nz; stay(p); for (const o of X.men) if (o !== p && Math.abs(o.z - p.z) < 0.7) { const x = p.x - o.x, z = p.z - o.z, q = Math.hypot(x, z) || 0.01, w = (p.r + o.r) * 0.9; if (q < w) { const k = Math.min(w - q, dt * 1.2); p.x += x / q * k * 0.6; p.z += z / q * k * 0.6; stay(p); } }
     p.up += clamp(look - p.up, -dt * 2, dt * 6); p.sp = Math.hypot(p.x - x0, p.z - z0) / (dt || 1); p.vx += ((p.x - x0) / (dt || 1) - p.vx) * (1 - Math.exp(-12 * dt)); p.ph += p.sp * dt * 5.2;
