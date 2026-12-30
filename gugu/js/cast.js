@@ -36,9 +36,9 @@
     o2: { name: '늦은 신입', model: 'rush', mob: true, hp: 70, s: 0.96, shape: [0.94, 1.03, 1, 0], v: 2, run: 6, atk: 'puff', cool: 1.9, far: 2.9, keep: 1.6, wind: 0.65, pain: 1 },
     o3: { name: '전자담배 과장', model: 'vape', mob: true, vape: true, hp: 170, s: 0.95, shape: [1.02, 0.97, 1.2, 0], v: 1.4, run: 4.2, atk: 'puff', cool: 3.8, far: 11, keep: 4.5, wind: 0.75, pain: 0.8, tip2: 0x4aa8ff },
     o4: { name: '배부른 부장', model: 'fat', mob: true, hp: 380, s: 1.24, shape: [1.3, 0.96, 0.95, 0.16], v: 1, run: 2.8, atk: 'fan', cool: 3.8, far: 12, keep: 3, wind: 0.65, pain: 0.5 },
-    // 스몸비 골목: 쫓아오지 않고 제자리를 맴돌며(leash: 좌우, 앞뒤로 벗어나는 거리) 내 쪽으로 연기를 뿜는다. gap은 두 갈래 연기가 벌어진 각도: 가만히 있으면 양옆으로 지나간다
-    a1: { name: '골목 김 대리', model: 'pigeon', hp: 260, s: 1, shape: [1, 1, 1, 0], v: 1.1, run: 1.1, atk: 'ring', cool: 1.9, far: 14, keep: 0, wind: 0.6, pain: 0.35, noRegen: true, leash: [0.6, 1.2] },
-    a2: { name: '골목 과장', model: 'fat', hp: 420, s: 1.15, shape: [1.2, 0.98, 0.95, 0.12], v: 0.9, run: 0.9, atk: 'fan', fan: 2, gap: 0.27, cool: 2.2, far: 14, keep: 0, wind: 0.7, pain: 0.25, noRegen: true, leash: [0.5, 1.1] },
+    // 스몸비 골목: 쫓아오지 않고 제자리에 멈춰 서서(still) 내 쪽으로 연기를 뿜는다. far는 물이 닿는 거리(crowd.js의 reach)보다 짧다
+    a1: { name: '골목 김 대리', model: 'pigeon', hp: 130, s: 1, shape: [1, 1, 1, 0], v: 0, run: 0, atk: 'ring', cool: 2.6, far: 11, keep: 0, wind: 0.6, pain: 0.35, noRegen: true, still: true },
+    a2: { name: '골목 과장', model: 'fat', hp: 300, s: 1.15, shape: [1.2, 0.98, 0.95, 0.12], v: 0, run: 0, atk: 'fan', fan: 2, gap: 0.27, cool: 3.2, far: 11, keep: 0, wind: 0.7, pain: 0.25, noRegen: true, still: true },
     ward: { name: '빌딩 경비대장', tip: '', line: '단속은 핑계다. 자기도 피운다', model: 'guard', hp: 1300, s: 1.8, shape: [1.1, 1, 1, 0.06], v: 1.6, run: 3.4, atk: 'acts', cool: 2.5, far: 26, keep: 6, wind: 0.6, pain: 0.3, boss: 1, fan: 6, acts: [[0.5, ['leap', 'fan', 'lunge', 'butts'], ['fan', 'butts']], [0, ['leap', 'burst', 'lunge', 'wall', 'fan'], ['fan', 'butts']]], calls: [[0.65, '점심조 집합!', ['o1', 'o2', 'o1', 'o2']], [0.3, '전 직원 집합!', ['o2', 'o1', 'o3', 'o2']]] },
     // 단계의 끝을 지키는 보스. line: 등장할 때 한 줄, acts: [체력 비율, 같은 높이 공격, 높이가 다를 때 공격], calls: [체력 비율, 말, 부르는 부하], fan: 부채 연기 갈래 수
     gang: { name: '비행 대장', tip: '', line: '날아오를 때 맞히면 떨어진다', model: 'gang', hp: 850, s: 1.75, shape: [1, 1.04, 1, 0], v: 1.7, run: 4, atk: 'acts', cool: 2.6, far: 24, keep: 6, wind: 0.6, pain: 0.35, boss: 1, fan: 5, acts: [[0.5, ['leap', 'fan', 'leap', 'butts'], ['fan', 'butts']], [0, ['leap', 'leap', 'fan', 'lunge'], ['fan', 'butts']]], calls: [[0.55, '대장이 동생들을 불렀다!', ['r', 'r', 'n']]] },
@@ -85,13 +85,13 @@
     goal: 'seek', hide: 'n w n x n r b', mates: 'n r n x n b w n r x n n g n', waves: ['', 'plumb@plaza w@top n@lot x@street n@plaza n@deck'].map(q => q ? w(q) : []) });
   // 돌아온 집 앞(11): 공장을 끝낸 뒤 맑아진 단지를 걸어 현관까지 간다. 싸움은 없다. 순서표에는 넣지 않는다(game.js의 homecoming)
   G.STAGES.push({ name: '맑아진 집 앞', fin: true, open: true, look: { sky: 'day', a: [0.44, 0.5, 0.58], s: [1.35, 1.2, 0.95], lit: 0.05 }, say: '다 껐다… 이제 진짜 집이다.', map: 'home', air: 'school', sky: 'day', amb: [0.52, 0.56, 0.64], sun: [1.2, 1.06, 0.82], dir: [0.5, 0.62, -0.4], fog: 0xc4dbe8, dens: 0.003, lamp: 0, neon: 0.3, glow: 0, waves: [[]] });
-  // 스몸비 골목(12): 특별 단계. 점심시간이 끝나기 전에 골목을 빠져나간다. 사람들이 몸으로 막고, 비둘기는 제자리를 맴돌며 연기를 뿜는다(crowd.js, level9.js). 번호를 매기지 않는다
+  // 스몸비 골목(12): 특별 단계. 점심시간이 끝나기 전에 골목을 빠져나간다. 사람들이 폰만 보며 내 쪽으로 걸어와 앞을 막고, 사이사이에 멈춰 선 비둘기가 연기로 공격한다(crowd.js, level9.js). 번호를 매기지 않는다
   G.STAGES.push({ name: '스몸비 골목', special: true, say: '이 골목만 지나면 회사인데… 콜록! 연기로 꽉 찼네.', map: 'lane', air: 'alley', sky: 'day', amb: [0.44, 0.45, 0.47], sun: [1.1, 0.98, 0.76], dir: [0.12, 0.9, -0.34], fog: 0xb8b6b0, dens: 0.062, lamp: 1, neon: 0.8, glow: 0.06,
-    waves: ['a1@p1 a1@p2 a2@p3 a1@p4 a1@p5 a1@p6 a2@p7 a2@p8'].map(w) });
+    waves: ['a1@p1 a1@p2 a2@p3 a2@p4 a1@p5 a1@p6 a2@p7 a2@p8 a1@p9 a1@p10 a1@p11 a1@p12 a2@p13 a2@p14 a1@p15 a1@p16 a2@p17 a2@p18 a1@p19 a2@p20 a2@p21'].map(w) });
   G.ORDER = location.hash === '#town' ? [1, 2, 3, 4] : [8, 7, 1, 10, 0, 12, 2, 9, 3, 4]; G.no = i => G.STAGES[i].special ? 0 : G.ORDER.filter(k => !G.STAGES[k].special).indexOf(i) + 1;   // 화면에 보이는 단계 번호. 특별 단계는 0
   // 단계별 압박: 총소리에 깨는 거리, 눈으로 알아채는 거리, 아무도 안 덤빌 때 날아오기까지의 시간과 마릿수, 동시에 공격하는 수, 고리 피해와 속도
   G.PRESS = { crowd: [9, 18], over: [2, 3, 3, 3, 4, 0, 3, 0, 2, 3, 3], hurt: [0.145, 0.54, 0.19, 0.075, 0.055, 0.85, 0.9, 0.37, 0.4, 0.3, 0.4], wake: [18, 18, 22, 20, 22, 30, 20, 18, 18, 20, 18], sight: [18, 18, 18, 15, 18, 30, 20, 20, 18, 20, 18], quiet: [0.7, 0.8, 1.5, 1.5, 1.8, 9, 1, 0.9, 1.1, 1, 0.9], fly: [4, 4, 3, 3, 3, 0, 4, 4, 3, 4, 4], cap: [4, 5, 4, 4, 4, 6, 5, 4, 4, 5, 5], dmg: [8, 7, 6, 5, 5, 5, 7, 7, 6, 6, 7], speed: [7.2, 7.4, 8, 8, 8, 6.4, 7.6, 7.2, 7, 8, 7.4], pace: [0.72, 0.7, 0.74, 0.76, 0.72, 0.85, 0.7, 0.74, 0.82, 0.72, 0.7], spit: [3.8, 3.8, 3.6, 3.4, 3.4, 9, 3.8, 4, 4.4, 3.6, 3.8] }; // crowd: 빌딩숲에 한꺼번에 나와 있는 직장인 수(처음, 가장 많을 때), over: 이만큼만 남으면 다음 떼가 겹쳐 온다, hurt: 맞았을 때 목숨이 줄어드는 배율, spit: 누군가 침을 뱉는 간격(초)
-  { const Q = { over: 0, hurt: 0.5, wake: 0, sight: 15, quiet: 1e9, fly: 0, cap: 2, dmg: 9, speed: 6.6, pace: 0.9, spit: 1e9 }; for (const k in Q) G.PRESS[k][12] = Q[k]; }   // 스몸비 골목: 날아오지도 뱉지도 않는다
+  { const Q = { over: 0, hurt: 0.47, wake: 0, sight: 15, quiet: 1e9, fly: 0, cap: 3, dmg: 8, speed: 6.6, pace: 0.9, spit: 1e9 }; for (const k in Q) G.PRESS[k][12] = Q[k]; }   // 스몸비 골목: 날아오지도 뱉지도 않는다
   G.STORY = {
     end: [['st5', '다녀왔습니다! 공기 좋다. …근데 저 비둘기, 뭘 물고 있지?']],
     next: ['회사 앞은 점심시간. 직장인이 <b>쏟아져 나온다.</b>', '열차에서 쏟아져 내린다. <b>떠나기 전에</b> 다 꺼라.', '<b>마이크</b> 앞에 서 봐라. 다들 멍해진다.', '연기가 더 짙다. 물로 밀어서 <b>떨어뜨려라.</b>', '연기는 전부 <b>여기서</b> 나온다.', '안 보이면 <b>빨간 불빛</b>을 쏴라.', '학교는 전부 금연인데… <b>큰 공</b>을 물로 굴려 봐라.', '집에서 역까지. 뒤에서 <b>연기가 밀려온다.</b>', '놀이터 <b>뺑뺑이</b>를 물로 돌려 봐라.', '막차가 <b>곧 떠난다.</b> 다 끄지 말고 달려라.', '회사에 <b>숨어서</b> 피우는 놈들이 있다. 연기를 따라가라.', '', '회사로 가는 지름길. <b>1시까지</b> 골목을 빠져나가라.'],
