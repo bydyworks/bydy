@@ -29,7 +29,7 @@
   // 들머리: 골목 밖 작은 길
   box(0, 0, 77, 6, 9, D, 'brick'); box(14, 0, 77, W, 12, D, 'facade'); box(6, 0, 86, 14, 8, D, 'brick', { back: 'store' }); sgn(7.4, 3.6, 85.9, 12.6, 5, 86, 'gimbap', 'back');
   // 출구: 볕이 드는 회사 앞마당
-  box(0, 0, 0, W, 0.012, 10, 'paving', g); box(0, 0, 0, W, 16, 2, 'tower', { front: 'tower' }); box(6.6, 0, 2, 13.4, 3.4, 2.3, 'marble'); box(7.6, 0, 2.3, 12.4, 2.9, 2.36, 'white', { front: 'white', glow: 'front', ghost: true }); sgn(7.4, 3.5, 2, 12.6, 4.9, 2.2, 'office', 'front'); box(0, 0, 2, 1, 7, 10, 'brick'); box(W - 1, 0, 2, W, 7, 10, 'brick');
+  box(0, 0, 0, W, 0.012, 10, 'paving', g); box(0, 0, 0, W, 16, 2, 'tower', { front: 'tower' }); box(6.6, 0, 2, 13.4, 3.4, 2.3, 'marble'); box(7.6, 0, 2.3, 12.4, 2.9, 2.36, 'glass', g); for (const x of [7.6, 9.95, 12.3]) box(x, 0, 2.36, x + 0.1, 2.9, 2.42, 'dark', g); box(7.6, 2.8, 2.36, 12.4, 2.95, 2.42, 'dark', g); sgn(7.4, 3.5, 2, 12.6, 4.9, 2.2, 'office', 'front'); box(0, 0, 2, 1, 7, 10, 'brick'); box(W - 1, 0, 2, W, 7, 10, 'brick');
   for (const x of [3, 15.4]) { box(x, 0, 4, x + 1.6, 0.5, 6.4, 'marble'); box(x + 0.15, 0.5, 4.15, x + 1.45, 1, 6.25, 'leaf', g); }
   for (const q of [[-1, 0, 0, D], [W, 0, W + 1, D], [0, -1, W, 0], [0, D, W, D + 1]]) box(q[0], -1, q[1], q[2], 14, q[3], 'concrete', { nodraw: true });
 

@@ -72,7 +72,7 @@
   body:has(#goal:not(.hidden)) #card { top: 52px; }
   body:not(.play) :is(#den, #combo, #road, #goal, #say) { visibility: hidden; }
   /* 오프닝: 알람, 문, 첫 담배, 제목 */
-  #dark { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; background: #000; cursor: pointer; color: #b9bdc9; font-size: clamp(18px, 5vmin, 28px); } #dark span { animation: beat 1.6s infinite; }
+  #dark { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; background: #000; cursor: pointer; color: #b9bdc9; font-size: clamp(18px, 5vmin, 28px); } #dark span { animation: beat 1.6s infinite; } #smoD { justify-self: center; margin-top: 40px; padding: 10px 18px; font: inherit; font-size: 16px; color: #e9dfae; background: #3a3213; border: 0; cursor: pointer; }
   #opW { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
   #opH { position: absolute; left: 0; right: 0; bottom: 17%; text-align: center; font-size: clamp(18px, 5.4vmin, 32px); color: #ffe14f; text-shadow: 0 2px 0 #000, 0 0 6px #000; opacity: 0; transition: opacity .25s; pointer-events: none; word-break: keep-all; padding: 0 6vw; } #opH.on { opacity: 1; }
   body[data-op="title"] #say { display: none; }
@@ -160,7 +160,7 @@
     <div id="opts"><button id="ol" type="button"></button><button id="ot" type="button"></button><button id="of" class="ph" type="button"></button><button id="os" type="button"></button><button id="oi" type="button"></button><button id="oq" type="button"></button><button id="oa" type="button"></button><button id="om" type="button"></button></div>
   </div>
   <div id="story" class="hidden ui"><img id="storyI" alt=""><div id="storyT"></div><button id="skip" type="button">건너뛰기</button></div>
-  <div id="dark" class="hidden ui"><span>화면을 눌러 시작</span></div>
+  <div id="dark" class="hidden ui"><span>화면을 눌러 시작</span><button id="smoD" type="button">스몸비 골목</button></div>
   <div id="load"><div id="loadT">불러오는 중</div><div class="track"><i id="loadF" class="wait" style="display:block;height:100%"></i></div><p id="loadS"></p><button id="retry" class="hidden" type="button">다시 시도</button></div>
   <div id="turn">폰을 가로로 돌리면 더 넓게 보입니다</div>
 </div>

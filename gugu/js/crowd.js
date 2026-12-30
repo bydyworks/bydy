@@ -12,7 +12,7 @@
 
   // ---------- 사람 그림: 상자로 만든 임시 모습 ----------
   // 상자마다 [너비, 높이, 두께, x, y, z, 앞으로 숙임, 색 이름, 빛]. +z가 얼굴 쪽이다. 등 뒤에는 가방, 얼굴 앞에는 폰 불빛이 있어서 어느 쪽으로 걷는지 멀리서도 보인다
-  const MAXM = 30, PARTS = [
+  const MAXM = 34, PARTS = [
     [0.15, 0.66, 0.17, 0.1, 0.33, 0, 0, 'pant', 0, 1], [0.15, 0.66, 0.17, -0.1, 0.33, 0, 0, 'pant', 0, -1], [0.44, 0.5, 0.25, 0, 0.88, 0.02, 0.2, 'coat', 0], [0.13, 0.36, 0.14, 0.27, 0.93, 0.07, -0.5, 'coat', 0], [0.13, 0.36, 0.14, -0.27, 0.93, 0.07, -0.5, 'coat', 0],
     [0.46, 0.1, 0.12, 0, 0.86, 0.26, 0, 'coat', 0], [0.27, 0.25, 0.26, 0, 1.25, 0.12, 0.5, 'skin', 0], [0.29, 0.13, 0.28, 0, 1.36, 0.06, 0.5, 'hair', 0], [0.07, 0.07, 0.1, 0, 1.19, 0.28, 0.5, 'nose', 0], [0.34, 0.4, 0.15, 0, 0.92, -0.2, 0.2, 'bag', 0],
     [0.1, 0.17, 0.02, 0, 0.98, 0.35, -0.5, 'phone', 0], [0.085, 0.15, 0.012, 0, 0.985, 0.334, -0.5, 'glow', 1], [0.23, 0.15, 0.012, 0, 1.225, 0.262, 0.5, 'glow', 0.62],
@@ -29,7 +29,7 @@
     // 연기 막: 가까이 가면 옅어져서 눈앞을 덮지 않는다
     const nz = noise(), smoke = (vert, body) => new T3.ShaderMaterial({ transparent: true, depthWrite: false, side: T3.DoubleSide, uniforms: { nz: { value: nz }, k: { value: 1 }, ...G.shared }, vertexShader: vert, fragmentShader: `uniform sampler2D nz; uniform float k,time; varying vec2 vU; varying float vA; ${G.GLSL_FOG} ${body}` });
     const pg = new T3.PlaneGeometry(1, 1).translate(0, 0.5, 0); sa = new T3.InstancedBufferAttribute(new Float32Array(NS * 2), 2); pg.setAttribute('sa', sa);
-    sheets = new T3.InstancedMesh(pg, smoke(`attribute vec2 sa; varying vec2 vU; varying float vA; varying float vS; ${inst} void main(){ vU=uv; vA=sa.x; vS=sa.y; ${put} }`, 'varying float vS; void main(){ vec2 p=vec2(vU.x*.5+vS,vU.y*.62-time*.05); float q=texture2D(nz,p).r*.6+texture2D(nz,p*2.3+vec2(time*.03,-time*.06)).r*.4; q=smoothstep(.3,.72,q); float al=vA*q*smoothstep(1.2,6.5,vD)*(1.-smoothstep(.7,1.,vU.y)); gl_FragColor=vec4(fogged(mix(fogC,vec3(.9,.89,.86),.45)*(.78+.3*q)),al); }'), NS); sheets.frustumCulled = false; sheets.renderOrder = 6; G.scene.add(sheets);
+    sheets = new T3.InstancedMesh(pg, smoke(`attribute vec2 sa; varying vec2 vU; varying float vA; varying float vS; ${inst} void main(){ vU=uv; vA=sa.x; vS=sa.y; ${put} }`, 'varying float vS; void main(){ vec2 p=vec2(vU.x*.5+vS,vU.y*.62-time*.05); float q=texture2D(nz,p).r*.6+texture2D(nz,p*2.3+vec2(time*.03,-time*.06)).r*.4; q=smoothstep(.3,.72,q); float al=vA*q*smoothstep(1.2,6.5,vD)*(1.-smoothstep(.7,1.,vU.y))*smoothstep(0.,.18,vU.y)*smoothstep(0.,.12,vU.x)*smoothstep(0.,.12,1.-vU.x); gl_FragColor=vec4(fogged(mix(fogC,vec3(.9,.89,.86),.45)*(.78+.3*q)),al); }'), NS); sheets.frustumCulled = false; sheets.renderOrder = 6; G.scene.add(sheets);
     // 머리 위에 고여 있는 연기
     roof = new T3.Mesh(new T3.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), smoke('varying vec2 vU; varying float vA; varying vec3 vW; varying float vD; void main(){ vU=uv; vA=1.; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vec4 e=viewMatrix*w; vD=-e.z; gl_Position=projectionMatrix*e; }', 'void main(){ vec2 p=vW.xz*vec2(.12,.07)+vec2(time*.004,time*.012); float q=texture2D(nz,p).r*.6+texture2D(nz,p*2.6-vec2(time*.01,0.)).r*.4; gl_FragColor=vec4(fogged(mix(fogC,vec3(.86,.85,.82),.4)*(.75+.35*q)),k*smoothstep(.12,.6,q)*smoothstep(0.,.07,vU.y)*(1.-smoothstep(.93,1.,vU.y))); }')); roof.frustumCulled = false; roof.renderOrder = 5; G.scene.add(roof);
     // 출구의 볕: 연기 너머로도 보여서 어디로 가는지 알려 준다. 가까이 가면 진짜 마당이 드러난다
@@ -44,7 +44,7 @@
   X.reset = ctx => {
     c = ctx; X.on = !!G.CROWD; X.men = []; X.knots = []; X.open = false; X.reach = Infinity; if (X.on || mesh) { if (!mesh) build(); for (const o of all()) o.visible = X.on; } if (!X.on) return;
     D = G.CROWD; X.reach = D.reach; X.clock = D.clock; hurtT = coughT = sT = t = 0; told = {};
-    X.knots = D.knots.map((k, i) => { const z = k.birds.map(b => G.ZONES[b][0][1]), a = Math.max(...k.rows) + 0.95, b = Math.min(...z) - 1.7, o = { i, at: k.birds.map(q => G.ZONES[q][0]), birds: [], n: k.birds.length, a, b, s: 1, live: true, done: false }; for (const r of k.rows) for (const s of [-1, 1]) man(r, s < 0 ? 1 : -1, { st: 'knot', k: o, slot: [D.c + s * MAN.kx, r + (R() - 0.5) * 0.2], x: D.c + s * MAN.kx, r: MAN.kr }); return o; });
+    X.knots = D.knots.map((k, i) => { const z = k.birds.map(b => G.ZONES[b][0][1]), a = Math.max(...k.rows) + 0.95, b = Math.min(...z) - 1.7, o = { i, at: k.birds.map(q => G.ZONES[q][0]), birds: [], n: k.birds.length, a, b, s: 1, live: true, done: false }; for (const r of k.rows) for (const s of [-1, 1]) man(r, s < 0 ? 1 : -1, { st: 'knot', k: o, slot: [D.c + s * MAN.kx, r + (R() - 0.5) * 0.2], x: D.c + s * MAN.kx, r: MAN.kr }); if (k.rows.length === 1) man(k.rows[0] - 0.55, 1, { st: 'knot', k: o, slot: [D.c, k.rows[0] - 0.55], x: D.c, r: MAN.kr }); return o; });   // 한 줄뿐이면 가운데 뒤에 한 명 더: 없으면 두 사람이 화면 밖에 서서 보이지 않는 벽처럼 느껴진다
     for (const [z, d] of D.walk) man(z, d); if (D.trio) for (let i = 0; i < 3; i++) man(D.trio + (i === 1 ? 0.12 : 0), -1, { x: D.c + (i - 1) * 0.88, trio: i, r: 0.4, v: 0.45, yaw: Math.PI });
     roof.scale.set(D.half * 2 + 0.1, 1, D.z0 - D.z1); roof.position.set(D.c, 3.05, (D.z0 + D.z1) / 2); gate.scale.set(D.half * 2.1, 5.2, 1); gate.position.set(D.c, 0, D.z1 - 0.4); for (let i = 0; i < NS; i++) sa.setY(i, R());
     const E = $('road'); E.classList.remove('hidden', 'late'); E.classList.add('clk'); $('roadA').textContent = '골목'; $('roadS').style.width = '0%'; $('roadG').replaceChildren(...X.knots.map(k => { const i = document.createElement('i'); i.style.left = pct(k.a) + '%'; return i; })); bar(); paint(0);
@@ -53,7 +53,7 @@
   const pct = z => clamp((G.START.z - z) / (G.START.z - D.exit) * 100, 0, 100);
   X.stamp = () => { const s = NOON - Math.ceil(X.clock), h = Math.floor(s / 3600); return (h > 12 ? h - 12 : h) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
   function bar() { $('roadZ').textContent = X.stamp(); $('roadP').style.left = pct(c.P.z) + '%'; $('roadG').childNodes.forEach((n, i) => n.className = X.knots[i].done ? 'open' : ''); }
-  X.goal = () => X.on ? [D.c, 0, D.exit - 1] : null;
+  X.goal = () => X.on && !G.end.on ? [D.c, 0, 3] : null;
   const live = z => X.knots.find(k => k.live && z < k.a && z > k.b);
   // 이 비둘기의 연기 뭉치
   const own = e => e.kn ||= X.knots.find(k => k.at.some(q => Math.hypot(q[0] - e.home[0], q[1] - e.home[1]) < 0.1));
@@ -64,15 +64,17 @@
   // 둥근 몸 하나를 비켜 세운다. give는 이번 프레임에 그쪽이 밀려 줄 수 있는 거리. 부딪친 세기를 돌려준다
   function shove(o, r, give) {
     const P = c.P, dx = P.x - o.x, dz = P.z - o.z, m = P.r + r, d = Math.hypot(dx, dz) || 0.01; if (d >= m || P.y > 1.35) return -1; const nx = dx / d, nz = dz / d, g = Math.min(m - d, give), px = P.x, pz = P.z; if (g > 0) { o.x -= nx * g; o.z -= nz * g; }
-    const q = m - d - g; P.x += nx * q; if (G.world.overlap(P.x, P.y + 0.05, P.z, P.r, P.h - 0.1) >= 0) P.x = px; P.z += nz * q; if (G.world.overlap(P.x, P.y + 0.05, P.z, P.r, P.h - 0.1) >= 0) P.z = pz;
+    const q = m - d - g; P.x += nx * q; if (G.world.overlap(P.x, P.y + 0.05, P.z, P.r, P.h - 0.1) >= 0) P.x = px; P.z += nz * q; if (G.world.overlap(P.x, P.y + 0.05, P.z, P.r, P.h - 0.1) >= 0) P.z = pz; if (P.x === px && nx * q && P.vz * nz < 0) P.vz = 0;   // 벽에 낀 채로 느린 화면에서 조금씩 새어 나가지 않게
     const vn = P.vx * nx + P.vz * nz, over = vn + o.give; if (over < 0) { P.vx -= nx * over; P.vz -= nz * over; } return Math.max(0, -vn);
   }
   X.move = dt => {
-    if (!X.on || G.end.on) return; const P = c.P;
+    if (!X.on) return; const P = c.P; if (G.end.on) { if (P.z < 6) { P.z = 6; P.vz = Math.max(0, P.vz); } return; }   // 끝 장면: 문에 코를 박지 않게 마당에서 멈춘다
+    // 벽을 타고 뛰다가 소화전 자리에 걸리면 밖으로 미끄러져 나온다. 옆으로 밀고 들어가면 숨을 수 있다
+    const I = G.input, sn = Math.sin(P.yaw), cs = Math.cos(P.yaw), fx = Math.abs(-sn * I.f + cs * I.s), fz = Math.abs(cs * I.f + sn * I.s), ex = P.x - D.c; if (P.z < D.z0 && P.z > D.z1 && Math.abs(ex) > D.half - P.r + 0.01 && fz > 0.5 && fz > fx && Math.abs(P.vz) < 0.8) P.vx = -Math.sign(ex) * 5;
     for (let n = 0; n < 2; n++) for (const p of X.men) {
       if (Math.abs(p.z - P.z) > 1.2) continue; p.give = smoky(p) ? 0 : p.trio >= 0 ? MAN.trio : MAN.shove; const v = shove(p, p.r, p.give * dt / 2); if (v < 0) continue; stay(p);
-      if (!smoky(p) && p.trio < 0 && p.st !== 'aside') { if (p.shy <= 0) p.side = Math.abs(p.x - P.x) > 0.12 ? Math.sign(p.x - P.x) : p.ln; p.shy = 1.1; } p.touch = c.S.time;
-      if (v > 1.6 && c.S.time > p.hit) { p.hit = c.S.time + 0.9; X.bumps = (X.bumps || 0) + 1; c.shake(0.22); c.buzz(22); c.play('land'); p.up = Math.max(p.up, smoky(p) ? 0 : 0.5); c.pop(p, smoky(p) ? '콜록!' : p.trio >= 0 ? '…그래서 말이야' : '어이쿠', false); if (smoky(p)) tell('knot', '연기 때문에 뭉쳐서 꼼짝 않는다. 비둘기를 꺼라'); else tell('bump', '폰 보느라 못 본다. 물을 뿌리면 비켜 준다'); }
+      const fresh = c.S.time - (p.touch ?? -9) > 0.25; if (!smoky(p) && p.trio < 0 && Math.abs(P.x - D.c) > 0.6) { p.side = -Math.sign(P.x - D.c); p.shy = 1.1; } else if (!smoky(p) && p.trio < 0 && p.st !== 'aside') { if (p.shy <= 0) p.side = Math.abs(p.x - P.x) > 0.12 ? Math.sign(p.x - P.x) : p.ln; p.shy = 1.1; } p.touch = c.S.time;
+      if (fresh && v > 1.6 && c.S.time > p.hit) { p.hit = c.S.time + 0.9; X.bumps = (X.bumps || 0) + 1; c.shake(0.22); c.buzz(22); c.play('land'); p.up = Math.max(p.up, smoky(p) ? 0 : 0.5); c.pop(p, smoky(p) ? '콜록!' : p.trio >= 0 ? '…그래서 말이야' : '어이쿠', false); if (smoky(p)) tell('knot', '사람들이 연기에 뭉쳐서 안 비킨다. 비둘기를 꺼라'); else if (p.trio >= 0) tell('trio', '셋이 나란히 걸으면 안 비킨다. 물을 뿌려라'); else tell('bump', '폰 보느라 못 본다. 물을 뿌리면 비켜 준다'); }
     }
     for (const e of c.foes()) if (e.T.leash && Math.abs(e.z - P.z) < 1.4) { e.give = 0; shove(e, e.r + 0.05, 0); }
   };
@@ -86,12 +88,12 @@
     return best && { p: best, t: bt };
   };
   X.wet = p => {
-    p.wet = 1; if (smoky(p)) { if (c.S.time > p.hit) { p.hit = c.S.time + 1.2; c.pop(p, '콜록!', false); tell('knot', '연기 때문에 뭉쳐서 꼼짝 않는다. 비둘기를 꺼라'); } return; }
+    p.wet = 1; if (smoky(p)) { if (c.S.time > p.hit) { p.hit = c.S.time + 1.2; c.pop(p, '콜록!', false); tell('knot', '사람들이 연기에 뭉쳐서 안 비킨다. 비둘기를 꺼라'); } return; }
     X.wets = (X.wets || 0) + 1; const L = p.trio >= 0 ? X.men.filter(o => o.trio >= 0) : [p]; for (const o of L) { if (o.st === 'aside' && o.t < 1.4) { o.t = Math.min(o.t, 0.3); continue; } const f = o.st !== 'aside'; o.side = o.trio === 0 ? -1 : o.trio > 0 ? 1 : Math.abs(o.x - D.c) > 0.2 ? Math.sign(o.x - D.c) : o.ln; o.tz = o.trio === 1 ? o.z - 1.05 : null; o.st = 'aside'; o.t = 0; o.for = o.trio >= 0 ? 3 : 2.4; o.trio = -1; o.r = MAN.r; if (f) c.pop(o, o === p ? '앗!' : '아이고', o === p); } if (L[0] === p || L.length > 1) c.play('pick');
   };
   X.sweep = (fx, fz, range) => { if (!X.on) return 0; let n = 0; const P = c.P; for (const p of X.men) { const x = p.x - P.x, z = p.z - P.z, d = Math.hypot(x, z) || 0.01; if (d < range && (x * fx + z * fz) / d > 0.6) { n++; FX.splash(p.x, 1.1, p.z, -x / d, 0.4, -z / d, 5, 0.7); X.wet(p); } } return n; };
-  // 겨눌 비둘기가 없을 때, 방금 몸으로 막은 사람을 겨눈다. 지나가는 사람에게 물을 낭비하지는 않는다
-  X.target = (eye, hx, hz) => { if (!X.on) return null; let best = null, bd = 3.4; for (const p of X.men) { if (smoky(p) || p.st === 'aside' || !(p.trio >= 0 && p.z < c.P.z) && !(c.S.time - (p.touch ?? -9) < 0.5)) continue; const x = p.x - eye.x, y = 1.15 - eye.y, z = p.z - eye.z, l = Math.hypot(x, z) || 0.01, d = Math.hypot(x, y, z); if (d < bd && (x * hx + z * hz) / l > 0.8) { bd = d; best = [x / d, y / d, z / d, null, d, true]; } } return best; };
+  // 겨눌 비둘기가 없을 때, 방금 몸으로 막은 사람을 겨눈다. 지나가는 사람에게 물을 낭비하지는 않는다. hand: 직접 쏠 때는 겨눈 사람이면 누구든
+  X.target = (eye, hx, hz, hand) => { if (!X.on) return null; let best = null, bd = hand ? 5 : 3.4; for (const p of X.men) { if (smoky(p) || p.st === 'aside' || !hand && !(p.trio >= 0 && p.z < c.P.z) && !(c.S.time - (p.touch ?? -9) < 0.5)) continue; const x = p.x - eye.x, y = 1.15 - eye.y, z = p.z - eye.z, l = Math.hypot(x, z) || 0.01, d = Math.hypot(x, y, z); if (d < bd && (x * hx + z * hz) / l > (hand ? 0.97 : 0.8)) { bd = d; best = [x / d, y / d, z / d, null, d, true]; } } return best; };
 
   // ---------- 연기 ----------
   // 비둘기가 뿜을 때 입에서 내 쪽으로 뻗는 연기. 날아오는 고리와 함께 나간다
