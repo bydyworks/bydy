@@ -78,12 +78,15 @@
     if (!X.on) return; const P = c.P; if (G.end.on) { if (P.z < 6) { P.z = 6; P.vz = Math.max(0, P.vz); } return; }   // 끝 장면: 문에 코를 박지 않게 마당에서 멈춘다
     // 벽을 타고 뛰다가 소화전 자리에 걸리면 밖으로 미끄러져 나온다. 옆으로 밀고 들어가면 숨을 수 있다
     const I = G.input, sn = Math.sin(P.yaw), cs = Math.cos(P.yaw), fx = Math.abs(-sn * I.f + cs * I.s), fz = Math.abs(cs * I.f + sn * I.s), ex = P.x - D.c; if (P.z < D.z0 && P.z > D.z1 && Math.abs(ex) > D.half - P.r + 0.01 && fz > 0.5 && fz > fx && Math.abs(P.vz) < 0.8) P.vx = -Math.sign(ex) * 5;
-    for (let n = 0; n < 2; n++) for (const p of X.men) {
+    const still = c.foes().filter(e => e.T.still && Math.abs(e.z - P.z) < 1.4);
+    for (let n = 0; n < 3; n++) { for (const e of still) { e.give = 0; const v = shove(e, own(e) && own(e).gate ? 0.46 : 0.39, 0); if (v > 1 && own(e) && own(e).gate) tell('gate', '둘이 나란히 길을 막았다. 꺼야 지나간다'); }
+    for (const p of X.men) {
       if (Math.abs(p.z - P.z) > 1.2) continue; p.give = 0; const v = shove(p, p.r, 0); if (v < 0) continue;
       const S = c.S, fresh = S.time - (p.felt ?? -9) > 0.25; p.felt = p.touch = S.time;
       if (fresh && v > 1.6 && S.time > p.hit) { p.hit = S.time + 0.9; X.bumps = (X.bumps || 0) + 1; c.shake(0.24); c.buzz(24); c.play('land'); if (p.st === 'walk') c.pop(p, MUM[R() * MUM.length | 0], false); tell('bump', '폰 보느라 못 본다. 물을 뿌리면 비켜 준다'); }
-    }
-    for (const e of c.foes()) if (e.T.still && Math.abs(e.z - P.z) < 1.4) { e.give = 0; const v = shove(e, own(e) && own(e).gate ? 0.46 : 0.39, 0); if (v > 1 && own(e) && own(e).gate) tell('gate', '둘이 나란히 길을 막았다. 꺼야 지나간다'); }
+    } }
+    // 비둘기와 사람 사이에 끼면 사람이 물러난다. 얼굴이 화면 속으로 들어오지 않게
+    for (const p of X.men) { const x = p.x - P.x, z = p.z - P.z, d = Math.hypot(x, z); if (d < 0.62 && P.y < 1.3) { p.x += (d > 0.01 ? x / d : 0) * (0.62 - d); p.z += (d > 0.01 ? z / d : -1) * (0.62 - d); stay(p); } }
     for (const g of X.gates) if (pz >= g.z + 0.5 && pz < g.z + 2 && P.z < g.z + 0.5 && g.ps.every(b => b.live)) { P.z = g.z + 0.5; P.vz = Math.max(0, P.vz); } pz = P.z;   // 화면이 느려도 둘 사이를 뚫고 나가지 못한다
   };
   const tell = (k, s) => { if (told[k]) return; told[k] = true; c.toast(s, 'info', 2.4); };
@@ -163,7 +166,7 @@
       const free = (x, z) => G.world.overlap(x, P.y + 0.05, z, P.r, P.h - 0.1) < 0;
       if (front) { nz = p.z; if (P.ground && free(P.x, P.z + q)) { P.z += q; if (vz) nz += q; } if (!ok(nx, nz)) nx = p.x; }
       else if (vz && ok(p.x, nz)) nx = p.x;   // 옆구리가 닿았으면 앞으로라도 빠져나간다
-      else { nz = p.z; if (!ok(nx, nz)) nx = p.x; if (jam && p.tt > 0.3 && P.ground) { const ux = (P.x - p.x) / d0 * q, uz = (P.z - p.z) / d0 * q; if (free(P.x + ux, P.z)) P.x += ux; const w = uz < 0 ? uz : Math.max(uz, q * 0.6); if (free(P.x, P.z + w)) P.z += w; } }   // 비둘기 옆 하나뿐인 틈에 내가 서 있으면 어깨로 밀고 간다
+      else { nz = p.z; if (!ok(nx, nz)) nx = p.x; if (jam && p.tt > 0.3) { const ux = (P.x - p.x) / d0 * q, uz = (P.z - p.z) / d0 * q; if (free(P.x + ux, P.z)) P.x += ux; const w = uz < 0 ? uz : Math.max(uz, q * 0.6); if (free(P.x, P.z + w)) P.z += w; } }   // 비둘기 옆 하나뿐인 틈에 내가 서 있으면 어깨로 밀고 간다
     }
     p.x = nx; p.z = nz; stay(p); for (const o of X.men) if (o !== p && Math.abs(o.z - p.z) < 0.7) { const x = p.x - o.x, z = p.z - o.z, q = Math.hypot(x, z) || 0.01, w = (p.r + o.r) * 0.9; if (q < w) { const k = Math.min(w - q, dt * 1.2); p.x += x / q * k * 0.6; p.z += z / q * k * 0.6; stay(p); } }
     p.up += clamp(look - p.up, -dt * 2, dt * 6); p.sp = Math.hypot(p.x - x0, p.z - z0) / (dt || 1); p.vx += ((p.x - x0) / (dt || 1) - p.vx) * (1 - Math.exp(-12 * dt)); p.ph += p.sp * dt * 5.2;
