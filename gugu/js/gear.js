@@ -56,7 +56,7 @@
       if (Math.hypot(P.x - q.x, P.z - q.z) < 8) c.tell('spin', '뺑뺑이를 물로 쏘면 돌면서 물을 뿌립니다');
       if (q.v < 5 || q.wet < 0.3) return; const f = Math.min(1, (q.v - 4) / 6);
       for (let i = 0; i < 6; i++) if (R() < dt * 46 * f) { const a = q.o.rotation.y * -1 + i * Math.PI / 3, s = 5.5 + R() * 3.5 * f; FX.p(q.x + Math.cos(a) * q.r, q.y + 1 + R() * 0.3, q.z + Math.sin(a) * q.r, Math.cos(a - 1) * s, 1.8 + R() * 1.6, Math.sin(a - 1) * s, 1, 0.07, 0.8, 0.95, 1, 0.9, 0, 8); if (R() < 0.12) FX.wet(q.x + Math.cos(a) * (2 + R() * 4), 0.3, q.z + Math.sin(a) * (2 + R() * 4), 0, 1, 0, 0.35); }
-      if ((q.tk = (q.tk || 0) - dt) < 0) { q.tk = 0.3; c.play('swish', 0.7); const w = 2.6 + (REACH - 2.6) * f; for (const e of c.foes()) { const x = e.x - q.x, z = e.z - q.z, d = Math.hypot(x, z) || 1; if (d > w || !c.sees(q.x, q.y + 1.3, q.z, e.x, e.y + e.h * 0.6, e.z)) continue; if (e.sp !== q.n) { e.sp = q.n; c.bonus(e, '뺑뺑이!'); } c.hurt(e, 17, x / d, 0, z / d, 1.4, e.x, e.y + 0.9, e.z, false); } c.wash(q.x, q.z, w); }
+      if ((q.tk = (q.tk || 0) - dt) < 0) { q.tk = 0.3; c.at(q.x, q.z, 'swish'); const w = 2.6 + (REACH - 2.6) * f; for (const e of c.foes()) { const x = e.x - q.x, z = e.z - q.z, d = Math.hypot(x, z) || 1; if (d > w || !c.sees(q.x, q.y + 1.3, q.z, e.x, e.y + e.h * 0.6, e.z)) continue; if (e.sp !== q.n) { e.sp = q.n; c.bonus(e, '뺑뺑이!'); } c.hurt(e, 17, x / d, 0, z / d, 1.4, e.x, e.y + 0.9, e.z, false); } c.wash(q.x, q.z, w); }
     }
   };
 })();
