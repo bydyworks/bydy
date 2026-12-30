@@ -42,15 +42,16 @@
   const all = () => [mesh, blob, sheets, roof, gate];
 
   // ---------- 준비 ----------
-  // dir: 1 내 쪽으로 온다, -1 출구 쪽으로 천천히 걷는다. lx 평소 걷는 줄(가운데에서)
-  function man(z, dir, lx, o = {}) { const p = { x: D.c + lx, z, dir, lx, v: dir < 0 ? 0.7 : 1.2 + R() * 0.12, st: 'walk', t: 0, tx: null, tt: 0, side: Math.sign(lx) || 1, shy: 0, hit: 0, up: 0, ph: R() * TAU, wv: R() * TAU, yaw: dir < 0 ? Math.PI : 0, s: 1.06 + R() * 0.1, coat: COATS[R() * COATS.length | 0], bag: BAGS[R() * BAGS.length | 0], pack: R() < 0.75, sp: 0, wet: 0, cough: R() * 2, r: MAN.r, by: null, bs: 1, ...o }; X.men.push(p); return p; }
+  // 모두 내 쪽(+z)으로 걷는다. 좁은 길에 마주 걷는 사람을 섞으면 비둘기 옆에서 서로 막고 줄줄이 멈춰 선다. lx 평소 걷는 줄(가운데에서)
+  function man(z, lx, o = {}) { const p = { x: D.c + lx, z, lx, vx: 0, v: 1.2 + R() * 0.12, st: 'walk', t: 0, tx: null, tt: 0, side: Math.sign(lx) || 1, shy: 0, hit: 0, up: 0, ph: R() * TAU, wv: R() * TAU, s: 1.13 + R() * 0.08, coat: COATS[R() * COATS.length | 0], bag: BAGS[R() * BAGS.length | 0], pack: R() < 0.75, sp: 0, wet: 0, cough: R() * 2, r: MAN.r, by: null, bs: 1, ...o }; X.men.push(p); return p; }
   const lane = () => (flip = -flip) * (0.2 + R() * 0.65);
   X.reset = ctx => {
-    c = ctx; X.on = !!G.CROWD; X.men = []; X.posts = []; X.gates = []; X.open = false; X.reach = Infinity; if (X.on || mesh) { if (!mesh) build(); for (const o of all()) o.visible = X.on; } if (!X.on) return;
+    c = ctx; X.on = !!G.CROWD; $('mapB').style.display = X.on ? 'none' : '';   // 외길이라 지도는 뺐다. 위쪽 막대가 대신한다
+    X.men = []; X.posts = []; X.gates = []; X.open = false; X.reach = Infinity; if (X.on || mesh) { if (!mesh) build(); for (const o of all()) o.visible = X.on; } if (!X.on) return;
     D = G.CROWD; X.reach = D.reach; X.clock = D.clock; hurtT = coughT = t = 0; told = {}; px = D.c; pz = 99; room0 = 4;
     X.posts = D.posts.map(([x, z]) => ({ x, z, w: 0.7, s: 1, live: true, e: null, gate: null })); X.left = X.posts.length;
     for (const a of X.posts) for (const b of X.posts) if (a.x < b.x && a.z === b.z) { a.gate = b.gate = { z: a.z, ps: [a, b], done: false }; X.gates.push(a.gate); }
-    for (let z = 74; z > D.z1 + 1; z -= 3.7 + R() * 1.5) { const l = lane(), b = X.posts.find(q => Math.abs(q.z - z) < 0.8), q = b ? b.z + 0.9 : z; if (!D.slow.some(v => Math.abs(v - q) < 1.3)) man(q, 1, l); } for (const z of D.slow) man(z, -1, lane() * 0.8);
+    for (let z = 74; z > D.z1 + 1; z -= 3.7 + R() * 1.5) { const l = lane(), b = X.posts.find(q => Math.abs(q.z - z) < 0.8), q = b ? b.z + 0.9 : z; man(q, l); }
     roof.scale.set(D.half * 2 + 0.1, 1, D.z0 - D.z1); roof.position.set(D.c, 3.05, (D.z0 + D.z1) / 2); gate.scale.set(D.half * 2.1, 5.2, 1); gate.position.set(D.c, 0, D.z1 - 0.4); for (let i = 0; i < NS; i++) sa.setY(i, R());
     const E = $('road'); E.classList.remove('hidden', 'late'); E.classList.add('clk'); $('roadA').textContent = '골목'; $('roadS').style.width = '0%'; $('roadG').replaceChildren(...X.gates.map(k => { const i = document.createElement('i'); i.style.left = pct(k.z) + '%'; return i; })); bar(); paint(0);
   };
@@ -116,14 +117,14 @@
   function out(b) {
     b.live = false; for (let i = 0; i < 12; i++) FX.p(b.x + (R() - 0.5) * 1.2, 0.3 + R() * 1.6, b.z + (R() - 0.5) * 1.4, (R() - 0.5) * 0.6, 2.6 + R() * 2.4, (R() - 0.5) * 0.6, 0.8 + R() * 0.4, 0.8, 0.92, 0.92, 0.9, 0.4, 1, -0.4, 1.2, 0.6);
     const g = b.gate; if (g && !g.done && g.ps.every(q => !q.live)) { g.done = true; c.play('fan'); }
-    if (!X.posts.some(q => q.live)) { X.open = true; $('road').classList.remove('late'); c.play('chime'); c.toast('다 껐다! 출구로', 'good', 3); }
+    if (!G.end.on && !X.posts.some(q => q.live)) { X.open = true; $('road').classList.remove('late'); c.play('chime'); c.toast('다 껐다! 출구로', 'good', 3); }
   }
   X.step = dt => {
     if (!X.on) return; const P = c.P, S = c.S, end = G.end.on; t += dt; px += (P.x - px) * (1 - Math.exp(-3 * dt));
     for (const b of X.posts) b.e = null; for (const e of c.foes()) { const b = own(e); if (b) b.e = e; } X.left = 0;
     for (const b of X.posts) { if (b.live && !b.e) out(b); if (b.live) X.left++; const want = b.live && !end ? 1 : 0; b.s += clamp(want - b.s, -dt * (b.live ? 0.35 : 2.4), dt * 1.5); }
     // 회사 쪽에서 계속 걸어 나온다. 뒤로 지나간 사람은 사라진다
-    if (!end && P.z > 21) { let z = 99; for (const p of X.men) if (p.dir > 0) z = Math.min(z, p.z); if (z > 5.6 + room0) { room0 = 3.7 + R() * 1.5; const l = lane(); man(5.6, 1, l, { x: D.c + l + Math.sign(l) * 1.4 }); } }
+    if (!end && P.z > 21) { let z = 99; for (const p of X.men) z = Math.min(z, p.z); if (z > 5.6 + room0) { room0 = 3.7 + R() * 1.5; const l = lane(); man(5.6, l, { x: D.c + l + Math.sign(l) * 1.4 }); } }
     for (const p of X.men) walk(p, dt, P); X.men = X.men.filter(p => p.z > 3.4 && p.z < Math.min(85, P.z + 14)); smoke(dt); paint(dt); if (end) { $('road').classList.add('hidden'); return; }
     // 피우는 비둘기 곁에 있으면 숫자가 준다
     if ((hurtT -= dt) < 0) { hurtT = TIME.tick; let k = 0; for (const b of X.posts) if (b.live) k = Math.max(k, b.s * clamp((1.9 - Math.hypot(b.x - P.x, b.z - P.z)) * 1.4, 0, 1)); if (k > 0.05) { X.in = (X.in || 0) + TIME.tick; c.breath(TIME.dps * TIME.tick * Math.min(1, k)); } }
@@ -134,51 +135,50 @@
   };
   // 비둘기를 비켜 지나갈 자리 [왼쪽 끝, 오른쪽 끝]. 둘이 나란히 섰으면 그 사이로 몸을 구겨 지나간다
   function room(p, far) {
-    let lo = D.c - W0, hi = D.c + W0, b = null, bd = 9; for (const q of X.posts) if (q.live) { const d = (q.z - p.z) * p.dir; if (d > -0.75 && d < far && d < bd) { bd = d; b = q; } } if (!b) { p.by = null; return [lo, hi]; }
-    if (b.gate && b.gate.ps.every(q => q.live)) { p.by = b; return [D.c, D.c]; } if (p.by !== b) { p.by = b; const l = b.x - b.w >= lo, r = b.x + b.w <= hi; p.bs = l && r ? Math.sign(p.x - b.x) || 1 : l ? -1 : 1; } return p.bs < 0 ? [lo, b.x - b.w] : [b.x + b.w, hi];
+    let lo = D.c - W0, hi = D.c + W0, b = null, bd = 9; for (const q of X.posts) if (q.live) { const d = q.z - p.z; if (d > -0.75 && d < far && d < bd) { bd = d; b = q; } } if (!b) { p.by = null; return [lo, hi]; }
+    if (b.gate && b.gate.ps.every(q => q.live)) { p.by = b; p.bs = 0; return [D.c, D.c]; } if (p.by !== b || !p.bs) { p.by = b; const l = b.x - b.w >= lo, r = b.x + b.w <= hi; p.bs = l && r ? Math.sign(p.x - b.x) || 1 : l ? -1 : 1; } return p.bs < 0 ? [lo, b.x - b.w] : [b.x + b.w, hi];
   }
   // 사람 하나의 걸음
   function walk(p, dt, P) {
-    p.wv += dt; p.t += dt; p.shy -= dt; p.wet = Math.max(0, p.wet - dt * 0.4); p.cough = p.cough > 0 && p.cough < 0.6 ? p.cough - dt : p.cough; const x0 = p.x, z0 = p.z, S = c.S, end = G.end.on; let vz = p.dir * p.v, look = 0, tx = D.c + p.lx + Math.sin(p.wv * 0.7) * 0.18, sv = MAN.home;
+    p.wv += dt; p.t += dt; p.shy -= dt; p.wet = Math.max(0, p.wet - dt * 0.4); p.cough = p.cough > 0 && p.cough < 0.6 ? p.cough - dt : p.cough; const x0 = p.x, z0 = p.z, S = c.S, end = G.end.on; let vz = p.v, look = 0, tx = D.c + p.lx + Math.sin(p.wv * 0.7) * 0.18, sv = MAN.home;
     // 부딪친 채로 잠깐 지나면 그제야 알아채고 비켜 간다
     p.tt = S.time - (p.touch ?? -9) < 0.1 ? p.tt + dt : Math.max(0, p.tt - dt * 2); if (p.st === 'walk' && p.shy <= 0 && p.tt > MAN.hold) { p.shy = 1.3; p.side = away(p); p.up = Math.max(p.up, 0.6); c.pop(p, '어이쿠', false); }
     const [lo, hi] = room(p, p.st === 'aside' || p.shy > 0 ? 0.75 : 2.6), jam = lo > D.c - W0 || hi < D.c + W0;
     if (p.st === 'aside') { tx = D.c + p.side * MAN.side; look = 1; sv = 2.6; if (!jam) vz = 0; if (p.t > p.for) { p.st = 'walk'; p.shy = 0.8; } }
     else {
-      const ahead = (P.z - p.z) * p.dir; if (p.shy > 0) { tx = D.c + p.side * MAN.side; sv = 1.7; }
+      const ahead = P.z - p.z; if (p.shy > 0) { tx = D.c + p.side * MAN.side; sv = 1.7; }
       // 폰을 보며 슬금슬금 내 앞으로 온다. 코앞에서는 방향을 바꾸지 않아서 옆으로 비키면 지나간다
-      else if (p.dir > 0 && !end && ahead > 0 && ahead < MAN.see) { if (ahead > 1.4 || p.tx === null) p.tx = tx + (px - tx) * clamp((MAN.see - ahead) / 3.5, 0, 1); tx = p.tx; } else p.tx = null;
+      else if (!end && ahead > 0 && ahead < MAN.see) { if (ahead > 1.4 || p.tx === null) p.tx = tx + (px - tx) * clamp((MAN.see - ahead) / 3.5, 0, 1); tx = p.tx; } else p.tx = null;
+      // 앞사람과 사이를 둔다. 물을 맞고 서 있는 사람은 비켜 지나간다
       for (const o of X.men) if (o !== p) {
-        const d = (o.z - p.z) * p.dir; if (d <= 0 || d > 2.4) continue; if (o.dir === p.dir && o.st === 'walk') { if (d < MAN.gap) vz = p.dir * Math.min(Math.abs(vz), d < MAN.gap - 0.4 ? 0 : o.sp * 0.9); continue; }
+        const d = o.z - p.z; if (d <= 0 || d > 2.4) continue; if (o.st === 'walk') { if (d < MAN.gap) vz = Math.min(vz, d < MAN.gap - 0.4 ? 0 : o.sp * 0.9); continue; }
         if (Math.abs(o.x - tx) < 0.7) { const q = p.x >= o.x ? 1 : -1, a = o.x + q * 0.7, b = o.x - q * 0.7; tx = a >= lo - 0.01 && a <= hi + 0.01 ? a : b >= lo - 0.01 && b <= hi + 0.01 ? b : tx; sv = 1; if (d < 0.75 && Math.abs(o.x - p.x) < 0.62) vz = 0; }
       }
-      // 출구로 걷는 사람은 비둘기 옆 좁은 틈에서 마주 오는 사람을 먼저 보낸다
-      const b = p.by, o = p.dir < 0 && b && p.z - b.z > 0.8 && X.men.find(o => o.dir > 0 && o.z < p.z && o.z > b.z - 2.6); if (o) { vz = 0; tx = D.c + (b.gate ? p.side : -o.bs) * 0.95; } else tx = clamp(tx, lo, hi);
     }
-    if (p.st === 'aside') tx = clamp(tx, lo, hi); if (jam) sv = Math.max(sv, 1.1); if (p.z < D.z1 + 0.5) sv = 1; let nx = p.x + clamp(tx - p.x, -sv * dt, sv * dt), nz = p.z + vz * dt;
+    tx = clamp(tx, lo, hi); if (jam) sv = Math.max(sv, 1.1); if (p.z < D.z1 + 0.5) sv = 1; let nx = p.x + clamp(tx - p.x, -sv * dt, sv * dt), nz = p.z + vz * dt;
     // 내 몸을 뚫고 지나가지는 않는다. 정면이면 모르고 그대로 밀고 온다
     const m = P.r + p.r, d0 = Math.hypot(p.x - P.x, p.z - P.z), d1 = Math.hypot(nx - P.x, nz - P.z); if (d1 < m && d1 < d0 && !end && P.y < 1.3) {
-      p.touch = S.time; const q = p.dir * MAN.push * dt, front = (P.z - p.z) * p.dir > 0 && Math.abs(P.x - p.x) < 0.55 && p.st === 'walk'; nz = p.z; if (front && P.ground && G.world.overlap(P.x, P.y + 0.05, P.z + q, P.r, P.h - 0.1) < 0) { P.z += q; nz += q; }
+      p.touch = S.time; const q = MAN.push * dt, front = P.z > p.z && Math.abs(P.x - p.x) < (p.by && p.by.gate ? 0.67 : 0.55) && p.st === 'walk'; nz = p.z; if (front && P.ground && G.world.overlap(P.x, P.y + 0.05, P.z + q, P.r, P.h - 0.1) < 0) { P.z += q; nz += q; }
       if (Math.hypot(nx - P.x, nz - P.z) < Math.min(m, d0) - 0.001) nx = p.x;
     }
     p.x = nx; p.z = nz; stay(p); for (const o of X.men) if (o !== p && Math.abs(o.z - p.z) < 0.7) { const x = p.x - o.x, z = p.z - o.z, q = Math.hypot(x, z) || 0.01, w = (p.r + o.r) * 0.9; if (q < w) { const k = Math.min(w - q, dt * 1.2); p.x += x / q * k * 0.6; p.z += z / q * k * 0.6; stay(p); } }
-    p.up += clamp(look - p.up, -dt * 2, dt * 6); p.sp = Math.hypot(p.x - x0, p.z - z0) / (dt || 1); p.ph += p.sp * dt * 5.2;
+    p.up += clamp(look - p.up, -dt * 2, dt * 6); p.sp = Math.hypot(p.x - x0, p.z - z0) / (dt || 1); p.vx += ((p.x - x0) / (dt || 1) - p.vx) * (1 - Math.exp(-12 * dt)); p.ph += p.sp * dt * 5.2;
   }
   // 상자를 세운다
   function paint(dt) {
-    if (!mesh) return; let n = 0; const P = c.P, set = (i, col, k, em) => ic.setXYZW(i, col[0] * k[0], col[1] * k[1], col[2] * k[2], em), G0 = [1, 1, 1];
-    X.men.forEach((p, i) => {
-      if (i >= MAXM) return; G.lightAt(p.x, clamp(p.z, 1, 86), lit); const g = G.shared.gain.value, L = lit.map(v => (v * 1.05 + 0.16) * g * (1 - 0.25 * p.wet)), sw = Math.sin(p.ph) * Math.min(0.55, p.sp * 0.6), kn = !!p.by, hack = p.cough > 0 && p.cough < 0.6 ? Math.sin(p.cough * 25) * 0.12 : 0, lean = (kn ? 0.16 + hack : 0) - p.up * 0.18;
-      eu.set(0, p.yaw + Math.sin(p.ph * 0.5) * 0.05, Math.sin(p.ph) * 0.02); q4.setFromEuler(eu); mP.compose(vp.set(p.x, Math.abs(Math.cos(p.ph)) * 0.02 * Math.min(1, p.sp), p.z), q4, vs.setScalar(p.s));
-      const bow = 0.52 - p.up * 0.6 + lean, cb = Math.cos(bow), sb = Math.sin(bow), lamp = 1 - p.up * 0.85;
+    if (!mesh) return; let n = 0, nb = 0; const P = c.P, set = (i, col, k, em) => ic.setXYZW(i, col[0] * k[0], col[1] * k[1], col[2] * k[2], em), G0 = [1, 1, 1];
+    X.men.forEach(p => {
+      if (nb >= MAXM || Math.abs(p.z - P.z) > 32) return; G.lightAt(p.x, clamp(p.z, 1, 86), lit); const g = G.shared.gain.value, L = lit.map(v => (v * 1.05 + 0.16) * g * (1 - 0.25 * p.wet)), sw = Math.sin(p.ph) * Math.min(0.55, p.sp * 0.6), kn = !!p.by, hack = p.cough > 0 && p.cough < 0.6 ? Math.sin(p.cough * 25) * 0.12 : 0, lean = (kn ? 0.16 + hack : 0) - p.up * 0.18, g2 = p.by && p.by.gate && p.by.gate.ps.every(q => q.live) ? clamp((0.75 - Math.abs(p.z - p.by.z)) / 0.35, 0, 1) * 0.36 : 0, near = clamp((1.7 - Math.hypot(p.x - P.x, p.z - P.z)) / 0.8, 0, 1) * 0.6;   // g2: 둘 사이로 몸을 구긴다, near: 코앞에서는 정수리만 보이지 않게 고개를 조금 든다
+      eu.set(0, clamp(p.vx - clamp(p.vx, -0.7, 0.7), -1, 1) + Math.sin(p.ph * 0.5) * 0.05, Math.sin(p.ph) * 0.02); q4.setFromEuler(eu); mP.compose(vp.set(p.x, Math.abs(Math.cos(p.ph)) * 0.02 * Math.min(1, p.sp), p.z), q4, vs.set(p.s * (1 - g2), p.s, p.s));
+      const bow = 0.52 - Math.max(p.up, near) * 0.6 + lean * (1 - near / 0.6), cb = Math.cos(bow), sb = Math.sin(bow), lamp = 1 - p.up * 0.85;
       for (const [w, h, d, x, y, z, rx, name, , gl, em, on] of PARTS) {
         let ry = rx, py = y, pz = z; if (on === 'h') { py = NECK[0] - lean * 0.12 + y * cb - z * sb; pz = NECK[1] + lean * 0.5 + y * sb + z * cb; ry = bow; } else if (on) { ry = sw * on; py = 0.7 - (0.7 - y) * Math.cos(ry) - z * Math.sin(ry) * 0.4; pz = -(0.7 - y) * Math.sin(ry) + z; } else { py -= lean * 0.1; pz += lean * (y - 0.6) * 0.9; ry += lean; }
         eu.set(ry, 0, 0); q4.setFromEuler(eu); m4.compose(vp.set(x, py, pz), q4, name === 'bag' && !p.pack ? vs.setScalar(0) : vs.set(w, h, d)).premultiply(mP); mesh.setMatrixAt(n, m4);
         const k = em ? em === 1 ? 1 : lamp : 0; if (em) set(n++, ONE[name], [k, k, k], em * (0.35 + 0.65 * k)); else { G0[0] = L[0] + gl * lamp * 0.55; G0[1] = L[1] + gl * lamp * 0.85; G0[2] = L[2] + gl * lamp; set(n++, name === 'coat' ? p.coat : name === 'bag' ? p.bag : ONE[name], G0, 0); }
       }
-      m4.makeScale(1.05, 1, 0.95).setPosition(p.x, 0.022, p.z); blob.setMatrixAt(i, m4);
+      m4.makeScale(1.05, 1, 0.95).setPosition(p.x, 0.022, p.z); blob.setMatrixAt(nb++, m4);
     });
-    mesh.count = n; mesh.instanceMatrix.needsUpdate = ic.needsUpdate = true; blob.count = Math.min(MAXM, X.men.length); blob.instanceMatrix.needsUpdate = true;
+    mesh.count = n; mesh.instanceMatrix.needsUpdate = ic.needsUpdate = true; blob.count = nb; blob.instanceMatrix.needsUpdate = true;
     // 연기 막은 멀리 있는 것부터 그린다
     const mk = G.end.mk, base = clamp(0.3 + 0.34 * mk, 0, 0.75); for (let i = 0; i < NS; i++) { const z = D.z1 + 1 + i * GAP, k = X.posts.reduce((a, b) => Math.max(a, Math.abs(z - b.z) < 2 ? Math.min(1, b.s) : 0), 0); const out = z > D.z0 - 1; const al = z > P.z + 6 || z < P.z - 30 ? 0 : Math.min(0.97, base * 1.05 + k * 0.4), v = al ? 1 : 0; m4.makeScale(v * (out ? 8 : D.half * 2 + 0.05), v * (out ? 5.4 : 3.9), 1).setPosition(D.c, 0, out ? z + 0.7 : z); sheets.setMatrixAt(i, m4); sa.setX(i, al); }
     sheets.instanceMatrix.needsUpdate = sa.needsUpdate = true; roof.material.uniforms.k.value = clamp(0.45 + 0.5 * mk, 0, 1); gate.material.uniforms.k.value = clamp((P.z - D.z1 - 5) / 12, 0, 1) * 0.85;

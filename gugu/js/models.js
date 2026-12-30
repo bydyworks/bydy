@@ -143,13 +143,13 @@
       const [s, n, fps, once] = this.m.clips[this.clip]; this.t += dt * fps;
       let a = Math.floor(this.t), b = a + 1; const k = this.t - a;
       if (once) { if (a >= n - 1) { a = n - 1; this.done = true; } b = Math.min(n - 1, b); } else { a %= n; b %= n; }
-      this.fa = s + a; const at = this.mesh.geometry.attributes; at.position = this.m.attr[s + a]; at.posB = this.m.attr[s + b]; this.u.k.value = k;
+      this.fa = s + a; this.fb = s + b; const at = this.mesh.geometry.attributes; at.position = this.m.attr[s + a]; at.posB = this.m.attr[s + b]; this.u.k.value = k;
       if (G.gfx.on) { if (!this.hi) this.hi = G.gfx.actorMat(this.u, VERT, BONE, this.view); at.nA = G.gfx.normals(this.m, s + a); at.nB = G.gfx.normals(this.m, s + b); } this.skin();
     }
     // 고운 화면이 켜졌는지에 따라 옷을 갈아입는다
     skin() { const on = G.gfx.on, w = on && this.hi || this.lo; if (on && !this.hi) this.step(0); else if (this.mesh.material !== w) this.mesh.material = w; }
     dmat() { return this.dep ||= G.gfx.depthMat(this.u, VERT); }
-    mouth(out) { const m = this.m, p = m.mouths ? m.mouths[this.fa] : m.mouth; const h = p[1] > 1.4 ? this.u.shp.value.x : 1; return out.set(p[0] * h, 1.4 + (p[1] - 1.4) * h, p[2] * h).applyMatrix4(this.mesh.matrixWorld); }
+    mouth(out) { const m = this.m, k = this.u.k.value, q = m.mouths && m.mouths[this.fb], p = q ? m.mouths[this.fa].map((v, i) => v + (q[i] - v) * k) : m.mouth; const h = p[1] > 1.4 ? this.u.shp.value.x : 1; return out.set(p[0] * h, 1.4 + (p[1] - 1.4) * h, p[2] * h).applyMatrix4(this.mesh.matrixWorld); }
     free() { ALL.delete(this); this.mesh.removeFromParent(); for (const m of [this.lo, this.hi, this.dep]) if (m) m.dispose(); }
   };
 })();
