@@ -993,7 +993,7 @@
   function turnPage(skip) { if (!pages || performance.now() < pageT && !skip) return; pageT = performance.now() + 350; pageI++; clearTimeout(pageTm); if (pages[0][2] && pageI > 0 && skip !== 'auto') skip = true; if (skip === true || pageI >= pages.length) { pages = null; $('story').classList.add('hidden'); const f = pageEnd; pageEnd = null; return f(); } $('storyI').src = 'art/' + pages[pageI][0] + '.webp'; $('storyT').textContent = pages[pageI][1]; const im = $('storyI'); im.className = ''; void im.offsetWidth; im.className = 'in' + (pages[pageI][2] ? ' f' + pageI : ''); const q = pages[pageI]; $('storyT').className = ''; if (q[2]) { void $('storyT').offsetWidth; $('storyT').className = 'say'; if (q[3]) play(q[3]); if (q[4]) setTimeout(() => pages && play(q[4]), 450); pageTm = setTimeout(() => turnPage('auto'), q[2] * 1000); } }
   G.page = turnPage; G.inStory = () => !!pages;
   let startAt = G.ORDER[0]; const FIRST = G.ORDER[0], gear = s => { if (s !== FIRST) S.owned[1] = true; if (G.STAGES[s].special) S.w = 1; };
-  const restart = s => { const keep = [S.owned[0], S.owned[1], false]; return async () => { fresh(); if (s !== FIRST) { S.owned = keep; gear(s); } away = false; await loadStage(s); ready2(); }; };
+  const restart = s => { const keep = [S.owned[0], S.owned[1], false], bag = S.bag; return async () => { fresh(); if (s !== FIRST) { S.owned = keep; S.bag = bag; gear(s); } away = false; await loadStage(s); ready2(); }; };
   let away = false; G.leave = () => { if (G.playing) G.pause(); else { away = true; A.pause(true); } }; G.back = () => { if (!document.hidden) away = false; if (mode === 'title' || mode === 'over') A.pause(false); };
   const ready2 = () => { run(); if (away || document.hidden) G.pause(); };
 
