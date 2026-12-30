@@ -37,7 +37,7 @@
   const say = () => { const s = Math.ceil(X.clock); $('roadZ').textContent = '막차 ' + (s / 60 | 0) + ':' + String(s % 60).padStart(2, '0'); };
   function tick(dt, k, n, end) {
     const P = c.P, d = c.S.killed - killed; killed = c.S.killed;
-    if (k && P.z < k[0]) { X.i++; X.t = 0; X.open[X.i - 1] = true; c.shed(P.z + TIME.far); c.next(D.names[X.i]); if (X.i === n) { $('road').classList.remove('late'); const b = Math.ceil(X.clock) * 20; c.S.score += b; G.audio.play('chime'); c.toast('막차를 붙잡았다! 남은 시간 +' + b, 'good', 2.4); $('roadZ').textContent = '막차 도착'; } }
+    if (k && P.z < k[0]) { X.i++; X.t = 0; X.open[X.i - 1] = true; c.shed(P.z + TIME.far); c.next(D.names[X.i]); if (X.i === n) { $('road').classList.remove('late'); G.audio.play('chime'); c.toast('막차를 붙잡았다!', 'good', 2.4); $('roadZ').textContent = '막차 도착'; } }
     if (X.i < n && !end) {
       const t0 = X.clock; if (d > 0) X.clock = Math.min(TIME.max, X.clock + d * TIME.kill); X.clock = Math.max(0, X.clock - dt); say(); $('road').classList.toggle('late', X.clock < TIME.late);
       if (t0 > TIME.late && X.clock <= TIME.late) { G.audio.play('hurry'); c.toast('막차가 곧 떠난다! 달려라', 'bad', 2.2); } if (X.clock < TIME.late && Math.ceil(t0) !== Math.ceil(X.clock)) G.audio.play('tick'); if (X.t > 4 && told < 1) { told = 1; c.hint('비둘기를 끄면 시간이 +' + TIME.kill + '초'); }
