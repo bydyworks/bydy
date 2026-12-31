@@ -12,7 +12,7 @@
     const t = y + h + 0.18, side = { n: 'back', s: 'front', w: 'left', e: 'right' }[open], o = { [side]: 'sign_booth', glow: side, ghost: true }, l = 1.5; if (open === 'w') box(a - 0.1, t, Z - l, a, t + 0.75, Z + l, 'dark', o); else if (open === 'e') box(c, t, Z - l, c + 0.1, t + 0.75, Z + l, 'dark', o); else box(X - l, t, open === 'n' ? b - 0.1 : d, X + l, t + 0.75, open === 'n' ? b : d + 0.1, 'dark', o);
     box(X - 0.16, y, Z - 0.16, X + 0.16, y + 0.75, Z + 0.16, 'metal', { top: 'black' }); G.BOOTH = { x: X, z: Z, y, r, open, who }; G.LEGAL = at;
   };
-  const KEYS = ['SIZE', 'CAM', 'PROPS', 'TREES', 'TABLES', 'LAMPS', 'POLES', 'HYDRANTS', 'BRUSHES', 'BOOTH', 'START', 'LEGAL', 'SPOTS', 'ZONES', 'LIGHTS', 'FANS', 'RAYS', 'FLOW', 'TRAIN', 'SECRET', 'FOUNT', 'MICS', 'SCREEN', 'BALLS', 'VOID', 'BELTS', 'RAILS', 'ROLLS', 'CARS', 'ROAD', 'SPIN', 'VENTS', 'BELLS', 'HIDES', 'CROWD'], keep = name => { const m = G.MAPS[name] = { name }; for (const k of KEYS) { m[k] = G[k]; G[k] = undefined; } };
+  const KEYS = ['SIZE', 'CAM', 'PROPS', 'TREES', 'TABLES', 'LAMPS', 'POLES', 'HYDRANTS', 'STAY', 'BRUSHES', 'BOOTH', 'START', 'LEGAL', 'SPOTS', 'ZONES', 'LIGHTS', 'FANS', 'RAYS', 'FLOW', 'TRAIN', 'SECRET', 'FOUNT', 'MICS', 'SCREEN', 'BALLS', 'VOID', 'BELTS', 'RAILS', 'ROLLS', 'CARS', 'ROAD', 'SPIN', 'VENTS', 'BELLS', 'HIDES', 'CROWD'], keep = name => { const m = G.MAPS[name] = { name }; for (const k of KEYS) { m[k] = G[k]; G[k] = undefined; } };
   {
   const B = [];                                       // 상자
   const box = (x0, y0, z0, x1, y1, z1, tex, o = {}) => { B.push({ min: [x0, y0, z0], max: [x1, y1, z1], tex, ...o }); };
@@ -104,7 +104,7 @@
   G.POLES = [[7.4, 27.5], [21.6, 27.5], [42.6, 28.7]];
   for (const [x, z] of G.POLES) { box(x - 0.14, 0, z - 0.14, x + 0.14, 8.4, z + 0.14, 'concrete'); box(x - 0.9, 7.6, z - 0.06, x + 0.9, 7.75, z + 0.06, 'metal'); }
 
-  // 소화전이 솟을 수 있는 자리. 한 번에 두 곳만 켜지고, 쓰면 다른 자리로 옮겨 간다 (game.js stepHyd)
+  // 급수대가 솟을 수 있는 자리. 한 번에 두 곳만 켜지고, 다 쓰면 다른 자리로 옮겨 간다 (game.js stepHyd)
   G.HYDRANTS = [[17.2, P, 18.8], [3, P, 12.4], [48.9, P, 12.5], [47.6, 0, 35.2], [27, 0, 36.8], [16.5, P, 4.5], [34, P, 7.5], [39, T, 18.5], [13, 0, 31.5]];
 
   G.BRUSHES = B; G.SIZE = [52, 40]; G.CAM = [26, 22, 13, 10, 6.2, 17];

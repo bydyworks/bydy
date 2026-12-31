@@ -34,7 +34,7 @@
   .num { display: flex; align-items: center; gap: 5px; } #waterM { margin-left: auto; } .num div { display: flex; align-items: center; gap: 4px; } .num small { font-size: max(11px, calc(var(--n) * .4)); white-space: nowrap; line-height: 1.1; color: #e9e6da; text-shadow: 0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000, 0 -1px 0 #000, 0 0 4px #000; }
   #overlay.ko { background: linear-gradient(90deg, rgba(10,8,12,.9) 30%, rgba(10,8,12,.35) 75%), url(art/st6.webp) center/cover; }
   .num b { font-size: var(--n); line-height: .95; letter-spacing: -1px; color: #ff9d2e; background: linear-gradient(#ffe27a 12%, #ff9d2e 45%, #c4470f 88%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 1px 0 #2b0d02) drop-shadow(1px 0 0 #2b0d02) drop-shadow(-1px 0 0 #2b0d02); }
-  #waterM b { background-image: linear-gradient(#d2fbff 12%, #38c9f2 45%, #0b5f9c 88%); filter: drop-shadow(0 1px 0 #03182b) drop-shadow(1px 0 0 #03182b) drop-shadow(-1px 0 0 #03182b); } #waterM.can b { background-image: linear-gradient(#fff 12%, #ffb08a 45%, #c4301c 88%); } #waterM.can svg { display: none; } .num.danger b, #waterM.danger b { background-image: linear-gradient(#ffb0a0 12%, #ff3f2a 45%, #8d0d06 88%); animation: blink .5s steps(2) infinite; }
+  #waterM b { background-image: linear-gradient(#d2fbff 12%, #38c9f2 45%, #0b5f9c 88%); filter: drop-shadow(0 1px 0 #03182b) drop-shadow(1px 0 0 #03182b) drop-shadow(-1px 0 0 #03182b); } #waterM.fill b { animation: fill .3s ease-in-out infinite alternate; } @keyframes fill { to { filter: drop-shadow(0 0 7px #6fe3ff) brightness(1.25); } } #waterM.can b { background-image: linear-gradient(#fff 12%, #ffb08a 45%, #c4301c 88%); } #waterM.can svg { display: none; } .num.danger b, #waterM.danger b { background-image: linear-gradient(#ffb0a0 12%, #ff3f2a 45%, #8d0d06 88%); animation: blink .5s steps(2) infinite; }
   @keyframes blink { 50% { opacity: .35; } } .track { height: 6px; background: #08090b; margin-top: 4px; } .track i { display: block; height: 100%; background: #6fce4e; }
   #facebox { width: calc(var(--n) * 1.9); height: calc(var(--n) * 1.9); flex: none; overflow: hidden; background: #234a5c; border: 1px solid #0a1a22; box-sizing: border-box; } #face { width: 100%; height: 100%; background: url(art/face.png) 0 0/500% 100%; image-rendering: pixelated; }
   #face.nod { animation: nod .3s; } #face.ouch { animation: ouch .4s; } @keyframes nod { 40% { transform: translateY(6px) scale(1.06); } } @keyframes ouch { 20% { transform: translateX(-7px); filter: brightness(1.7) grayscale(1); } 60% { transform: translateX(6px); } }
@@ -125,7 +125,7 @@
   #story.fast #storyT { background: none; text-align: center; padding: 0 20px 9vh; font-size: clamp(38px, 14vmin, 110px); line-height: 1.1; color: #ffe14f; text-shadow: 0 .07em 0 #7a2412, 0 0 .3em #000; } #storyT.say { animation: popin .18s; } @keyframes popin { from { transform: scale(1.7); opacity: 0; } }
   #setB { white-space: nowrap; flex: none; } #go { word-break: keep-all; }
   @media (orientation: portrait) { .touch #say { left: calc(var(--l) + 10px); max-width: 66vw; } .touch[data-op="aim"] #say { bottom: calc(var(--b) + 20px) !important; } #overlay.home { background: linear-gradient(transparent 45%, rgba(10,11,16,.85)); justify-content: flex-end; padding-bottom: 13vh; } #story.fast #storyT { padding: 0 14px 16vh; } #story.fast #storyI { object-fit: cover; } #den, #road, #goal { top: calc(var(--t) + 84px) !important; } #road { width: 66vw; } #goal { width: calc(100vw - 40px); } body:has(#goal:not(.hidden)) #card { top: 170px; } #opH { bottom: 30%; } #boss { top: calc(var(--t) + 94px); left: var(--l); transform: none; width: calc(100vw - 100px); } #toast { max-width: calc(100vw - 130px); } .touch:not(.play) #turn { display: block; top: 6%; } #overlay { background: rgba(10,11,16,.8); } #overlay.ko { background: linear-gradient(rgba(10,8,12,0) 0 26vh, #0a080c 36vh), url(art/st6.webp) 92% 0/auto 38vh no-repeat, #0a080c; justify-content: flex-start; padding-top: 38vh; } #bar { left: 12px; right: 12px; gap: 10px; } #stick { bottom: 120px; } #mop { bottom: 74px; } #jump { right: calc(var(--r) + 8px); bottom: 166px; } #fire { bottom: 242px; } #bomb { right: calc(var(--r) + 88px); bottom: 196px; } #swap { height: 190px; } #story:not(.fast) #storyI { object-fit: contain; } #storyT { padding-right: 24px; padding-bottom: 90px; } #card { top: 150px; max-width: 90vw; } #learn { top: calc(var(--t) + 56px); width: calc(100vw - 28px); } [data-learn] #toast { top: calc(var(--t) + 184px); max-width: calc(100vw - 28px); } }
-  @media (prefers-reduced-motion: reduce) { .mark.low i, .num.danger b { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .mark.low i, .num.danger b, #waterM.fill b { animation: none; } }
 </style>
 </head>
 <body>
@@ -141,7 +141,7 @@
     <div id="lock"></div>
     <canvas id="map" class="hidden" width="156" height="120"></canvas>
     <div id="boss" class="hidden"><span id="bossN"></span><div class="track"><i id="bossF"></i></div></div>
-    <div id="arrowW" class="arrow hidden">소화전</div><div id="arrowT" class="arrow hidden">비둘기</div>
+    <div id="arrowW" class="arrow hidden">물</div><div id="arrowT" class="arrow hidden">비둘기</div>
     <div id="arrowA" class="arrow hidden">위험</div><div id="arrowG" class="arrow hidden">이쪽</div>
     <div id="card"><div id="cardN"></div><div id="cardT"></div></div>
     <div id="toast"></div>
@@ -199,6 +199,7 @@
 <script src="js/end.js"></script>
 <script src="js/road.js"></script>
 <script src="js/gear.js"></script>
+<script src="js/water.js"></script>
 <script src="js/crowd.js"></script>
 <script src="js/game.js"></script>
 </body>

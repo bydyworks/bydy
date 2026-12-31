@@ -7,7 +7,7 @@
 - 게이지는 목숨 하나(`S.air`, 화면에는 숫자만). 연기를 맞을 때만 줄고 0이면 콜록대다 쓰러져 진다. 얼굴 그림 `art/face.png`은 다섯 칸이고 뒤로 갈수록 창백하다.
 - 피와 죽음은 없다. 담배만 끈다. 흡연구역 안은 비둘기가 아니라 사람이고 쏘면 민원.
 - 화면은 고전 1인칭 게임처럼: 아래쪽 숫자, 발사 버튼 없음(자동 발사), 좌우만 조준. 밀기만 해서는 발사되지 않는다.
-- 소화전은 한 통(100)을 채우면 사라지고 6초 뒤 다른 자리에 솟는다. 한 번에 두 개만 켜진다. 물이 70 아래일 때만 채워진다.
+- 급수대(파란 물통)에 다가가면 물이 얼마 남았든 바로 채워진다. 한 통(100)을 거의 다 쓰면 들어가고 6초 뒤 다른 자리에 솟는다. 한 번에 두 개만 켜진다. 첫 단계만 자리가 그대로이고 비면 10초 동안 다시 찬다(`G.STAY`).
 - 오른쪽 가운데는 시선을 미는 자리라 버튼을 두지 않는다. 버튼 위에서 밀면 시선만 움직이고, 무기는 화면 아래 가운데의 총을 톡 누르면 바뀐다(`js/input.js`).
 - 미로와 막다른 길은 만들지 않는다. 총이 화면을 가리지 않는다. 긴장감이 있어야 한다.
 - 다른 게임의 이름·그림·맵·소리·캐릭터, 실제 상표는 쓰지 않는다.
@@ -36,8 +36,9 @@
 - `js/level.js`(동네, 역, 굴) `js/level2.js`(빌딩숲, 골목) `js/level3.js`(옥상, 공장) `js/level4.js`(학교) `js/level5.js`(역까지 가는 길, 규칙은 `js/road.js`) 지도(`G.MAPS`): 상자로 짓는다. `FLOW`를 켜면 길찾기가 자동으로 된다. 바닥은 0 이상 2.9 이하, 층을 겹치지 않는다.
 - `js/level9.js`(스몸비 골목, 규칙은 `js/crowd.js`)
 - `js/world.js` 충돌·빛 굽기·길찾기, `js/cast.js` 비둘기·단계·이야기, `js/hazards.js` 연기 공격, `js/game.js` 진행
+- `js/water.js` 급수대와 총의 투명 물통
 - `js/models.js` 3D, `js/fx.js` 효과, `js/audio.js` 소리, `js/textures.js` 벽 그림과 간판
-- `assets/m/<이름>.js` 구운 3D 모델 하나씩(비둘기, 흡연구역 사람 man1~16, 무기, 소화전). 처음에는 1단계에 나오는 것만 받고 나머지는 뒤에서 받는다(`js/models.js`의 `G.stageModels`)
+- `assets/m/<이름>.js` 구운 3D 모델 하나씩(비둘기, 흡연구역 사람 man1~16, 무기). 처음에는 1단계에 나오는 것만 받고 나머지는 뒤에서 받는다(`js/models.js`의 `G.stageModels`)
 
 ## 도구
 - `python3 tools/font.py` 화면 글자를 바꾼 뒤 꼭 실행
@@ -46,6 +47,7 @@
 - `node tools/tests/maps.js home|night|office|lane|city|sub|school|alley|roof|plant [x,y,z,yaw ...]` 지도 점검: 길이 다 이어지나, 끼는 곳이 없나, 사진
 - `node tools/tests/learn.js` 연습을 끝까지 해 보기, `node tools/tests/learn3.js` 연습 자리 검사, `node tools/tests/fixes.js` 낭떠러지·다리·보스 길 검사(빨리 감기)
 - `node tools/tests/sound.js [fx|mus]` 소리 파일을 다 받나, 모든 소리가 오류 없이 나나, 크기가 넘치지 않나. 녹음은 `out/snd_*.wav`
+- `node tools/tests/water.js [가로x세로] [pc]` 급수대와 물통: 바로 채워지나, 첫 단계는 그대로 있나, 다른 단계는 옮겨 가나, 바닥나면 찔끔 나오나
 - `node tools/tests/view.js <단계> <이름> "x,z,yaw,pitch;…" [화질]` 어느 단계든 정한 자리에서 그림 찍기
 - `node tools/tests/gfx.js` 고운 화면을 켜고 끄기, 느릴 때 내려가기, 셰이더 실패, 화질 설정. `node tools/tests/look.js <이름> [화질 칸] [가로x세로] [장면,장면]` 1단계의 정해진 자리에서 같은 장면을 찍는다(전후 비교용)
 - `node tools/tests/day.js [가로x세로] [단계,단계]` 단계마다 연기 속 시작, 대사, 숫자가 다시 차지 않는지

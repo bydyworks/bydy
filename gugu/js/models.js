@@ -77,7 +77,6 @@
     rotary: () => assemble([...[0, 1, 2, 3, 4, 5].map(i => ({ g: cyl(0.024, 0.024, 0.5, 6), c: 15, at: [Math.cos(i * PI / 3) * 0.065, S(i * PI / 3) * 0.065, -0.45], rot: Zr, k: 'a' })), { g: cyl(0.1, 0.1, 0.06), c: 18, at: [0, 0, -0.58], rot: Zr, k: 'a' }, { g: cyl(0.12, 0.12, 0.36), c: 14, at: [0, 0, -0.02], rot: Zr, k: 'a' }, { g: cyl(0.13, 0.13, 0.2), c: 9, at: [0, -0.18, 0.02], k: 'a' }, { g: bx(0.05, 0.05, 0.26), c: 13, at: [0, 0.18, 0], k: 'a' }], still, [0, 0, -0.72]),
     ext: () => assemble([{ g: cyl(0.1, 0.1, 0.52), c: 16, at: [0, 0, 0], rot: Zr, k: 'a' }, { g: cyl(0.045, 0.1, 0.24), c: 13, at: [0, 0.02, -0.46], rot: Zr, k: 'a' }, { g: bx(0.05, 0.1, 0.2), c: 13, at: [0, 0.13, -0.22], k: 'a' }, { g: bx(0.205, 0.205, 0.05), c: 18, at: [0, 0, 0.1], k: 'a' }], still, [0, 0.02, -0.6]),
   };
-  const procHydrant = () => assemble([{ g: cyl(0.17, 0.2, 0.62), c: 16, at: [0, 0.36, 0], k: 'a' }, { g: new THREE.SphereGeometry(0.19, 8, 5, 0, 7, 0, PI / 2), c: 16, at: [0, 0.66, 0], k: 'a' }, { g: cyl(0.26, 0.26, 0.07), c: 16, at: [0, 0.035, 0], k: 'a' }, { g: cyl(0.09, 0.09, 0.52), c: 12, at: [0, 0.48, 0], rot: new THREE.Euler(0, 0, PI / 2), k: 'a' }, { g: cyl(0.11, 0.11, 0.16), c: 12, at: [0, 0.45, 0.2], rot: Zr, k: 'a' }, { g: cyl(0.05, 0.06, 0.1, 5), c: 12, at: [0, 0.88, 0], k: 'a' }], still, [0, 0, 0]);
   const procCandy = () => assemble([{ g: bx(0.3, 0.09, 0.2), c: 5, at: [0, 0, 0], k: 'a' }, { g: bx(0.31, 0.03, 0.21), c: 12, at: [0, 0.055, 0], k: 'a' }, ...[-0.08, 0, 0.08].map((x, i) => ({ g: new THREE.IcosahedronGeometry(0.045, 0), c: 17, at: [x, 0.13 + i % 2 * 0.03, 0], k: 'a' }))], still, [0, 0, 0]);
   const procMop = () => assemble([{ g: cyl(0.025, 0.025, 0.9), c: 15, at: [0, 0, 0.1], rot: Zr, k: 'a' }, { g: bx(0.24, 0.1, 0.09), c: 18, at: [0, 0, -0.36], k: 'a' }, { g: cyl(0.09, 0.17, 0.3), c: 2, at: [0, 0, -0.52], rot: Zr, k: 'a' }], still, [0, 0, 0]);
 
@@ -109,9 +108,9 @@
   // 나머지는 차례로 하나씩 받아만 둔다. 푸는 일은 그 단계를 열 때 한다(노는 중에 끊기지 않게)
   G.restModels = async () => { for (const i of G.ORDER) for (const n of cast(i)) if (!has(n) && !D[n]) await fetchM(n); };
   G.loadModels = async step => {
-    const mk = { pigeon: procPigeon, bird: procBird, hydrant: procHydrant, candy: procCandy, mop: procMop, ...procGun };
+    const mk = { pigeon: procPigeon, bird: procBird, candy: procCandy, mop: procMop, ...procGun };
     G.MODELS = {}; mk.truck = () => assemble([{ g: bx(2, 2.2, 5.2), c: 9, at: [0, 1.2, 0], k: 'a' }], still, [0, 0, 0]);
-    const real = ['pigeon', 'pump', 'rotary', 'ext', 'hydrant', 'truck', 'mop'], first = cast(G.ORDER[0]).filter(n => !mk[n]), all = real.length + first.length; let k = 0; const up = () => step && step(++k / all);
+    const real = ['pigeon', 'pump', 'rotary', 'ext', 'truck', 'mop'], first = cast(G.ORDER[0]).filter(n => !mk[n]), all = real.length + first.length; let k = 0; const up = () => step && step(++k / all);
     await Promise.all(real.map(async n => { await load(n); up(); }));
     for (const n in mk) if (!G.MODELS[n]) G.MODELS[n] = mk[n]();
     await need(first, up);

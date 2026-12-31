@@ -76,7 +76,7 @@
   const MUM = ['ㅋㅋㅋ', '…', '아 웃겨', '어 잠만'];
   X.move = dt => {
     if (!X.on) return; const P = c.P; if (G.end.on) { if (P.z < 6) { P.z = 6; P.vz = Math.max(0, P.vz); } return; }   // 끝 장면: 문에 코를 박지 않게 마당에서 멈춘다
-    // 벽을 타고 뛰다가 소화전 자리에 걸리면 밖으로 미끄러져 나온다. 옆으로 밀고 들어가면 숨을 수 있다
+    // 벽을 타고 뛰다가 급수대 자리에 걸리면 밖으로 미끄러져 나온다. 옆으로 밀고 들어가면 숨을 수 있다
     const I = G.input, sn = Math.sin(P.yaw), cs = Math.cos(P.yaw), fx = Math.abs(-sn * I.f + cs * I.s), fz = Math.abs(cs * I.f + sn * I.s), ex = P.x - D.c; if (P.z < D.z0 && P.z > D.z1 && Math.abs(ex) > D.half - P.r + 0.01 && fz > 0.5 && fz > fx && Math.abs(P.vz) < 0.8) P.vx = -Math.sign(ex) * 5;
     const still = c.foes().filter(e => e.T.still && Math.abs(e.z - P.z) < 1.4);
     for (let n = 0; n < 3; n++) { for (const e of still) { e.give = 0; const v = shove(e, own(e) && own(e).gate ? 0.46 : 0.39, 0); if (v > 1 && own(e) && own(e).gate) tell('gate', '둘이 나란히 길을 막았다. 꺼야 지나간다'); }
