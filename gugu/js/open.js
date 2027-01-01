@@ -1,11 +1,11 @@
 // 오프닝: 검은 화면이 서서히 밝아지면 덜컹거리며 내려오는 구축 아파트 엘리베이터 안이다. 1층에서 내려 공동현관 문이 열리는 순간 담배 연기가 확 들어온다.
-// 물총을 주워 첫 담배를 끄면 음악과 함께 제목이 터지고 같은 자리에서 1단계가 이어진다. 연습(les)의 틀을 빌려 그동안은 물결, 다침, 상자 소리가 멈춘다
+// 물총을 주워 첫 담배를 끄면 음악과 함께 제목이 터지고 같은 자리에서 1단계가 이어진다. 튜토리얼(les)의 틀을 빌려 그동안은 물결, 다침, 상자 소리가 멈춘다
 (() => {
   'use strict';
   const G = window.GUGU, T3 = THREE, FX = G.fx, A = G.audio, I = G.input, R = Math.random, $ = id => document.getElementById(id);
   const X = G.open = { at: '' }; let c = null, t = 0, room = null, cab = null, doors = [], gates = [], shown = '', dim = [], gun = null, foe = null, moved = 0, tm = [];
   const OUT = 37.4, LB = 41, EXIT = 38.4, CZ = 1.2, IN = 39.9, FOE = [29.2, 30.9], GUN = [30.3, 34.6];   // 엘리베이터 문, 공동현관, 칸 안 자리, 현관 앞에 서는 자리
-  const help = s => { if ($('opH').textContent !== s) $('opH').textContent = s; $('opH').className = s ? 'on' : ''; };
+  const help = s => { if (c && c.teach()) s = ''; if ($('opH').textContent !== s) $('opH').textContent = s; $('opH').className = s ? 'on' : ''; };
   const go = s => { X.at = s; t = 0; document.body.dataset.op = s; };
 
   function build() {
