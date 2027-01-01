@@ -41,7 +41,7 @@ def fx():
      'step':[C(im+f'footstep_concrete_00{k}') for k in range(5)],'land':[C(im+'impactSoft_heavy_000'),C(im+'impactSoft_heavy_002')],'coins':[C(rpg+'handleCoins2')],'ding':[C(oga+'bell-3')],'belt':[C(rpg+'beltHandle1')],'tick':[C(oga+'clock_tick-4')],'heart':[C(oga+'heartbeat-1',hp=30)],
     }
     save('fx',{k:[mp3(fade(level(x)),64) for x in v] for k,v in F.items()}); extra()
-# 나중에 더한 소리: 실제 벽시계와 괘종시계가 째깍이는 녹음, 수정과 종(황금 물총). 이미 구운 fx.js에 cc0/만으로 더한다(gen/이 없어도 된다)
+# 나중에 더한 소리: 실제 벽시계와 괘종시계가 째깍이는 녹음, 수정과 종. 이미 구운 fx.js에 cc0/만으로 더한다(gen/이 없어도 된다)
 def extra():
     t=open(O+'fx.js').read(); D=json.loads(t[t.index('= {"')+2:t.rindex(';')]); A=load('cc0/'+oga+'clock_tick-2.mp3'); B=load('cc0/'+oga+'clock_tick-1.mp3'); cut=lambda x,a,d=.42:x[int(a*SR):int((a+d)*SR)]
     hit=lambda a,b:mix((level(cut(A,a)),.8),(level(cut(B,b)),.55))   # 초침의 또각에 나무통의 울림을 섞는다

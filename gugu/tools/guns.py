@@ -1,4 +1,4 @@
-# 새 물총 4종의 모델을 코드로 빚어 굽는다(유료 생성 없음): assets/m/cooker.js, tub.js, spring.js, bubble.js
+# 새 물총 셋과 던지는 스프링클러의 모델을 코드로 빚어 굽는다(유료 생성 없음): assets/m/cooker.js, tub.js, sprink.js, bubble.js
 # 쓰는 법: python3 -m venv v && v/bin/pip install bpy pillow numpy && v/bin/python tools/guns.py [이름...]
 # 좌표는 게임 총과 같다: 앞이 -z, 위가 +y, 길이 약 0.72. 한 파일에 총과 따로 움직이는 부품(추, 오리, 스프링클러, 날개)을 함께 담는다
 import bpy, bmesh, sys, os, json, math, tempfile
@@ -182,25 +182,13 @@ def tub():
 def cut(o, y):
     b = bmesh.new(); b.from_mesh(o.data); b.transform(o.matrix_world); bmesh.ops.bisect_plane(b, geom=b.verts[:] + b.edges[:] + b.faces[:], plane_co=(0, y, 0), plane_no=(0, 1, 0), clear_outer=True); b.to_mesh(o.data); b.free(); o.matrix_world = Matrix()
 
-# ---------- 스프링클러 말뚝총: 정원 호스를 감은 통, 긴 놋쇠관 끝에 스프링클러가 꽂혀 있다 ----------
-def spring():
-    k = Kit(); k.lathe([(.021, -.240), (.021, .130)], 'green', (0, .030, 0), n=16); k.cyl(.029, .029, -.262, -.205, 'brass', (0, .030, 0)); k.cyl(.029, .029, .02, .05, 'brass', (0, .030, 0)); k.ring(.027, .005, 'orange', (0, .030, -.18), k=6); k.ring(.027, .005, 'orange', (0, .030, -.12), k=6)
-    k.plate([(-.06, .030), (.03, .040), (.100, .040), (.118, .020), (.112, -.028), (.02, -.034), (-.04, -.030)], .044, 'green', (0, .004, 0), .009, 2); k.cyl(.0235, .0215, .112, .150, 'brass', (0, .018, 0), n=14); k.lathe([(.017, .12), (.0185, .17), (.017, .225), (.018, .245)], 'wood', (0, .018, 0), n=12)   # 삽자루
-    k.tube([(.013, .018, .236), (.040, .018, .256), (.050, .018, .290), (.046, .018, .318)], .0095, 'orange', 7, 4); k.tube([(-.013, .018, .236), (-.040, .018, .256), (-.050, .018, .290), (-.046, .018, .318)], .0095, 'orange', 7, 4); k.cyl(.0125, .0125, -.056, .056, 'wood', (0, .018, .318), ax='x', n=12); k.cyl(.019, .016, .226, .244, 'orange', (0, .018, 0), n=12)
-    k.bolts([(.020, .030, .085), (.020, .0, .005), (.020, -.008, .13)], .007, 'brass', 'x'); k.bolts([(-.026, .030, .085), (-.026, .0, .005), (-.026, -.008, .13)], .007, 'brass', 'x')
-    # 호스 통: 옆으로 누운 릴
-    k.cyl(.030, .030, -.050, .050, 'iron', (0, -.066, -.045), ax='x', n=16); [k.lathe([(.020, 0), (.075, 0), (.075, .008), (.020, .008)], 'orange', (x, -.066, -.045), n=24, ax='x') for x in (-.060, .052)]
-    for j in range(2):
-        for i in range(5 - j): k.ring(.041 + j * .0165, .0098, 'hose', (-.0395 + i * .0198 + j * .0099, -.066, -.045), n=22, k=7, ax='x')
-    for x in (-.064, .061):
-        for i in range(3): a = i * 2.094 + .5; k.box(.005, .012, .050, 'iron', (x, -.066 + math.sin(a) * .045, -.045 + math.cos(a) * .045), (-a, 0, 0), .002)
-    k.tube([(.061, -.066, -.045), (.076, -.064, -.040), (.082, -.036, -.01), (.070, -.006, .020), (.040, .020, .030), (.024, .030, .034)], .0095, 'hose', 8, 5); k.cyl(.007, .007, 0, .030, 'steel', (-.092, -.066, -.045), ax='x', n=8, bevel=0); k.box(.008, .044, .012, 'steel', (-.092, -.048, -.045), bevel=.002); k.ball(.011, 'red', (-.100, -.030, -.045), n=10)
-    k.grip(.105, -.022, 'rubber', .088, .30, .034); k.trigger(.066, -.028)
+# ---------- 던지는 스프링클러 ----------
+def sprink():
     # 스프링클러: 세 발 받침, 놋쇠 머리, 튕기는 팔
     d = Kit(); d.cyl(.016, .020, .000, .030, 'green', ax='y', n=12); [d.tube([(0, .018, 0), (math.sin(a) * .045, .016, math.cos(a) * .045), (math.sin(a) * .088, .002, math.cos(a) * .088)], .0075, 'green', 6, 4) for a in (0, 2.094, 4.189)]; d.cyl(.012, .012, .028, .075, 'brass', ax='y', n=10); d.cyl(.019, .019, .034, .046, 'orange', ax='y', n=8)
     h = Kit(); h.lathe([(0, .0), (.017, .0), (.021, .008), (.021, .026), (.013, .034), (0, .036)], 'brass', n=14, ax='y'); h.cyl(.012, .009, .0, .058, 'brass', (0, .016, 0), (PI + .42, 0, 0), 12); h.cyl(.0125, .0125, .050, .064, 'copper', (0, .016, 0), (PI + .42, 0, 0), 10); h.cyl(.010, .008, .0, .040, 'brass', (0, .016, 0), (-.30, 0, 0), 10)
     h.tube([(0, .038, 0), (.004, .052, .010), (.010, .056, -.020), (.016, .052, -.052), (.010, .048, -.072)], .0052, 'steel', 6, 4); h.box(.024, .020, .007, 'steel', (.004, .048, -.074), (0, .4, 0), .002); [h.ring(.0085, .0020, 'steel', (0, .037 + i * .0045, 0), n=10, k=4, ax='y') for i in range(4)]
-    return [('spring', k, 384), ('sprink', d, 128), ('sprinkh', h, 128)]
+    return [('sprink', d, 128), ('sprinkh', h, 128)]
 
 # ---------- 비눗방울총: 장난감 가게의 그 총. 뒤에는 작은 선풍기, 앞에는 도는 비눗방울 고리 ----------
 def bubble():
@@ -225,7 +213,6 @@ def bubble():
 def bake(name, kit, size, dim=1):
     img = bpy.data.images.new(name, size * 3 // 2, size * 3 // 2); mats = {}
     for o in kit.o:
-        for m in o.modifiers[:]: pass
         me = bpy.data.meshes.new_from_object(o.evaluated_get(C.evaluated_depsgraph_get())); me.transform(o.matrix_world); o.modifiers.clear(); o.data = me; o.matrix_world = Matrix(); me.materials.clear(); k = o['m']; mats[k] = mats.get(k) or mat(k, img); me.materials.append(mats[k])
     bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in kit.o]; C.view_layer.objects.active = kit.o[0]; bpy.ops.object.join(); o = C.view_layer.objects.active; o.name = name
     for p in o.data.polygons: p.use_smooth = True
@@ -242,7 +229,7 @@ def bake(name, kit, size, dim=1):
     V = np.array(V); d = pack(name, [V], np.array(U), np.array(I), im, {'still': [0, 1, 1, False]}, [[0, 0, float(V[:, 2].min())]], size, 160); print(name, 'v', len(V), 't', len(I) // 3, 'box', V.min(0).round(3), V.max(0).round(3), 'tex', len(d['tex'])); return d
 
 if __name__ == '__main__':
-    want = sys.argv[1:] or ['cooker', 'tub', 'spring', 'bubble']
+    want = sys.argv[1:] or ['cooker', 'tub', 'sprink', 'bubble']
     for g in want:
         bpy.ops.wm.read_factory_settings(use_empty=True); C = bpy.context; C.scene.world = bpy.data.worlds.new('w'); out = ''
         for name, *q in globals()[g](): out += '(window.GUGU_MODELS = window.GUGU_MODELS || {})["%s"] = %s;\n' % (name, json.dumps(bake(name, *q)))

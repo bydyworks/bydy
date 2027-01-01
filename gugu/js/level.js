@@ -12,7 +12,7 @@
     const t = y + h + 0.18, side = { n: 'back', s: 'front', w: 'left', e: 'right' }[open], o = { [side]: 'sign_booth', glow: side, ghost: true }, l = 1.5; if (open === 'w') box(a - 0.1, t, Z - l, a, t + 0.75, Z + l, 'dark', o); else if (open === 'e') box(c, t, Z - l, c + 0.1, t + 0.75, Z + l, 'dark', o); else box(X - l, t, open === 'n' ? b - 0.1 : d, X + l, t + 0.75, open === 'n' ? b : d + 0.1, 'dark', o);
     box(X - 0.16, y, Z - 0.16, X + 0.16, y + 0.75, Z + 0.16, 'metal', { top: 'black' }); G.BOOTH = { x: X, z: Z, y, r, open, who }; G.LEGAL = at;
   };
-  const KEYS = ['SIZE', 'CAM', 'PROPS', 'TREES', 'TABLES', 'LAMPS', 'POLES', 'HYDRANTS', 'BRUSHES', 'BOOTH', 'START', 'LEGAL', 'SPOTS', 'ZONES', 'LIGHTS', 'FANS', 'RAYS', 'FLOW', 'TRAIN', 'SECRET', 'FOUNT', 'MICS', 'SCREEN', 'BALLS', 'VOID', 'BELTS', 'RAILS', 'ROLLS', 'CARS', 'ROAD', 'SPIN', 'VENTS', 'BELLS', 'HIDES', 'CROWD'], keep = name => { const m = G.MAPS[name] = { name }; for (const k of KEYS) { m[k] = G[k]; G[k] = undefined; } };
+  const KEYS = ['SIZE', 'CAM', 'PROPS', 'TREES', 'TABLES', 'LAMPS', 'POLES', 'HYDRANTS', 'BRUSHES', 'BOOTH', 'START', 'LEGAL', 'SPOTS', 'ZONES', 'LIGHTS', 'FANS', 'RAYS', 'FLOW', 'TRAIN', 'SECRET', 'FOUNT', 'SCREEN', 'BALLS', 'VOID', 'BELTS', 'RAILS', 'ROLLS', 'CARS', 'ROAD', 'SPIN', 'VENTS', 'BELLS', 'HIDES', 'CROWD'], keep = name => { const m = G.MAPS[name] = { name }; for (const k of KEYS) { m[k] = G[k]; G[k] = undefined; } };
   {
   const B = [];                                       // 상자
   const box = (x0, y0, z0, x1, y1, z1, tex, o = {}) => { B.push({ min: [x0, y0, z0], max: [x1, y1, z1], tex, ...o }); };
@@ -112,7 +112,7 @@
   G.START = { x: 26, y: 0, z: 35, yaw: 0.32 };
   G.LEGAL = [[24, 14.2], [26, 13.6], [28, 14.4]];
   // 무기와 목캔디가 놓이는 자리
-  G.SPOTS = { rotary: [39, T, 22], ext: [7.6, P + 0.4, 6.2], candy: [[5, P, 20], [46, P, 14.6], [39, T, 25.6], [14, 0, 33]] };
+  G.SPOTS = { rifle: [39, T, 22], ext: [7.6, P + 0.4, 6.2], candy: [[5, P, 20], [46, P, 14.6], [39, T, 25.6], [14, 0, 33]] };
   // 비둘기 자리 (구역별)
   G.ZONES = {
     plaza: [[24.4, 24], [29, 22.4], [21, 9.4], [31, 10], [26, 20], [33, 17], [20, 14]],
@@ -179,7 +179,7 @@
   G.LAMPS = []; for (const x of [7, 17, 26, 35, 45]) for (const [y, z] of [[C - 0.4, 24.4], [C - 0.4, 6.4], [C - 0.3, 31.4], [C - 0.3, 35.8]]) { G.LAMPS.push([x, y, z]); box(x - 1.4, y, z - 0.12, x + 1.4, y + 0.1, z + 0.12, 'white', { glow: 'all', ghost: true }); }
   G.HYDRANTS = [[3, F, 21.6], [49, F, 21.6], [29, F, 5.4], [41.8, H, 36.9], [10, H, 36.9], [9, F, 25], [20.6, F, 26], [40, F, 7], [8, F, 7], [33, H, 31]];
   G.PROPS = []; G.TREES = []; G.TABLES = []; G.BRUSHES = B; G.SIZE = [W, D]; G.CAM = [26, 22, 12, 5, 4.4, 13]; G.FLOW = true;
-  G.START = { x: 26, y: H, z: 36.4, yaw: 0 }; G.smokeBooth(box, [2, 29.3, 6.2, 33.1], H, 'e', ['p5', 'p6', 'p7'], [[3, 30.3], [3.2, 32.1], [5.2, 30.5]]); G.SPOTS = { rotary: [26, F, 24.6], ext: [30, F, 11.4], candy: [[48, H, 31], [48, F, 25], [33.5, F, 2.4], [47, F, 5.4]] };
+  G.START = { x: 26, y: H, z: 36.4, yaw: 0 }; G.smokeBooth(box, [2, 29.3, 6.2, 33.1], H, 'e', ['p5', 'p6', 'p7'], [[3, 30.3], [3.2, 32.1], [5.2, 30.5]]); G.SPOTS = { rifle: [26, F, 24.6], ext: [30, F, 11.4], candy: [[48, H, 31], [48, F, 25], [33.5, F, 2.4], [47, F, 5.4]] };
   // 구역 이름은 동네와 같게 둔다 (파도 구성을 그대로 쓰려고): plaza 승강장, street 대합실, cafe·lot 건너편, top 열차 안, alley 선로
   G.ZONES = {
     plaza: [[24, 23.4], [29, 20.6], [18, 20.4], [34, 20.6], [26, 19.4], [13.4, 24.4], [42.6, 20.4]], street: [[13, 30.6], [20, 31], [32, 30.8], [41, 31], [26, 30.4], [8, 31.4]],
@@ -210,7 +210,7 @@
   G.FANS = [[8, 3, 1.05, 0], [30, 3, 1.05, 0], [1.05, 3, 17.6, Math.PI / 2], [36.95, 3, 11.6, -Math.PI / 2]];
   G.HYDRANTS = [[2.4, 0, 14.9], [35.6, 0, 15], [19, 0, 3], [12, 0, 24], [27, 0, 11.6], [32.6, 0, 19], [6, 0, 19]];
   G.PROPS = []; G.TREES = []; G.BRUSHES = B; G.SIZE = [W, D]; G.CAM = [19, 15, 9, 6, 2.6, 15];
-  G.START = { x: 19, y: 0, z: 25.6, yaw: 0 }; G.LEGAL = []; G.SPOTS = { rotary: [19, 0, 11.6], ext: [9.5, 0, 15], candy: [[4, 0, 4], [34, 0, 4], [4, 0, 26], [34, 0, 26]] };
+  G.START = { x: 19, y: 0, z: 25.6, yaw: 0 }; G.LEGAL = []; G.SPOTS = { rifle: [19, 0, 11.6], ext: [9.5, 0, 15], candy: [[4, 0, 4], [34, 0, 4], [4, 0, 26], [34, 0, 26]] };
   const den = []; for (let x = 4; x < 36; x += 3) for (let z = 4; z < 27; z += 3.2) if (!B.some(b => !b.ghost && b.max[1] > 0.1 && b.min[1] < 1.8 && x + 0.6 > b.min[0] && x - 0.6 < b.max[0] && z + 0.6 > b.min[2] && z - 0.6 < b.max[2])) den.push([x, z]);
   G.ZONES = { den };
   G.LIGHTS = s => { const L = [], add = (x, y, z, r, c, k) => L.push({ x, y, z, r, c: c.map(v => v * k) }); for (const x of [14.2, 23.8]) add(x, 2.9, 15, 13, [1, 0.86, 0.6], 1.5); add(19, 3.2, 2, 11, [1, 0.5, 0.2], 1.1); add(2, 3, 11.2, 10, [1, 0.6, 0.25], 1); add(36, 3, 18.6, 10, [1, 0.3, 0.65], 1); for (const [x, y, z] of G.RAYS) add(x, y, z + 0.6, 12, [0.85, 0.95, 1], 0.8); add(19, 3, 27.6, 8, [1, 0.4, 0.3], 0.5); return L; };

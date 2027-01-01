@@ -20,7 +20,7 @@
 | city | 큰길 양쪽의 뚫린 로비, 광장, 테라스, 기둥 주차장 | 초록불마다 건너오는 직장인 떼 |
 | sub | 높은 대합실과 승강장, 선로 | 급행 `TRAIN` |
 | school | 높은 뒷마당, 세 칸 스탠드, 낮은 운동장, 조회대, 체육창고 | 물로 굴리는 큰 공 `ROLLS` |
-| alley | 골목 두 줄과 사거리, 뚫고 지나는 노래방과 고깃집 | 마이크 `MICS` |
+| alley | 골목 두 줄과 사거리, 뚫고 지나는 노래방과 고깃집 | 던지는 스프링클러가 처음 나온다 |
 | den | 연기로 찬 넓은 방 하나 | 100마리와 환풍기 |
 | roof | 높이가 다른 옥상 여섯과 다리 | 낭떠러지 `VOID` (바닥 없는 곳은 floorAt이 -9) |
 | lane | 건물 사이 너비 2.7m, 길이 67m 외길(특별 단계) | 내 쪽으로 걸어와 막는 사람들, 멈춰 선 비둘기, 1시 시계 `CROWD` |
@@ -57,17 +57,18 @@
 - `node tools/tests/goals.js [가로x세로] [pc] [train|seek]` 열차, 숨바꼭질
 - `node tools/tests/home.js [가로x세로]` 끝 장면: 공장 뒤 맑아진 집 앞, 현관, 마지막 결과
 - `node tools/tests/end.js [단계,단계] [가로x세로]` 단계의 끝: 남은 비둘기가 꺼지고 안개가 걷히고 결과가 나오나. 사진도 찍는다
-- `node tools/tests/arms.js [0] [잴 무기 번호들, rule, spawn]` 새 물총 넷(일회용). spawn: 단계마다 계속 나오나, 줍기, 다 쓰면 버리고 기본 물총으로 돌아가나(몇 분 걸린다). rule: 총마다의 규칙. 번호(예 `23456`): 한 통을 쓰는 시간과 한 마리, 세 마리에게 주는 힘. 그림은 `SIZE=832x384 node tools/tests/armshot.js <3~6> [이름]`(PC는 `PC=1`)
+- `node tools/tests/arms.js [0] [잴 무기 번호들, rule, spawn]` 새 물총 셋(일회용). spawn: 단계마다 계속 나오나, 줍기, 다 쓰면 버리고 기본 물총으로 돌아가나(몇 분 걸린다). rule: 총마다의 규칙. 번호(예 `2345`): 한 통을 쓰는 시간과 한 마리, 세 마리에게 주는 힘. 그림은 `SIZE=832x384 node tools/tests/armshot.js <3~5> [이름]`(PC는 `PC=1`)
 - `node tools/tests/rack.js` 총 그림 줄(총이 셋 이상일 때 잠깐 뜨는 것): 그림 위에서 걷기 시작하고 총이 바뀌어도 손을 떼면 멈추는지, 다른 단추와 안 겹치는지, 톡 치면 바뀌는지. 갤럭시 네 크기
-- `PORT=8101 ST=<단계> W=<3~6> K=2 node tools/tests/bot.js` 로봇이 새 물총 하나만으로 단계를 해 본다
+- `PORT=8101 ST=<단계> W=<3~5> K=2 node tools/tests/bot.js` 로봇이 새 물총 하나만으로 단계를 해 본다
 - `node tools/tests/live.js <주소> <이름> <가로x세로> [pc]` 공개 주소를 새 브라우저로 열어 첫 화면, 시험판이 숨었는지, 전체 화면, 1단계, 물총, 받은 양, 오류를 본다. 올리기 전에는 `SITE=<Jekyll로 구운 폴더>`를 주면 그 파일을 공개 주소인 것처럼 연다
 - `node tools/tests/loading.js` 느린 인터넷, 파일 실패, 3D를 못 켜는 기기에서도 '불러오는 중'에 갇히지 않나
 - `node tools/tests/boss.js` 단계마다 보스가 나오고, 공격하고, 지면 단계가 끝나나. 소화기 줍기와 버리기
 - `node tools/tests/brain.js [단계 번호...]` 보스가 피하고 이어 치고 빈틈을 보이나, 전자담배 침이 얼굴에 붙나, 감전이 죽이지는 않나
-- `node tools/tests/gold.js [가로x세로] [몇 가지만: 정규식]` 보너스 단계와 황금 물총: 왼쪽 위 시계와 째깍, 상 받기, 못 깼을 때 다음 단계로, 저장, 이어 맞히기, 분수, 소화전
-- `python3 tools/goldgun.py` 황금 물총 모양 굽기(bpy가 든 파이썬). 보기는 `node tools/gunsheet.js gold 1400`
+- `node tools/tests/gat.js [가로x세로] [몇 가지만: 정규식]` 보너스 단계와 소나기 기관총: 왼쪽 위 시계와 째깍, 상 받기, 못 깼을 때 다음 단계로, 저장, 점점 빨라지기, 힘과 물, 소화전
+- `node tools/tests/spk.js` 던지는 스프링클러: 나오는 단계와 자리, 줍기, 던진 자리, 8초 동안 주는 힘, 벽과 낭떠러지, 보너스 단계에 맡기기, 단추와 R 키
+- `python3 tools/rifle.py`, `python3 tools/gatgun.py` 연발 소총과 소나기 기관총 모양 굽기(bpy가 든 파이썬). 보기는 `node tools/gunsheet.js rifle,gat 1400`
 - `node tools/tests/smombie.js [가로x세로] [화질] [pic]` 스몸비 골목: 사람이 뭉치지 않고 내 쪽으로 걸어와 막나, 비둘기가 멈춰 서서 뿜나, 나란히 선 둘을 꺼야 지나가나, 뛰기만 해서는 못 지나가나, 빠르기가 다른 로봇이 시간 안에 되나. 몇 가지만 다시: `ONLY='물을|보통'`
 - `node tools/tests/school.js` 큰 공: 물, 대걸레, 몸, 스탠드, 보스가 찬 공, 지도 밖으로 안 나가나
 - `bash tools/tests/bots.sh "ST=1"` 자동 플레이로 난이도 재기
-- `node tools/tests/curve.js` 단계별 난이도를 한 줄로 견주기: 사람처럼 늦게 반응하고 빗나가는 로봇 셋(빠른, 보통, 느린)이 단계마다 체력을 얼마나 잃는지. 단계와 판 수는 `ST=8,7 SK=slow K=6`, 다른 폴더의 게임은 `ROOT=<폴더>`. 로봇은 맵에 나온 새 물총을 주워 다 쓸 때까지 쓴다. `GUN=1`은 회전 물총만, `GUN=3`~`6`은 그 총을 끝없이
+- `node tools/tests/curve.js` 단계별 난이도를 한 줄로 견주기: 사람처럼 늦게 반응하고 빗나가는 로봇 셋(빠른, 보통, 느린)이 단계마다 체력을 얼마나 잃는지. 단계와 판 수는 `ST=8,7 SK=slow K=6`, 다른 폴더의 게임은 `ROOT=<폴더>`. 로봇은 맵에 나온 새 물총을 주워 다 쓸 때까지 쓴다. `GUN=1`은 연발 소총만, `GUN=3`~`5`는 그 총을 끝없이, `GUN=6`은 소나기 기관총
 - `node tools/icons.js && python3 tools/icons.py` 무기 버튼 그림을 3D 무기에서 다시 찍기

@@ -35,7 +35,7 @@
     // 물대포: 쿵 하는 낮은 몸통 + 넓은 물보라. 무거운 소리가 날 때는 음악이 잠깐 물러난다
     pump: () => { duck(0.5, 0.12); tone('sine', 165, 40, 1.1, 0.26); tone('sawtooth', 120, 42, 0.35, 0.13); hiss('lowpass', 5600, 320, 0.8, 1, 0.34); hiss('bandpass', 1900, 700, 1, 0.55, 0.14); hiss('highpass', 2600, 5200, 0.5, 0.25, 0.2, 0.05); },
     rack: () => { hiss('bandpass', 1300, 800, 4, 0.75, 0.05); tone('square', 180, 90, 0.2, 0.05); hiss('bandpass', 2500, 1500, 5, 0.85, 0.055, 0.13); tone('square', 330, 120, 0.2, 0.06, 0.13); tone('sine', 110, 60, 0.4, 0.07, 0.13); },
-    rotary: () => { tone('triangle', 420, 160, 0.4, 0.06); tone('sine', 170, 60, 0.55, 0.07); hiss('bandpass', 2400, 850, 1.3, 0.7, 0.08); },
+    rifle: () => { tone('triangle', 420, 160, 0.4, 0.06); tone('sine', 170, 60, 0.55, 0.07); hiss('bandpass', 2400, 850, 1.3, 0.7, 0.08); },
     // 소화기: 세찬 물기둥이 끊기지 않게 겹쳐 깐다
     ext: () => { hiss('bandpass', 2600 + R() * 900, 1900, 0.5, 0.42, 0.17, 0, out, 0.02); hiss('lowpass', 760, 420, 0.7, 0.55, 0.16, 0, out, 0.02); tone('sine', 92 + R() * 14, 62, 0.3, 0.12); },
     clang: () => { tone('triangle', 940, 610, 0.3, 0.16); tone('square', 1480, 1100, 0.09, 0.1); hiss('bandpass', 3200, 1600, 3, 0.35, 0.06); },
@@ -83,7 +83,6 @@
     bomb: () => { S.plop(1.8); tone('sine', 150, 38, 0.9, 0.45); hiss('lowpass', 3200, 260, 0.8, 1, 0.5); hiss('highpass', 1800, 4200, 0.6, 0.4, 0.8, 0.08, out, 0.05); },
     gush: () => { hiss('bandpass', 500, 2600, 0.8, 0.7, 0.5, 0, out, 0.08); hiss('highpass', 2600, 1500, 0.6, 0.3, 0.7, 0.2, out, 0.1); },
     fount: () => { hiss('bandpass', 500, 2600, 0.8, 0.8, 0.6, 0, out, 0.1); hiss('highpass', 2600, 1500, 0.6, 0.35, 3.4, 0.3, out, 0.3); tone('sine', 120, 320, 0.4, 0.3); },
-    howl: () => { tone('sawtooth', 1900, 2500, 0.2, 1.1, 0, out, 0.12); tone('sine', 2450, 2380, 0.32, 1.3, 0.05, out, 0.1); tone('square', 610, 640, 0.12, 0.9, 0.1, out, 0.1); hiss('bandpass', 2400, 3000, 6, 0.4, 1, 0, out, 0.1); },
     chime: () => { [659, 784, 988, 784].forEach((f, i) => { tone('sine', f, f, 0.26, 0.42, i * 0.2, out, 0.01); tone('triangle', f * 2, f * 2, 0.05, 0.3, i * 0.2); }); hiss('lowpass', 140, 420, 1, 0.5, 4, 0.4, out, 2.5); },
     express: () => { hiss('lowpass', 500, 2600, 0.7, 1, 0.5, 0, out, 0.2); hiss('lowpass', 2600, 300, 0.7, 1, 2.6, 0.3, out, 0.1); tone('sawtooth', 330, 262, 0.22, 0.9); tone('sawtooth', 415, 330, 0.18, 0.9); for (let i = 0; i < 11; i++) { tone('sine', 85, 42, 0.7, 0.09, 0.2 + i * 0.19); tone('sine', 85, 42, 0.5, 0.09, 0.28 + i * 0.19); } },
     // 휴대폰 알람, 현관문, 역에 서는 열차, 얼음
@@ -134,7 +133,7 @@
     s.buffer = b; s.playbackRate.setValueAtTime(p, t); if (bend !== 1) s.playbackRate.exponentialRampToValueAtTime(p * bend, t + d); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.setTargetAtTime(0, t + Math.max(a, d), rel / 3); s.connect(g).connect(dest); s.start(t); s.stop(t + Math.max(a, d) + rel * 2);
   }
   const BRASS = { wave: 1, win: 1, lose: 1 }, N = {
-    pump: () => { duck(0.5, 0.12); smp('pump', 1.15); }, rack: () => smp('latch', 0.6), rotary: () => { smp('splat', 0.42, 1.25, 0, 0.09); smp('click', 0.16, 1.3, 0, 0.05); }, ext: () => hold('jet', 0.85, 1, 0.11),
+    pump: () => { duck(0.5, 0.12); smp('pump', 1.15); }, rack: () => smp('latch', 0.6), rifle: () => { smp('splat', 0.42, 1.25, 0, 0.09); smp('click', 0.16, 1.3, 0, 0.05); }, ext: () => hold('jet', 0.85, 1, 0.11),
     clang: () => smp('metal', 0.6), whistle: () => smp('whistle', 0.5), slap: () => { smp('slap', 0.95); smp('punch', 0.4); }, crit: () => { N.slap(); smp('ding', 0.2, 1.5, 0, 0.12); }, splat: () => smp('splat', 0.26, 1.1),
     cooker: (q = 1) => { duck(1 - 0.6 * q, 0.16); smp('pump', 0.5 + 0.3 * q, 1.2 - 0.35 * q); if (q > 0.5) smp('bomb', 0.5 * q, 0.85, 0.03); smp('hiss', 0.3 * q, 0.8, 0.06, 0.5); }, boil: (q = 1) => smp('metal', 0.03 + 0.06 * q, 2.3 + R() * 0.5, 0, 0.03), steamw: () => { S.steamw(); smp('hiss', 0.3, 1.5, 0, 0.45); }, tub: () => { smp('latch', 0.45, 1.3); smp('splat', 0.4, 0.9); S.quack(0.9); }, boom2: () => { smp('bomb', 0.6, 1.3); smp('splash', 0.5, 1.1); },
     spring: () => { smp('latch', 0.6, 0.8); smp('swing', 0.5, 0.9); }, sprk: (v = 1) => { smp('tick', 0.16 * v, 1.7, 0, 0.04); smp('spray', 0.14 * v, 1.4, 0, 0.1); }, bubble: () => smp('plop', 0.16, 1.6 + R() * 0.9), bubin: () => { S.bubin(); smp('plop', 0.5, 0.7); }, bubpop: (p = 1) => { smp('pop', 0.55, 1.3 * p); smp('splat', 0.3, 1.2); }, douse: () => smp('douse', 0.85),
@@ -160,7 +159,7 @@
     const s = C.createBufferSource(), g = C.createGain(); s.buffer = b.d[0]; s.loop = true; s.loopStart = b.pad / 2; s.loopEnd = b.pad / 2 + b.len; g.gain.value = 0; g.gain.setTargetAtTime(1, t, 0.6); s.connect(g).connect(amb); s.start(t, b.pad / 2 + R() * b.len * 0.9); airS = { k: room, s, g };
   }
   // 같은 소리도 매번 높이를 조금 바꾼다(줍기나 알림은 그대로). 거리로 작아지고 좌우로 갈린다
-  const DRY = { clock: 1, crystal: 1, gift: 1, pick: 1, full: 1, fill: 1, win: 1, lose: 1, hurry: 1, chime: 1, wave: 1, breath: 1, howl: 1, express: 1, fit: 1, yell: 1, bad: 1, gate: 1, clunk: 1, burst2: 1, ldoor: 1, lift: 1, arrive: 1 }, last = {}; let busy = [];
+  const DRY = { clock: 1, crystal: 1, gift: 1, pick: 1, full: 1, fill: 1, win: 1, lose: 1, hurry: 1, chime: 1, wave: 1, breath: 1, express: 1, fit: 1, yell: 1, bad: 1, gate: 1, clunk: 1, burst2: 1, ldoor: 1, lift: 1, arrive: 1 }, last = {}; let busy = [];
   A.play = (n, ...a) => { if (C && A.on && C.state === 'running') try { const t = C.currentTime; if (t - (last[n] || -1) < 0.03) return; last[n] = t; pm = DRY[n] ? 1 : 0.93 + R() * 0.14; (bank.fx && (bank.mus || !BRASS[n]) && N[n] || S[n])(...a); } catch (e) { A.err = n + ': ' + e; } };   // 소리가 안 나도 게임은 계속
 
   A.at = (x, z, n, ...a) => {

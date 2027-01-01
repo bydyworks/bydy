@@ -74,7 +74,7 @@
   const still = { still: [1, 1, () => ({})] }, Zr = new THREE.Euler(PI / 2, 0, 0);
   const procGun = {
     pump: () => assemble([{ g: cyl(0.05, 0.05, 0.6), c: 13, at: [0, 0, -0.42], rot: Zr, k: 'a' }, { g: cyl(0.07, 0.055, 0.12), c: 12, at: [0, 0, -0.74], rot: Zr, k: 'a' }, { g: cyl(0.06, 0.06, 0.26), c: 12, at: [0, -0.07, -0.42], rot: Zr, k: 'a' }, { g: bx(0.12, 0.17, 0.42), c: 1, at: [0, -0.03, 0], k: 'a' }, { g: bx(0.07, 0.2, 0.09), c: 13, at: [0, -0.19, 0.12], k: 'a' }, { g: bx(0.08, 0.14, 0.3), c: 13, at: [0, -0.06, 0.34], k: 'a' }], still, [0, 0, -0.8]),
-    rotary: () => assemble([...[0, 1, 2, 3, 4, 5].map(i => ({ g: cyl(0.024, 0.024, 0.5, 6), c: 15, at: [Math.cos(i * PI / 3) * 0.065, S(i * PI / 3) * 0.065, -0.45], rot: Zr, k: 'a' })), { g: cyl(0.1, 0.1, 0.06), c: 18, at: [0, 0, -0.58], rot: Zr, k: 'a' }, { g: cyl(0.12, 0.12, 0.36), c: 14, at: [0, 0, -0.02], rot: Zr, k: 'a' }, { g: cyl(0.13, 0.13, 0.2), c: 9, at: [0, -0.18, 0.02], k: 'a' }, { g: bx(0.05, 0.05, 0.26), c: 13, at: [0, 0.18, 0], k: 'a' }], still, [0, 0, -0.72]),
+    rifle: () => assemble([{ g: cyl(0.018, 0.018, 0.5), c: 15, at: [0, 0, -0.42], rot: Zr, k: 'a' }, { g: cyl(0.03, 0.03, 0.06), c: 5, at: [0, 0, -0.64], rot: Zr, k: 'a' }, { g: bx(0.064, 0.075, 0.22), c: 12, at: [0, 0, -0.23], k: 'a' }, { g: bx(0.07, 0.095, 0.26), c: 1, at: [0, 0, 0], k: 'a' }, { g: bx(0.04, 0.15, 0.06), c: 14, at: [0, -0.11, -0.07], k: 'a' }, { g: bx(0.04, 0.1, 0.045), c: 13, at: [0, -0.08, 0.1], k: 'a' }, { g: bx(0.046, 0.09, 0.2), c: 1, at: [0, -0.02, 0.23], k: 'a' }], still, [0, 0, -0.66]),
     ext: () => assemble([{ g: cyl(0.1, 0.1, 0.52), c: 16, at: [0, 0, 0], rot: Zr, k: 'a' }, { g: cyl(0.045, 0.1, 0.24), c: 13, at: [0, 0.02, -0.46], rot: Zr, k: 'a' }, { g: bx(0.05, 0.1, 0.2), c: 13, at: [0, 0.13, -0.22], k: 'a' }, { g: bx(0.205, 0.205, 0.05), c: 18, at: [0, 0, 0.1], k: 'a' }], still, [0, 0.02, -0.6]),
   };
   const procCandy = () => assemble([{ g: bx(0.3, 0.09, 0.2), c: 5, at: [0, 0, 0], k: 'a' }, { g: bx(0.31, 0.03, 0.21), c: 12, at: [0, 0.055, 0], k: 'a' }, ...[-0.08, 0, 0.08].map((x, i) => ({ g: new THREE.IcosahedronGeometry(0.045, 0), c: 17, at: [x, 0.13 + i % 2 * 0.03, 0], k: 'a' }))], still, [0, 0, 0]);
@@ -94,8 +94,8 @@
   // 멈추거나 실패하면 한 번 더 받아 보고, 그래도 안 되면 대신 쓸 모양으로 게임을 이어 간다
   const D = window.GUGU_MODELS = window.GUGU_MODELS || {}, got = {}, WAIT = 40000;
   const tag = n => new Promise(ok => { const s = document.createElement('script'), end = v => { clearTimeout(t); ok(v); }, t = setTimeout(() => end(false), WAIT); s.onload = () => end(true); s.onerror = () => end(false); s.src = 'assets/m/' + n + '.js'; document.head.append(s); });
-  // 새 물총은 한 파일에 총과 따로 움직이는 부품이 함께 들어 있다 [대신 쓸 모양]
-  const GUNS = { cooker: ['weight'], tub: ['duck'], spring: ['sprink', 'sprinkh'], bubble: ['wand', 'fan'], gat: ['gatb'] }, FILE = {}; for (const g in GUNS) for (const q of GUNS[g]) FILE[q] = g;
+  // 새 물총과 스프링클러는 한 파일에 총과 따로 움직이는 부품이 함께 들어 있다 [대신 쓸 모양]
+  const GUNS = { cooker: ['weight'], tub: ['duck'], sprink: ['sprinkh'], bubble: ['wand', 'fan'], gat: ['gatb'] }, FILE = {}; for (const g in GUNS) for (const q of GUNS[g]) FILE[q] = g;
   const fetchF = n => got[n] = got[n] || (async () => { for (let i = 0; i < 2 && !D[n]; i++) { if (i) await new Promise(r => setTimeout(r, 600)); await tag(n); } got[n] = null; })(), fetchM = async n => { if (!D[n]) await fetchF(FILE[n] || n); return !!D[n]; };
   const has = n => G.MODELS[n] && !G.MODELS[n].sub, open = {};
   // 받아서 푼다. 푼 뒤에는 받은 글자를 버린다
@@ -109,13 +109,13 @@
   G.stageModels = (i, step) => { const L = cast(i).filter(n => !has(n)); let k = 0; return L.length ? need(L, () => step && step(++k / L.length)) : null; };
   G.allModels = async () => { for (const i of G.ORDER) await G.stageModels(i); };
   // 새 물총: 나오는 단계에서 처음 연다
-  G.gunModel = async id => { let ok = true; for (const n of [id, ...GUNS[id] || []]) if (!has(n)) { if (ok) await load(n); ok = ok && has(n); if (!G.MODELS[n]) G.MODELS[n] = { ...G.MODELS[n === 'duck' ? 'bird' : n === id ? 'pump' : 'candy'], sub: true }; } };
+  G.gunModel = async id => { let ok = true; for (const n of [id, ...GUNS[id] || []]) if (!has(n)) { if (ok) await load(n); ok = ok && has(n); if (!G.MODELS[n]) G.MODELS[n] = { ...G.MODELS[n === 'duck' ? 'bird' : n === id && id !== 'sprink' ? 'pump' : 'candy'], sub: true }; } };
   // 나머지는 차례로 하나씩 받아만 둔다. 푸는 일은 그 단계를 열 때 한다(노는 중에 끊기지 않게)
   G.restModels = async () => { for (const i of G.ORDER) for (const n of cast(i)) if (!has(n) && !D[n]) await fetchM(n); for (const n of Object.keys(GUNS)) if (!has(n) && !D[n]) await fetchM(n); };
   G.loadModels = async step => {
     const mk = { pigeon: procPigeon, bird: procBird, hydrant: procHydrant, candy: procCandy, mop: procMop, ...procGun };
     G.MODELS = {}; mk.truck = () => assemble([{ g: bx(2, 2.2, 5.2), c: 9, at: [0, 1.2, 0], k: 'a' }], still, [0, 0, 0]);
-    const real = ['pigeon', 'pump', 'rotary', 'ext', 'hydrant', 'truck', 'mop'], first = cast(G.ORDER[0]).filter(n => !mk[n]), all = real.length + first.length; let k = 0; const up = () => step && step(++k / all);
+    const real = ['pigeon', 'pump', 'rifle', 'ext', 'hydrant', 'truck', 'mop'], first = cast(G.ORDER[0]).filter(n => !mk[n]), all = real.length + first.length; let k = 0; const up = () => step && step(++k / all);
     await Promise.all(real.map(async n => { await load(n); up(); }));
     for (const n in mk) if (!G.MODELS[n]) G.MODELS[n] = mk[n]();
     await need(first, up);
