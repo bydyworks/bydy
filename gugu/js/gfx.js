@@ -221,7 +221,7 @@
   let blob;
   function blobs() {
     if (!blob) { blob = new T3.InstancedMesh(new T3.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T3.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, vertexShader: 'varying vec2 vU; void main(){ vU=uv-.5; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 vU; void main(){ float r=1.-min(1.,length(vU)*2.); gl_FragColor=vec4(0.,0.,0.,r*r*.62); }' }), 24); blob.frustumCulled = false; blob.renderOrder = 1; scene.add(blob); }
-    let n = 0; const m = new T3.Matrix4(); for (const o of scene.children) if (n < 24 && o.visible && o.userData.act) { const p = o.position, f = G.world.floorAt(p.x, p.z, p.y + 0.4), h = p.y - f; if (h > 1.6) continue; const s = 1.25 * o.scale.x * (1 - h * 0.4); m.makeScale(s, 1, s).setPosition(p.x, f + 0.03, p.z); blob.setMatrixAt(n++, m); }
+    let n = 0; const m = new T3.Matrix4(); for (const o of scene.children) if (n < 24 && o.visible && o.userData.act) { const p = o.position, f = G.world.floorAt(p.x, p.z, p.y + 0.4), h = p.y - f; if (h > 1.6) continue; const s = (o.userData.act.m === G.MODELS.hydrant ? 1.1 : 1.25) * o.scale.x * (1 - h * 0.4); m.makeScale(s, 1, s).setPosition(p.x, f + 0.03, p.z); blob.setMatrixAt(n++, m); }
     blob.count = n; blob.instanceMatrix.needsUpdate = true;
   }
 
