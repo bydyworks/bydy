@@ -7,7 +7,7 @@
   const MOP = { dmg: 125, range: 3.3, cos: -0.15, knock: 12, hit: 0.09, cd: 0.36, time: 0.34, reach: 4 }, SPIN = { dmg: 190, range: 4.2, cos: -1, knock: 15, hit: 0.1, cd: 0.52, time: 0.44, reach: 4.4, spin: true };
   // OPEN: 몇 마리를 끄면 몇 번째 문이 터지나. boss: 두목이 나오는 때. cap: 한꺼번에 나와 있는 수(처음, 가장 많을 때). gap: 나오는 사이(초). pow: 물폭탄 하나가 차는 수
   const RULE = { first: 14, open: [0, 25, 50, 75], boss: 80, cap: [20, 26], gap: 0.24, rush: 0.11, pow: 16, bowl: 40 };
-  const X = G.swarm = { on: false, rule: RULE, mopC: MOP, n: 0, bowls: 0, swings: 0, pow: 0 }; let c = null, D = null, doors = [], arc = null, t = 0, lastSwing = 9, gz = '', told = false, best = 0;
+  const X = G.swarm = { on: false, rule: RULE, mopC: MOP, n: 0, bowls: 0, swings: 0, pow: 0 }; let c = null, D = null, doors = [], arc = null, t = 0, lastSwing = 9, gz = '', told = false, best = 0, tip = 0;
 
   // ---------- 문 ----------
   function paintDoor() {
@@ -67,7 +67,7 @@
 
   // ---------- 떼 ----------
   X.reset = (ctx) => {
-    c = ctx; D = G.SWARM; X.on = !!D; G.input.mash = X.on; if (arc) arc.visible = false; $('bomb').classList.remove('gauge'); if (!X.on) { X.mopC = null; return; } if (!doors.length) build(); X.mopC = MOP; X.n = X.bowls = X.swings = X.pow = 0; t = 0; lastSwing = 9; best = 0; gz = ''; told = false;
+    c = ctx; D = G.SWARM; X.on = !!D; G.input.mash = X.on; if (arc) arc.visible = false; $('bomb').classList.remove('gauge'); if (!X.on) { X.mopC = null; return; } if (!doors.length) build(); X.mopC = MOP; X.n = X.bowls = X.swings = X.pow = 0; t = 0; lastSwing = 9; best = tip = 0; gz = ''; told = false;
     for (const d of doors) { d.st = 'shut'; d.t = d.a = d.v = d.out = 0; set(d); W.door(d.k, true); } X.next = 0; X.cool = 0; X.turn = 0;
   };
   X.best = () => best;
@@ -78,6 +78,8 @@
   function out(d, den) { const q = d.from[(X.turn++) % d.from.length], e = c.mob(who(den), q[0], q[1]); if (!e) return; const v = 5 + R() * 2; e.vx = d.dx * v; e.vz = d.dz * v; e.yaw = Math.atan2(d.dx, d.dz); e.cool = 0.9 + R() * 1.8; if (R() < 0.3) G.audio.at(q[0], q[1], 'wings', 0.7); }
   X.step = (dt, den) => {
     t += dt; lastSwing += dt; stepArc(dt); for (const d of doors) stepDoor(d, dt); if (den.end) return;
+    // 대걸레를 누르고 있지 않으면 알려 준다(두 번까지)
+    if (tip < 2 && X.swings < 5 + tip * 3 && t > 3.6 + tip * 9) { tip++; c.toast(G.input.touch ? '대걸레를 꾹 누르고 있어라!' : '오른쪽 버튼을 꾹 누르고 있어라!', 'good', 2.6); c.nudge('mop'); }
     // 문이 차례로 터진다: 앞, 왼쪽, 오른쪽, 등 뒤
     if (X.next < RULE.open.length && den.killed >= RULE.open[X.next] && t > 1.5) { knock(X.next, 11); X.next++; }
     const top = den.total - 1, live = c.foes().length, cap = RULE.cap[0] + (RULE.cap[1] - RULE.cap[0]) * Math.min(1, den.killed / 60), P = c.P; X.cool -= dt;
