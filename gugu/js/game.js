@@ -514,7 +514,7 @@
     const L = WEAPONS.map((_, i) => i).filter(can), box = $('rack'); if (L.length < 3) { rackT = 0; show('rack', 'cls', ''); return; } rackT = I.touch ? 2.6 : 1.5; if (sayN > 0) sayN = 0.01;
     if (!rackB.length) { box.innerHTML = '<div></div><div></div>'; WEAPONS.forEach((_, i) => { const b = rackB[i] = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.dataset.w = i; b.innerHTML = '<i class="w' + i + '"></i><small>' + (i + 1) + '</small>'; }); }
     if (rackL !== (rackL = L.join())) { const h = Math.ceil(L.length / 2); L.forEach((i, k) => box.children[+(k >= h)].append(rackB[i])); rackB.forEach((b, i) => { b.style.display = L.includes(i) ? '' : 'none'; }); }
-    rackB.forEach((b, i) => { b.className = i === nextW ? 'on' : ''; }); show('rack', 'cls', 'on');
+    rackB.forEach((b, i) => { b.className = i === nextW ? 'on' : ''; }); show('rack', 'cls', L.length > 7 ? 'on many' : 'on');
   }
   const buzz = p => { try { navigator.vibrate && I.touch && navigator.vibrate(p); } catch (e) { /* 진동 없는 기기 */ } };
 
