@@ -1,7 +1,8 @@
 // 튜토리얼: 진짜 손가락(또는 마우스와 글쇠)으로 처음부터 끝까지 해 본다. 사진은 out/learn_*.png
-// node learn.js            네 가지 모두(가로, 세로, PC, 건너뛰기)
-// node learn.js L|P|K|S    하나만. DSF=2 사진 크게, TIER=4 화질 칸(0이 가장 고움, 5가 예전 화면)
+// node learn.js                네 가지 모두(가로, 세로, PC, 건너뛰기)와 꾹 누르기 둘
+// node learn.js L|P|K|S|H|W    하나만. DSF=2 사진 크게, TIER=4 화질 칸(0이 가장 고움, 5가 예전 화면)
 // L: 처음 온 사람이 오프닝부터(걷기와 쏘기는 오프닝에서). P, K: 오프닝을 건너뛰고 다섯 걸음 모두. S: 튜토리얼도 건너뛰기, 다시 열면 안 나오나, 설정에서 켜면 나오나
+// H(세로 손가락, 발사 수동), W(PC): 문이 열리기 전부터 앞으로를 꾹 누른 채 오프닝을 지난다. 멈추지 않나, 발사 단추가 보이나, 제목 뒤에도 계속 걸어지나
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const D = __dirname + '/out/'; fs.mkdirSync(D, { recursive: true });
 const root = path.resolve(__dirname, '../..'), only = process.argv[2]; let bad = 0;
@@ -39,6 +40,13 @@ const ID = ['move', 'aim', 'gun', 'swap', 'fill'];
     const shoot = async () => { for (let i = 0; i < 40; i++) { const v = await st(); if (v.learn !== 'aim' || !v.foes.length) return; await face(...v.foes[0], 0.03, v => v.learn !== 'aim'); if (pc) { await p.mouse.down(); await wait(500); await p.mouse.up(); } else await wait(700); } };
     const step = async (i, f) => { const v = await till(v => v.learn === ID[i]); await wait(500); const q = await st(); await shot(i + 1 + '_' + ID[i]); chk(k + ' ' + (i + 1) + '번째 걸음 ' + ID[i], [q.t, q.s, q.hand], v.learn === ID[i] && q.seen && (pc ? !q.hand : ['move', 'aim', 'swap'].includes(ID[i]) === !!q.hand)); await f(v); };
     const moveTo = id => async () => { const v = await till(v => v.go); await walk(v.go[0], v.go[2], 0.9, v => v.learn !== id); };
+    if (k === 'H' || k === 'W') {
+      const X = w * 0.14, Y = h * 0.68, down = async () => { if (pc) return p.keyboard.down('w'); await touch('touchStart', [[0, X, Y]]); await wait(20); await touch('touchMove', [[0, X, Y - 56]]); }, up = () => pc ? p.keyboard.up('w') : touch('touchEnd', []);
+      await hit('#go'); await till(v => v.op === 'walk'); await down(); let v = await till(v => v.op === 'aim'); await up(); v = await till(v => v.learn === 'aim'); await wait(300); await shot('aim'); const box = q => p.evaluate(q => { const r = document.querySelector(q).getBoundingClientRect(); return r.width ? [r.left, r.top, r.right, r.bottom].map(Math.round) : null; }, q), f = await box('#fire'), a = await box('#hand');
+      chk(k + ' 뛰어가 주워도 쏘기 걸음이 나온다', [v.op, v.learn, v.seen], v.op === 'aim' && v.seen); if (!pc) chk(k + ' 수동이면 발사 단추가 보이고 손 그림에 안 가린다', [f, a], f && a && a[3] <= f[1]);
+      for (let i = 0; i < 20 && (v = await st()).op === 'aim' && v.foes.length; i++) { await face(...v.foes[0], 0.03); if (pc) { await p.mouse.down(); await wait(400); await p.mouse.up(); } else { await touch('touchStart', [[2, (f[0] + f[2]) / 2, (f[1] + f[3]) / 2]]); await wait(400); await touch('touchEnd', []); } }
+      await till(v => v.op === 'title'); await down(); v = await till(v => v.learn === 'gun'); await wait(1500); const e = await st(); await up(); chk(k + ' 제목 뒤에도 누르고 있던 쪽으로 걸어진다', Math.hypot(e.x - v.x, e.z - v.z), Math.hypot(e.x - v.x, e.z - v.z) > 0.5 || e.learn !== 'gun'); return c.close();
+    }
     await shot('0'); if (k === 'L') { await hit('#dark'); } else { chk(k + ' 제목과 부제', await p.evaluate(() => ['#title', '#sub', '#copy'].map(q => { const e = document.querySelector(q), r = e.getBoundingClientRect(); return [e.textContent, r.width > 20 && r.bottom <= innerHeight]; })), true); await hit('#go'); await till(v => v.op === 'lift'); await wait(700); if (k === 'S') await p.evaluate(() => { const q = document.querySelector('#learnX'); q.click(); q.click(); }); else await hit('#learnX'); await till(v => !v.op); }
     if (k === 'S') {
       let v = await st(); chk('S 두 번 연달아 누른 건너뛰기는 튜토리얼까지 넘기지 않는다', v.on, v.on); await till(v => v.learn === 'move'); await wait(300); await hit('#learnX'); await wait(1500); v = await st(); await shot('skip'); chk('S 건너뛰면 바로 1단계', [v.on, v.foes.length, v.hyd.length, v.learn], !v.on && v.foes.length === 4 && v.hyd.length === 2 && !v.learn);
@@ -53,6 +61,6 @@ const ID = ['move', 'aim', 'gun', 'swap', 'fill'];
     await step(4, async () => { await till(v => v.water < 1); await wait(500); await shot('5_dry'); const v = await st(); await walk(v.hyd[0][0], v.hyd[0][2], 1.3, v => v.learn !== 'fill' || v.water > 60); await till(v => v.learn === 'ok'); await wait(200); await shot('5_ok'); });
     const v = await till(v => !v.on); await wait(1300); await shot('6_real'); const s = await p.evaluate(() => { const d = GUGU.dbg; return { killed: d.S.killed, foes: GUGU.enemies().filter(e => !e.legal).length, air: d.S.air, rot: d.S.owned[1], say: document.querySelector('#sayT').textContent, save: JSON.parse(localStorage.gugu3), hyd: d.hyd.filter(h => h.on).length, mode: d.mode }; }); chk(k + ' 끝나면 진짜 비둘기가 온다', s, !v.on && s.foes === 4 && s.killed === 0 && s.air > 60 && s.rot && s.save.tv === 2 && s.save.tut === false && s.mode === 'play'); await c.close();
   }
-  const ALL = { L: ['L', 832, 384, false, '{"q":1,"snd":false}'], P: ['P', 384, 750, false, '{"q":0,"snd":false,"tut":false,"op":3}'], K: ['K', 960, 540, true, '{"q":0,"snd":false,"op":3}'], S: ['S', 832, 384, false, '{"q":0,"snd":false,"tut":false,"op":3}'] };
-  for (const two of [['L', 'S'], ['P', 'K']]) await Promise.all(two.filter(k => !only || only === k).map(k => run(...ALL[k]).catch(e => { bad++; console.log('멈춤', k, e.stack.slice(0, 500)); }))); await b.close(); srv.close(); console.log(bad ? '문제 ' + bad : '모두 통과'); process.exit(bad ? 1 : 0);
+  const ALL = { L: ['L', 832, 384, false, '{"q":1,"snd":false}'], P: ['P', 384, 750, false, '{"q":0,"snd":false,"tut":false,"op":3}'], K: ['K', 960, 540, true, '{"q":0,"snd":false,"op":3}'], S: ['S', 832, 384, false, '{"q":0,"snd":false,"tut":false,"op":3}'], H: ['H', 384, 750, false, '{"q":0,"snd":false,"op":3,"auto":false}'], W: ['W', 832, 468, true, '{"q":0,"snd":false,"op":3}'] };
+  for (const two of [['L', 'S'], ['P', 'K'], ['H', 'W']]) await Promise.all(two.filter(k => !only || only === k).map(k => run(...ALL[k]).catch(e => { bad++; console.log('멈춤', k, e.stack.slice(0, 500)); }))); await b.close(); srv.close(); console.log(bad ? '문제 ' + bad : '모두 통과'); process.exit(bad ? 1 : 0);
 })();

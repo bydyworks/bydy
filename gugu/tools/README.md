@@ -45,7 +45,7 @@
 - `python3 tools/cast.py <GLB 폴더> <이름>` 새 3D 악당 굽기
 - `node tools/tests/<이름>.js` 검사(Playwright 필요). 스크린샷은 `tools/tests/out/`
 - `node tools/tests/maps.js home|night|office|lane|city|sub|school|alley|roof|plant [x,y,z,yaw ...]` 지도 점검: 길이 다 이어지나, 끼는 곳이 없나, 사진
-- `node tools/tests/learn.js [L|P|K|S]` 튜토리얼을 진짜 터치와 마우스로 끝까지 해 보기(가로, 세로, PC, 건너뛰기), `node tools/tests/learn3.js [몇 곳]` 튜토리얼 자리 검사(빨리 감기), `node tools/tests/fixes.js` 낭떠러지·다리·보스 길 검사(빨리 감기)
+- `node tools/tests/learn.js [L|P|K|S|H|W]` 튜토리얼을 진짜 터치와 마우스로 끝까지 해 보기(가로, 세로, PC, 건너뛰기, 앞으로 꾹 누른 채 시작하기), `node tools/tests/learn3.js [몇 곳]` 튜토리얼 자리 검사(빨리 감기), `node tools/tests/fixes.js` 낭떠러지·다리·보스 길 검사(빨리 감기)
 - `node tools/tests/sound.js [fx|mus]` 소리 파일을 다 받나, 모든 소리가 오류 없이 나나, 크기가 넘치지 않나. 녹음은 `out/snd_*.wav`
 - `node tools/tests/water.js [가로x세로] [pc]` 소화전과 물통: 얼마 남았든 채워지나, 채우면 사라져 새 자리에 나오나, 총 위 알림이 뜨나, 바닥나면 찔끔 나오나
 - `node tools/tests/view.js <단계> <이름> "x,z,yaw,pitch;…" [화질]` 어느 단계든 정한 자리에서 그림 찍기

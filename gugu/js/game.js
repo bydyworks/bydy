@@ -789,7 +789,7 @@
   function gateMake() { if (gate) return; gate = new THREE.Group(); const m = o => new THREE.MeshBasicMaterial({ color: 0xffe14f, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }); gate.add(new THREE.Mesh(new THREE.RingGeometry(0.95, 1.3, 28).rotateX(-Math.PI / 2).translate(0, 0.05, 0), m(0.95)), new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 3.4, 20, 1, true).translate(0, 1.7, 0), m(0.22))); gate.renderOrder = 5; scene.add(gate); }
   // from: 몇 번째 걸음부터. tale: 끝나고 진짜 비둘기가 올 때 할 말
   function startLearn(from = 0, tale = '') {
-    I.reset(); noFoe(); hydOff(); fount.on = 0; fount.t = 1e9; for (const j of fount.jets) j.visible = false;
+    noFoe(); hydOff(); fount.on = 0; fount.t = 1e9; for (const j of fount.jets) j.visible = false;
     gateMake(); les = { i: from - 1, wait: 0.5, go: null, tale, idle: 9, t0: performance.now() }; document.body.dataset.learn = 'ok';
   }
   const line = () => { $('learnS').innerHTML = LES[les.i].d(); };
@@ -806,7 +806,7 @@
   function handStep(raw) { const k = document.body.dataset.learn, busy = k === 'move' ? Math.abs(I.f) + Math.abs(I.s) > 0.2 : k === 'aim' && Math.abs(P.yaw - les.yaw) > 0.002; les.yaw = P.yaw; les.idle = busy ? 0 : les.idle + raw; show('hand', 'cls', I.touch && les.idle > 1.2 && HAND[k] || ''); }
   // 오프닝의 두 장면(물총까지 걷기, 첫 담배 끄기)이 첫 두 걸음이다. 제목이 터지기 전에 비켜 준다
   const OPAT = { gun: 0, aim: 1, title: 2 };
-  function openLearn(raw) { const k = OPAT[Op.at] ?? -1; if (k > les.to) { if (k) cheer(true); les.to = k; les.wait = k > 1 ? 0.45 : 0.9; } if (les.wait > 0 && (les.wait -= raw) <= 0) { if (k < 2) panel(k); else { $('learn').className = 'hidden'; delete document.body.dataset.learn; } } }
+  function openLearn(raw) { const k = OPAT[Op.at] ?? -1; if (k > les.to) { if (k) { if (les.i < k - 1) panel(k - 1); cheer(true); } les.to = k; les.wait = k > 1 ? 0.45 : 0.9; } if (les.wait > 0 && (les.wait -= raw) <= 0) { if (k < 2) panel(k); else { $('learn').className = 'hidden'; delete document.body.dataset.learn; } } }
   function stepLearn(dt, raw) {
     S.air = 100; if (les.op) { if (les.teach) { openLearn(raw); handStep(raw); } return Op.step(dt, raw); }
     handStep(raw); gate.scale.setScalar(1 + Math.sin(S.time * 5) * 0.06); if (les.wait > 0) { if ((les.wait -= raw) <= 0) nextLes(); return; }
@@ -1095,7 +1095,7 @@
   // 오프닝이 끝난 그 자리에서 1단계가 시작된다
   function stageGo(skip) {
     const from = les && les.to > 0 ? les.to : 0; opt.op = 3; keep(); learnOff(); noFoe(); H.clear(); fresh(); Object.assign(S, { time: 0, complaints: 0, combo: 0, wave: 0, spitN: 0, spitC: 0 }); quiet = noiseT = waveT = 0; eyeY = P.y; hydStart(); bombReset(); item('rotary', G.SPOTS.rotary); extT = EXT.first; sayT = 0; $('say').className = ''; const more = '뭐야, 한 마리가 아니었어?';
-    if (lesson()) return startLearn(from, skip ? G.STAGES[FIRST].say : more); if (skip) say(G.STAGES[FIRST].say); wave(true); play('wave'); if (!skip) later(0.7, () => say(more));
+    if (skip) I.reset(); if (lesson()) return startLearn(from, skip ? G.STAGES[FIRST].say : more); if (skip) say(G.STAGES[FIRST].say); wave(true); play('wave'); if (!skip) later(0.7, () => say(more));
   }
   async function boot() {
     await document.fonts.load('700 38px Galmuri11', '금연구역구구').catch(() => {}); const pct = p => { $('loadT').textContent = '불러오는 중 ' + Math.round(p * 100) + '%'; $('loadF').className = ''; $('loadF').style.width = p * 100 + '%'; }; pct(0); await Promise.all([G.loadTextures(), G.loadModels(pct)]);
