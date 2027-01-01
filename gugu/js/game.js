@@ -526,10 +526,10 @@
   // 보너스 단계를 시작하고 잠깐 뒤, 들고 있던 소총이 기관총으로 바뀐다
   let upT = 0; function stepUp(dt) { if (upT > 0 && (upT -= dt) <= 0) { S.owned[1] = false; S.owned[GAT] = true; take(GAT); Gd.sp = 1; S.water = 100; play('gift'); flashV = 1; buzz([30, 30, 90]); toast('소총 업그레이드! ' + Gd.W.name, 'good', 3); } }
   // 새 물총은 빛기둥 아래 떠 있다
-  const haloG = [new THREE.RingGeometry(0.72, 0.95, 32).rotateX(-Math.PI / 2).translate(0, 0.05, 0), new THREE.CylinderGeometry(0.8, 0.8, 1, 24, 1, true).translate(0, 0.5, 0)];
+  let haloM = null; const haloG = [new THREE.RingGeometry(0.72, 0.95, 32).rotateX(-Math.PI / 2).translate(0, 0.05, 0), new THREE.CylinderGeometry(0.8, 0.8, 1, 24, 1, true).translate(0, 0.5, 0)];
   function beacon(a, at) {
-    const g = new THREE.Group(), M = [0, 1].map(k => new THREE.ShaderMaterial({ uniforms: { time: G.shared.time }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying vec3 vP,vN,vE; void main(){ vP=position; vN=normalMatrix*normal; vec4 e=modelViewMatrix*vec4(position,1.); vE=-e.xyz; gl_Position=projectionMatrix*e; }', fragmentShader: k ? 'varying vec3 vP,vN,vE; void main(){ float f=abs(dot(normalize(vN),normalize(vE))); gl_FragColor=vec4(vec3(1.,.84,.3)*f*f*pow(1.-vP.y,1.7)*.34,1.); }' : 'uniform float time; varying vec3 vP; void main(){ gl_FragColor=vec4(vec3(1.,.84,.3)*(.65+.35*sin(time*6.)),1.); }' }));
-    M.forEach((m, k) => { const o = new THREE.Mesh(haloG[k], m); if (k) o.scale.y = 3.4; o.renderOrder = 5; g.add(o); }); g.position.set(...at); scene.add(g); const f = a.free; a.glow = g; a.free = () => { g.removeFromParent(); M.forEach(o => o.dispose()); f.call(a); };
+    const g = new THREE.Group(), M = haloM ??= [0, 1].map(k => new THREE.ShaderMaterial({ uniforms: { time: G.shared.time }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying vec3 vP,vN,vE; void main(){ vP=position; vN=normalMatrix*normal; vec4 e=modelViewMatrix*vec4(position,1.); vE=-e.xyz; gl_Position=projectionMatrix*e; }', fragmentShader: k ? 'varying vec3 vP,vN,vE; void main(){ float f=abs(dot(normalize(vN),normalize(vE))); gl_FragColor=vec4(vec3(1.,.84,.3)*f*f*pow(1.-vP.y,1.7)*.34,1.); }' : 'uniform float time; varying vec3 vP; void main(){ gl_FragColor=vec4(vec3(1.,.84,.3)*(.65+.35*sin(time*6.)),1.); }' }));   // 한 번 만들어 계속 쓴다(떨어질 때마다 새로 만들면 그때마다 멈칫한다)
+    M.forEach((m, k) => { const o = new THREE.Mesh(haloG[k], m); if (k) o.scale.y = 3.4; o.renderOrder = 5; g.add(o); }); g.position.set(...at); scene.add(g); const f = a.free; a.glow = g; a.free = () => { g.removeFromParent(); f.call(a); };
   }
   const met = [];   // 이미 이름을 알려 준 새 물총
   function stepItems(dt) {
@@ -740,7 +740,7 @@
   function freeSpot(last) { const all = Object.entries(G.ZONES).filter(([k]) => k !== 'booth').flatMap(([, v]) => v).filter(q => q !== last && !inB(q[0], q[1], 1) && Rd.inside(q[1])), D = q => Math.hypot(q[0] - P.x, q[1] - P.z), ok = all.filter(q => D(q) > 9 && D(q) < 26); return (ok.length ? ok : all)[R() * (ok.length || all.length) | 0]; }
   function bombRise(at) {
     if (!at && !(at = freeSpot(bombLast))) return void (bombT = 1);   // 나아가는 단계에서 연기 벽이 바짝 붙으면 놓을 자리가 없을 수 있다
-    bombLast = at; const g = bombMesh(), ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.68, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xc9a2ff, transparent: true, opacity: 0.85, depthWrite: false })), y = W.floorAt(at[0], at[1]); g.position.set(at[0], y + 0.8, at[1]); ring.position.set(at[0], y + 0.05, at[1]); scene.add(g, ring); bomb = { g, ring, x: at[0], y, z: at[1] };
+    bombLast = at; const g = bombMesh(), ring = new THREE.Mesh(spkRG, bombRM), y = W.floorAt(at[0], at[1]); g.position.set(at[0], y + 0.8, at[1]); ring.position.set(at[0], y + 0.05, at[1]); scene.add(g, ring); bomb = { g, ring, x: at[0], y, z: at[1] };
   }
   function bombOff() { if (bomb) { bomb.g.removeFromParent(); bomb.ring.removeFromParent(); bomb = null; } }
   function bombReset() { bombOff(); for (const b of flying) b.g.removeFromParent(); for (const b of blasts) b.m.removeFromParent(); flying = []; blasts = []; bombLast = null; I.bomb = false; }
@@ -776,7 +776,7 @@
 
   // ---------- 던지는 스프링클러 ----------
   // 물폭탄처럼 맵에 하나씩 나타나 줍고 던진다(2027-01-02 DY 요청). 먹자골목에서 처음 나오고 그 뒤 모든 단계에 나온다. 떨어진 뒤의 움직임은 arms.js
-  const SPK = { max: 2 }; let spk = null, spkOn = false, spkT = 0, spkLast = null; const spkRG = new THREE.RingGeometry(0.5, 0.68, 20).rotateX(-Math.PI / 2), spkRM = new THREE.MeshBasicMaterial({ color: 0x7be07a, transparent: true, opacity: 0.85, depthWrite: false });
+  const SPK = { max: 2 }; const bombRM = new THREE.MeshBasicMaterial({ color: 0xc9a2ff, transparent: true, opacity: 0.85, depthWrite: false }); let spk = null, spkOn = false, spkT = 0, spkLast = null; const spkRG = new THREE.RingGeometry(0.5, 0.68, 20).rotateX(-Math.PI / 2), spkRM = new THREE.MeshBasicMaterial({ color: 0x7be07a, transparent: true, opacity: 0.85, depthWrite: false });
   function spkRise(at) {
     if (!at && !(at = freeSpot(spkLast))) return void (spkT = 1);
     spkLast = at; const ring = new THREE.Mesh(spkRG, spkRM), y = W.floorAt(at[0], at[1]); ring.position.set(at[0], y + 0.05, at[1]); scene.add(ring); spk = { a: Ar.spkProp(), ring, x: at[0], y, z: at[1], t: 0 };
