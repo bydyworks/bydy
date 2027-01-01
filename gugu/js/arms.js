@@ -154,7 +154,8 @@
   // 던진다. e: 겨눈 비둘기(그 코앞에 떨어진다). 없으면 보는 쪽 아홉 걸음 앞. 벽, 물건, 낭떠러지에 걸리면 내 쪽으로 당기고, 놓을 데가 없으면 false
   X.cast = (ax, az, e) => {
     if (e) { const d = flat(e, P) || 1; ax = (e.x - P.x) / d; az = (e.z - P.z) / d; } const top = (e ? Math.max(e.y, P.y) : P.y) + 1.3; let l = e ? Math.max(1.4, flat(e, P) - e.r - 0.9) : Math.min(9, W.ray(P.x, P.y + 0.9, P.z, ax, 0, az, 10).t - 0.5), x = 0, y = 0, z = 0;
-    for (; l > 0.5; l -= 0.4) { x = P.x + ax * l; z = P.z + az * l; y = W.floorAt(x, z, top); if (y > -5 && W.overlap(x, y + 0.03, z, 0.25, 0.5) < 0) break; } if (l <= 0.5) { x = P.x; z = P.z; y = W.floorAt(x, z, P.y + 0.3); if (y < -5) return false; l = 0.5; }
+    for (; l > 0.5; l -= 0.4) { x = P.x + ax * l; z = P.z + az * l; y = W.floorAt(x, z, top); if (y > -5 && W.overlap(x, y + 0.03, z, 0.25, 0.5) < 0) break; } if (e && Math.abs(y - e.y) > 1.9) for (const o of [e.r + 0.6, 0.3, 0, -e.r - 0.6]) { const q = flat(e, P) - o, u = P.x + ax * q, v = P.z + az * q, f = W.floorAt(u, v, e.y + 1.3); if (Math.abs(f - e.y) < 1.9 && W.overlap(u, f + 0.03, v, 0.25, 0.5) < 0) { l = q; x = u; y = f; z = v; break; } }   // 높은 자리 끝에 선 비둘기에게는 그 자리 위에 놓는다
+    if (l <= 0.5) { x = P.x; z = P.z; y = W.floorAt(x, z, P.y + 0.3); if (y < -5) return false; l = 0.5; }
     while (sps.length >= MAXS) spOff(sps.find(q => q.st === 'off') || sps.find(q => !busy(q)) || sps[0]); const b = take('sprink', 5, 0.8), h = take('sprinkh', 5, 0), m = arms.pop(); m.visible = false;
     sps.push({ a: b, h, m, st: 'fly', t: 0, T: clamp(l / 13, 0.28, 1.2), up: 0.5 + l * 0.09, x0: P.x + ax * 0.5, y0: P.y + 1.4, z0: P.z + az * 0.5, x, y, z, an: Math.atan2(-ax, -az), k: 0, tk: 0, n: 0, fall: 0 }); c.play('spring'); c.buzz(20); return true;
   };

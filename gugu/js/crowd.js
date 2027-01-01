@@ -53,7 +53,7 @@
     for (const a of X.posts) for (const b of X.posts) if (a.x < b.x && a.z === b.z) { a.gate = b.gate = { z: a.z, ps: [a, b], done: false }; X.gates.push(a.gate); }
     for (let z = 74; z > D.z1 + 1; z -= 3.7 + R() * 1.5) { const l = lane(), b = X.posts.find(q => Math.abs(q.z - z) < 0.8), q = b ? b.z + 0.9 : z; man(q, l); }
     roof.scale.set(D.half * 2 + 0.1, 1, D.z0 - D.z1); roof.position.set(D.c, 3.05, (D.z0 + D.z1) / 2); gate.scale.set(D.half * 2.1, 5.2, 1); gate.position.set(D.c, 0, D.z1 - 0.4); for (let i = 0; i < NS; i++) sa.setY(i, R());
-    const E = $('road'); E.classList.remove('hidden', 'late', 'clk'); $('roadA').textContent = '골목'; $('roadZ').innerHTML = c.S.owned[c.gold] ? '회사' : '<i class="gatI"></i>';   // 막대 끝에 상이 보인다
+    const E = $('road'); E.classList.remove('hidden', 'late', 'clk'); $('roadA').textContent = '골목'; $('roadZ').textContent = '회사';
     $('clock').className = ''; tock = 0; X.ticks = 0; $('roadS').style.width = '0%'; $('roadG').replaceChildren(...X.gates.map(k => { const i = document.createElement('i'); i.style.left = pct(k.z) + '%'; return i; })); bar(); paint(0);
   };
   const pct = z => clamp((G.START.z - z) / (G.START.z - D.exit) * 100, 0, 100);
