@@ -33,7 +33,8 @@
   // ---------- 총에 달린 물통 ----------
   // 반지름, 길이, 주둥이 자리, 기울기(총 기준). 주둥이가 앞, 바닥이 플레이어 쪽으로 눕는다. view가 false면 길에 놓인 총이다. cut: 구운 모델에서 뗄 자리. neck: 통과 총을 잇는 파란 목의 길이
   const B = [0.07, 0.36, 0.82], LIE = Math.PI / 2;
-  X.GUN = { pump: { r: 0.045, h: 0.185, at: [0, 0.09, -0.005], rot: [LIE, 0, 0], cut: [-0.06, 0.045, -0.02, 0.06, 0.2, 0.2], neck: 0.03 }, rotary: { r: 0.038, h: 0.17, at: [-0.085, 0.115, -0.02], rot: [LIE, 0, 0], neck: 0.03 } };
+  X.GUN = { pump: { r: 0.045, h: 0.185, at: [0, 0.09, -0.005], rot: [LIE, 0, 0], cut: [-0.06, 0.045, -0.02, 0.06, 0.2, 0.2], neck: 0.03 }, rotary: { r: 0.038, h: 0.17, at: [-0.085, 0.115, -0.02], rot: [LIE, 0, 0], neck: 0.03 },
+    cooker: { r: 0.036, h: 0.165, at: [-0.148, 0.012, -0.03], rot: [LIE, 0, 0], neck: 0.03 }, spring: { r: 0.036, h: 0.165, at: [0, 0.098, -0.06], rot: [LIE, 0, 0], neck: 0.03 }, bubble: { r: 0.034, h: 0.15, at: [0, 0.124, -0.06], rot: [LIE, 0, 0], neck: 0.03 } };   // 욕조총은 욕조가 물통이다(arms.js)
   X.onGun = (a, id, view = true) => {
     const c = X.GUN[id], o = new T3.Group(), wm = water(view), sm = shell(view), w = new T3.Mesh(jug(c.r, c.h, 24, 0.9), wm), s = new T3.Mesh(jug(c.r, c.h, 24), sm); w.frustumCulled = s.frustumCulled = false; s.renderOrder = 3; o.add(w, s); o.position.set(...c.at); o.rotation.set(...c.rot); a.mesh.add(o); a.tip = tip(a.m.frames[0]); if (c.cut) strip(a, c.cut);
     const nm = c.neck && solid(view); if (nm) o.add(new T3.Mesh(merge([[new T3.CylinderGeometry(0.0125, 0.0145, c.neck + 0.014, 14).translate(0, 0.007 - c.neck / 2, 0), B]]), nm));
@@ -50,6 +51,7 @@
   X.leakStep = dt => { for (const q of drops) if (q.t > 0) { q.t -= dt; q.vy -= 4.5 * dt; const p = q.o.position; p.x += q.vx * dt; p.y += q.vy * dt; p.z += q.vz * dt; const k = 1 + Math.min(0.9, Math.abs(q.vy) * 0.6); q.o.scale.set(q.r / Math.sqrt(k), q.r * k, q.r / Math.sqrt(k)); q.o.rotation.z = Math.atan2(-q.vx, Math.abs(q.vy) + 0.2) * Math.sign(q.vy); q.o.visible = q.t > 0; } };
   // 총 끝: 가장 앞쪽 점들의 가운데
   function tip(p) { let z = 9, n = 0; const t = V(0, 0, 0); for (let i = 2; i < p.length; i += 3) z = Math.min(z, p[i]); for (let i = 0; i < p.length; i += 3) if (p[i + 2] < z + 0.03) { t.x += p[i]; t.y += p[i + 1]; n++; } return t.set(t.x / n, t.y / n, z); }
+  X.tipOf = a => { a.tip = tip(a.m.frames[0]); };
   // 구운 총 모델에 붙어 있던 불투명한 통을 뗀다(상자 안의 면)
   function strip(a, [x0, y0, z0, x1, y1, z1]) { const m = a.m, p = m.frames[0], ix = m.idx, k = []; const inn = i => p[i * 3] > x0 && p[i * 3] < x1 && p[i * 3 + 1] > y0 && p[i * 3 + 1] < y1 && p[i * 3 + 2] > z0 && p[i * 3 + 2] < z1; for (let i = 0; i < ix.length; i += 3) if (!(inn(ix[i]) && inn(ix[i + 1]) && inn(ix[i + 2]))) k.push(ix[i], ix[i + 1], ix[i + 2]); a.mesh.geometry.setIndex(k); }
 })();

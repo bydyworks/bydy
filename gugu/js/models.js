@@ -94,7 +94,9 @@
   // 멈추거나 실패하면 한 번 더 받아 보고, 그래도 안 되면 대신 쓸 모양으로 게임을 이어 간다
   const D = window.GUGU_MODELS = window.GUGU_MODELS || {}, got = {}, WAIT = 40000;
   const tag = n => new Promise(ok => { const s = document.createElement('script'), end = v => { clearTimeout(t); ok(v); }, t = setTimeout(() => end(false), WAIT); s.onload = () => end(true); s.onerror = () => end(false); s.src = 'assets/m/' + n + '.js'; document.head.append(s); });
-  const fetchM = n => got[n] = got[n] || (async () => { for (let i = 0; i < 2 && !D[n]; i++) { if (i) await new Promise(r => setTimeout(r, 600)); await tag(n); } got[n] = null; return !!D[n]; })();
+  // 새 물총은 한 파일에 총과 따로 움직이는 부품이 함께 들어 있다 [대신 쓸 모양]
+  const GUNS = { cooker: ['weight'], tub: ['duck'], spring: ['sprink', 'sprinkh'], bubble: ['wand', 'fan'] }, FILE = {}; for (const g in GUNS) for (const q of GUNS[g]) FILE[q] = g;
+  const fetchF = n => got[n] = got[n] || (async () => { for (let i = 0; i < 2 && !D[n]; i++) { if (i) await new Promise(r => setTimeout(r, 600)); await tag(n); } got[n] = null; })(), fetchM = async n => { if (!D[n]) await fetchF(FILE[n] || n); return !!D[n]; };
   const has = n => G.MODELS[n] && !G.MODELS[n].sub, open = {};
   // 받아서 푼다. 푼 뒤에는 받은 글자를 버린다
   const load = n => open[n] = open[n] || (async () => { try { if (!has(n) && await fetchM(n)) { G.MODELS[n] = await unpack(D[n]); D[n] = 0; } } catch (e) { console.error(n, e); } open[n] = null; })();
@@ -106,8 +108,10 @@
   }
   G.stageModels = (i, step) => { const L = cast(i).filter(n => !has(n)); let k = 0; return L.length ? need(L, () => step && step(++k / L.length)) : null; };
   G.allModels = async () => { for (const i of G.ORDER) await G.stageModels(i); };
+  // 새 물총: 나오는 단계에서 처음 연다
+  G.gunModel = async id => { for (const n of [id, ...GUNS[id] || []]) if (!has(n)) { await load(n); if (!G.MODELS[n]) G.MODELS[n] = { ...G.MODELS[n === 'duck' ? 'bird' : n === id ? 'pump' : 'candy'], sub: true }; } };
   // 나머지는 차례로 하나씩 받아만 둔다. 푸는 일은 그 단계를 열 때 한다(노는 중에 끊기지 않게)
-  G.restModels = async () => { for (const i of G.ORDER) for (const n of cast(i)) if (!has(n) && !D[n]) await fetchM(n); };
+  G.restModels = async () => { for (const i of G.ORDER) for (const n of cast(i)) if (!has(n) && !D[n]) await fetchM(n); for (const n in GUNS) if (!has(n) && !D[n]) await fetchM(n); };
   G.loadModels = async step => {
     const mk = { pigeon: procPigeon, bird: procBird, hydrant: procHydrant, candy: procCandy, mop: procMop, ...procGun };
     G.MODELS = {}; mk.truck = () => assemble([{ g: bx(2, 2.2, 5.2), c: 9, at: [0, 1.2, 0], k: 'a' }], still, [0, 0, 0]);
