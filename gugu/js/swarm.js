@@ -25,11 +25,12 @@
     });
   }
   const set = d => { d.leaf[0].rotation.y = -d.a; d.leaf[1].rotation.y = d.a; };
+  const loud = (d, ...a) => { G.audio.must = true; G.audio.at(d.x, d.z, ...a); G.audio.must = false; };   // 문소리는 떼가 온다는 신호라 꼭 들려야 한다
   const dust = (d, n, v) => { for (let i = 0; i < n; i++) { const s = (R() * 2 - 1) * d.w, y = R() * d.h; FX.p(d.x + d.dz * s, y, d.z + d.dx * s, d.dx * v * R() + (R() - 0.5) * 2, 0.3 + R(), d.dz * v * R() + (R() - 0.5) * 2, 0.9 + R() * 0.7, 0.5 + R() * 0.5, 0.78, 0.74, 0.68, 0.5, 1, 0, 1.2); } };
   function stepDoor(d, dt) {
     if (d.st === 'knock') {
-      const n0 = d.t / 0.3 | 0; d.t += dt; if ((d.t / 0.3 | 0) !== n0 || d.t === dt) { G.audio.at(d.x, d.z, 'bonk', 1.1); dust(d, 4, 1.5); c.shake(0.25); } const k = Math.sin(d.t * 46) * 0.05 * Math.exp(-((d.t % 0.3) * 9)); d.a = Math.abs(k); d.g.position.y = 0; set(d);
-      if (d.t > 0.95) { d.st = 'open'; d.t = 0; d.v = 26; d.out = d.n; W.door(d.k, false); G.audio.at(d.x, d.z, 'burst2', 1.2); G.audio.at(d.x, d.z, 'clang', 0.8); dust(d, 26, 9); c.shake(0.85); c.buzz([50, 20, 70]); c.pop(d.x + d.dx * 0.4, 2, d.z + d.dz * 0.4, '쾅!'); }
+      const n0 = d.t / 0.3 | 0; d.t += dt; if ((d.t / 0.3 | 0) !== n0 || d.t === dt) { loud(d, 'bonk', 1.1); dust(d, 4, 1.5); c.shake(0.25); } const k = Math.sin(d.t * 46) * 0.05 * Math.exp(-((d.t % 0.3) * 9)); d.a = Math.abs(k); d.g.position.y = 0; set(d);
+      if (d.t > 0.95) { d.st = 'open'; d.t = 0; d.v = 26; d.out = d.n; W.door(d.k, false); loud(d, 'burst2', 1.2); loud(d, 'clang', 0.8); dust(d, 26, 9); c.shake(0.85); c.buzz([50, 20, 70]); c.pop(d.x + d.dx * 0.4, 2, d.z + d.dz * 0.4, '쾅!'); }
     } else if (d.st === 'open') { d.t += dt; const s = Math.min(dt, 0.033); d.v += (-(d.a - 2.86) * 90 - d.v * 9) * s; d.a = Math.max(0, d.a + d.v * s); if (d.a > 2.98) { d.a = 2.98; d.v *= -0.35; } set(d); }
   }
   function knock(i, n) { const d = doors[i]; if (!d || d.st !== 'shut') return; d.st = 'knock'; d.t = 0; d.n = n; }
@@ -44,7 +45,7 @@
   }
   function stepArc(dt) {
     if (!arc || !arc.visible) return; arc.t += dt; const k = arc.t / (arc.spin ? 0.42 : 0.32); if (k >= 1) { arc.visible = false; return; } const P = c.P, h = arc.half[+arc.spin], a = arc.yaw + arc.dir * (-h + 2 * h * Math.min(1, k * 1.25)), r = arc.r; arc.position.set(P.x, P.y + 1.02, P.z); arc.mat.uniforms.k.value = k; arc.mat.uniforms.f.value = arc.t;
-    for (let i = 0; i < 3; i++) { const q = r * (0.6 + R() * 0.45); FX.p(P.x - Math.sin(a) * q, P.y + 0.9 + R() * 0.4, P.z - Math.cos(a) * q, -Math.sin(a) * 5 + (R() - 0.5) * 3, 1.5 + R() * 2.5, -Math.cos(a) * 5 + (R() - 0.5) * 3, 0.4, 0.045 + R() * 0.05, 0.75, 0.94, 1, 0.95, 0, 11); }
+    for (arc.n = Math.min(4, (arc.n || 0) + dt * 110); arc.n >= 1; arc.n--) { const q = r * (0.6 + R() * 0.45); FX.p(P.x - Math.sin(a) * q, P.y + 0.9 + R() * 0.4, P.z - Math.cos(a) * q, -Math.sin(a) * 5 + (R() - 0.5) * 3, 1.5 + R() * 2.5, -Math.cos(a) * 5 + (R() - 0.5) * 3, 0.4, 0.045 + R() * 0.05, 0.75, 0.94, 1, 0.95, 0, 11); }
   }
   // 한 번 휘두를 때마다 좌우가 바뀌고, 이어서 네 번째는 한 바퀴 돈다
   X.swing = () => {
@@ -71,10 +72,11 @@
 
   // ---------- 떼 ----------
   X.reset = (ctx) => {
-    c = ctx; D = G.SWARM; X.on = !!D; G.input.mash = X.on; if (arc) arc.visible = false; $('bomb').classList.remove('gauge'); if (!X.on) { X.mopC = null; return; } if (!doors.length) build(); X.mopC = MOP; X.n = X.bowls = X.swings = X.pow = X.drops = X.can = 0; X.due = RULE.drop - 12; X.turnD = 'ext'; t = 0; lastSwing = 9; best = tip = held = 0; gz = ''; told = false;
+    c = ctx; D = G.SWARM; X.on = !!D; G.input.mash = X.on; if (arc) arc.visible = false; if (!X.on) { X.mopC = null; return; } if (!doors.length) build(); X.mopC = MOP; X.n = X.bowls = X.swings = X.pow = X.drops = X.can = 0; X.due = RULE.drop - 12; X.turnD = 'ext'; t = 0; lastSwing = 9; best = tip = held = 0; gz = ''; told = false;
     for (const d of doors) { d.st = 'shut'; d.t = d.a = d.v = d.out = 0; set(d); W.door(d.k, true); } X.next = 0; X.cool = 0; X.turn = 0;
   };
   X.best = () => best;
+  X.still = () => { if (arc) arc.visible = false; };   // 단계가 끝나면 허공에 물살이 멈춰 있지 않게
   // 소화기를 들었으면 대걸레를 누르고 있어도 소화기가 나간다: 앞쪽 가까이에 떼가 있을 때만(없으면 대걸레)
   X.ahead = () => { const P = c.P, sn = -Math.sin(P.yaw), cs = -Math.cos(P.yaw); return X.on && c.foes().some(e => { const x = e.x - P.x, z = e.z - P.z, d = Math.hypot(x, z); return d < 10.5 && (x * sn + z * cs) / (d || 1) > 0.66; }); };
   // 방 안쪽을 벗어나지 않는다(열린 문 뒤의 복도로는 못 들어간다)
@@ -92,7 +94,7 @@
     const top = den.total - 1, live = c.foes().length, cap = RULE.cap[0] + (RULE.cap[1] - RULE.cap[0]) * Math.min(1, den.killed / 60), P = c.P; X.cool -= dt;
     if (den.made < top && X.cool <= 0) {
       const burst = doors.find(d => d.out > 0), near = d => Math.hypot(d.x - P.x, d.z - P.z) < 2.4; if (burst) { burst.out--; X.cool = RULE.rush; if (live < cap + 4) out(burst, den); }
-      else if (live < cap) { const L = doors.filter(d => d.st === 'open' && !near(d)); X.cool = live < cap * 0.5 ? RULE.rush : RULE.gap; if (L.length) { const sn = Math.sin(P.yaw), cs = Math.cos(P.yaw), ah = d => ((P.x - d.x) * sn + (P.z - d.z) * cs) / (Math.hypot(d.x - P.x, d.z - P.z) || 1); out(R() < 0.6 ? L.reduce((a, b) => ah(b) > ah(a) ? b : a) : L[R() * L.length | 0], den); } }   // 열에 여섯은 보고 있는 쪽 문에서 나온다
+      else if (live < cap) { const O = doors.filter(d => d.st === 'open'), N = O.filter(d => !near(d)), L = N.length ? N : O; X.cool = live < cap * 0.5 ? RULE.rush : RULE.gap; if (L.length) { const sn = Math.sin(P.yaw), cs = Math.cos(P.yaw), ah = d => ((P.x - d.x) * sn + (P.z - d.z) * cs) / (Math.hypot(d.x - P.x, d.z - P.z) || 1); out(R() < 0.6 ? L.reduce((a, b) => ah(b) > ah(a) ? b : a) : L[R() * L.length | 0], den); } }   // 열에 여섯은 보고 있는 쪽 문에서 나온다
     }
     fillPow(); const g = Math.round(X.pow * 100) + '%'; if (g !== gz) { gz = g; $('bomb').style.setProperty('--g', g); }
   };

@@ -1,7 +1,7 @@
 // 물방울, 연기, 깃털, 물줄기, 젖은 자국, 연기 고리
 (() => {
   'use strict';
-  const G = window.GUGU, R = Math.random, MAX = 1400, T3 = THREE;
+  const G = window.GUGU, R = Math.random, MAX = 2200, T3 = THREE;
   let pts, cur = 0; const P = [];
   const pos = new Float32Array(MAX * 3), col = new Float32Array(MAX * 4), sz = new Float32Array(MAX * 2);
   const FX = G.fx = { tracers: [], decals: [] };
@@ -44,7 +44,7 @@
   };
   FX.steam = (x, y, z) => { for (let i = 0; i < 5; i++) FX.p(x + j(0.1), y, z + j(0.1), j(0.5), 1.4 + R() * 1.4, j(0.5), 0.4 + R() * 0.4, 0.1, 1, 1, 1, 0.26, 1, -0.6, 0.35); };
   // 처치 순간: 번쩍임 + 맞은 반대편으로 터져 나가는 물보라
-  FX.burst = (x, y, z, dx, dz) => { FX.p(x, y, z, 0, 0, 0, 0.07, 0.34, 1, 1, 1, 0.9); for (let i = 0; i < 26; i++) { const s = 4 + R() * 7; FX.p(x, y + j(0.3), z, dx * s + j(4), 1 + R() * 3.5, dz * s + j(4), 0.35 + R() * 0.35, 0.02 + R() * 0.045, 0.72, 0.95, 1, 0.9, 0, 11); } };
+  FX.burst = (x, y, z, dx, dz, n = 26) => { FX.p(x, y, z, 0, 0, 0, 0.07, 0.34, 1, 1, 1, 0.9); for (let i = 0; i < n; i++) { const s = 4 + R() * 7; FX.p(x, y + j(0.3), z, dx * s + j(4), 1 + R() * 3.5, dz * s + j(4), 0.35 + R() * 0.35, 0.02 + R() * 0.045, 0.72, 0.95, 1, 0.9, 0, 11); } };
   FX.feathers = (x, y, z, dx, dz, n, puff = 10) => {
     for (let i = 0; i < n; i++) { const g = 0.45 + R() * 0.5, k = R() < 0.2; FX.p(x + j(0.25), y + j(0.4), z + j(0.25), dx * R() * 3 + j(3.2), 1 + R() * 4, dz * R() * 3 + j(3.2), 1.2 + R() * 1.6, 0.13 + R() * 0.12, k ? 0.35 : g, k ? 0.6 : g, k ? 0.5 : g * 1.06, 1, 2, 2.6, 0, 2.6); }
     for (let i = 0; i < puff; i++) FX.p(x + j(0.3), y + j(0.5), z + j(0.3), j(2.4), j(1.5) + 0.8, j(2.4), 0.35 + R() * 0.35, 0.5, 0.92, 0.95, 0.97, 0.7, 1, 0, 1.6, 2);

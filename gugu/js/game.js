@@ -107,7 +107,7 @@
 
   function kill(e, dx, dz, k, head, mop, dry) {
     const T = e.T;
-    e.st = 'dead'; e.t = 0; e.a.play('die', true); const h = Math.hypot(dx, dz) || 1, f = clamp(k, 3.5, 9); e.vx = dx / h * f; e.vz = dz / h * f; e.vy = 3.2 + f * 0.2; e.ground = false; e.yaw = Math.atan2(-dx, -dz); e.dir = e.yaw; if (Sw.on) Sw.fly(e, dx, dz, k, mop); FX.burst(e.x, e.y + e.h * 0.62, e.z, dx / h, dz / h);
+    e.st = 'dead'; e.t = 0; e.a.play('die', true); const h = Math.hypot(dx, dz) || 1, f = clamp(k, 3.5, 9); e.vx = dx / h * f; e.vz = dz / h * f; e.vy = 3.2 + f * 0.2; e.ground = false; e.yaw = Math.atan2(-dx, -dz); e.dir = e.yaw; if (Sw.on) Sw.fly(e, dx, dz, k, mop); FX.burst(e.x, e.y + e.h * 0.62, e.z, dx / h, dz / h, Sw.on ? 12 : 26);
     e.a.mouth(tmp); FX.spark(tmp.x, tmp.y, tmp.z, 9); if (!Sw.on) FX.steam(tmp.x, tmp.y, tmp.z); FX.feathers(e.x, e.y + e.h * 0.6, e.z, dx, dz, Sw.on ? 4 : 10, Sw.on ? 1 : 10);
     e.hid = e.gh = 0; if (e.T.vape && !e.broke && !dry) { e.zp = 0.7; play('zap', 0.8); chain(e, 0); pops1(e); } if (e === boss && !T.boss) { boss = null; $('boss').classList.add('hidden'); }
     S.killed++; S.combo = S.comboT > 0 ? S.combo + 1 : 1; S.comboT = Sw.on ? 2 : den ? 4 : 6; if (den) denKill(e); if (les && les.op) Op.killed(e);
@@ -263,7 +263,7 @@
     if (e.legal) { e.calmT = Math.max(0, e.calmT - dt); if (e.calmT <= 0.9) a.play('idle'); }
     else if (e.st === 'bub') { Ar.float(e, dt); return draw(e, dt); }
     else if (e.st === 'dead') {
-      e.vy -= GRAV * dt; W.move(e, dt); if (e.ground) { e.vx *= 1 - 6 * dt; e.vz *= 1 - 6 * dt; } if (Sw.on && !T.boss) { if (!e.ground) e.yaw += e.spin * dt; Sw.bowl(e); } if (e.t > (T.boss ? 1.4 : Sw.on ? 0.7 : den ? 0.55 : 0.8)) return poof(e); FX.p(e.x, e.y + 0.8, e.z, R() - 0.5, 0, R() - 0.5, 0.4, 0.06, 0.5, 0.9, 1);
+      e.vy -= GRAV * dt; W.move(e, dt); if (e.ground) { e.vx *= 1 - 6 * dt; e.vz *= 1 - 6 * dt; } if (Sw.on && !T.boss) { if (!e.ground) e.yaw += e.spin * dt; Sw.bowl(e); } if (e.t > (T.boss ? 1.4 : Sw.on ? 0.7 : den ? 0.55 : 0.8)) return poof(e); if (R() < dt * (Sw.on ? 25 : 60)) FX.p(e.x, e.y + 0.8, e.z, R() - 0.5, 0, R() - 0.5, 0.4, 0.06, 0.5, 0.9, 1);
     } else if (e.st === 'drop') { e.y -= 11 * dt; e.yaw += 7 * dt; a.play('run'); if (R() < 0.4) FX.p(e.x, e.y + 1, e.z, R() - 0.5, 2, R() - 0.5, 0.8, 0.14, 0.7, 0.72, 0.75, 1, 2, 0); const f = W.floorAt(e.x, e.z, 3.5); if (e.y <= f) { e.y = f; e.st = 'smoke'; e.t = 0; e.see = true; for (let i = 0; i < 8; i++) FX.smoke(e.x + R() - 0.5, f + 0.1, e.z + R() - 0.5, 1.6, 0.5); play('land'); if (T.boss) shake = 1; } }
     else {
       const see = d < 28 && (!((G.tick + (e.home[0] | 0)) & 7) ? (e.low = false, e.see = clearTo(e, e.y + Math.min(3, e.h * 0.83)) || !!T.boss && (e.low = clearTo(e, e.y + 1.2))) : e.see), was = e.st;
@@ -494,7 +494,7 @@
   const facingAt = q => { const x = q[0] - P.x, z = q[1] - P.z; return (-Math.sin(P.yaw) * x - Math.cos(P.yaw) * z) / (Math.hypot(x, z) || 1); };   // 보고 있는 쪽이면 1
   let flashV = 0, hitKind = '';
   let mopC = MOP;   // 지금 휘두르는 법. 너구리굴에서만 떼를 쓸어버리는 것으로 바뀐다(swarm.js)
-  function swing() { mopC = Sw.on ? Sw.swing() : MOP; mopT = 0; mopHit = false; play('swing'); if (ungoo()) play('wipe'); buzz(12); rec.vr += 1.2; }
+  function swing() { mopC = Sw.on ? Sw.swing() : MOP; mopT = 0; mopHit = false; play('swing'); if (ungoo()) play('wipe'); if (!Sw.on) buzz(12); rec.vr += 1.2; }
   function mop() {
     mopHit = true; const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), M = mopC; let n = 0;
     for (const e of [...E]) { if (e.legal || e.st === 'dead' || e.gone) continue; const px = e.x - P.x, pz = e.z - P.z, d = Math.hypot(px, pz) || 0.01, py = e.y + e.h * 0.5 - (P.y + 1); if (d - e.r > M.range || Math.abs(py) > 1.6 + e.h * 0.5 || (px * fx + pz * fz) / d < M.cos || W.ray(P.x, P.y + 1.2, P.z, px / d, 0, pz / d, d).i >= 0) continue; n++; hurt(e, M.dmg * (Sw.on && e.T.boss ? 0.45 : 1), px / d, 0, pz / d, M.knock, e.x - px / d * e.r, P.y + 1.2, e.z - pz / d * e.r, false, true); }
@@ -517,7 +517,7 @@
     if (rackL !== (rackL = L.join())) { const h = Math.ceil(L.length / 2); L.forEach((i, k) => box.children[+(k >= h)].append(rackB[i])); rackB.forEach((b, i) => { b.style.display = L.includes(i) ? '' : 'none'; }); }
     rackB.forEach((b, i) => { b.className = i === nextW ? 'on' : ''; }); show('rack', 'cls', L.length > 5 ? 'on many' : 'on');
   }
-  const buzz = p => { try { navigator.vibrate && I.touch && navigator.vibrate(p); } catch (e) { /* 진동 없는 기기 */ } };
+  let buzT = 0, buzN = 0; const buzz = p => { const n = [].concat(p).reduce((a, b) => a + b), t = performance.now(); if (t < buzT && n < buzN) return; buzT = t + n; buzN = n; try { navigator.vibrate && I.touch && navigator.vibrate(p); } catch (e) { /* 진동 없는 기기 */ } };
 
   // ---------- 아이템 ----------
   function item(kind, at) { const a = new G.Actor(kind); if (Ar.is(kind)) Ar.dress(a, kind, false), beacon(a, at); a.mesh.position.set(...at); a.mesh.scale.setScalar(1.35); scene.add(a.mesh); items.push({ kind, a, at }); }
@@ -934,7 +934,7 @@
     for (const f of fans) { f.v = lerp(f.v, f.on ? 16 : 0, 1 - Math.exp(-1.2 * dt)); f.r.rotation.z -= f.v * dt; }
     // 떠다니는 연기 덩어리, 환풍기로 빨려 가는 연기
     if (R() < m * 0.7) { const a = R() * 6.3, q = 2.5 + R() * 6; FX.p(P.x + Math.sin(a) * q, 0.4 + R() * 2.6, P.z + Math.cos(a) * q, R() - 0.5, 0.05, R() - 0.5, 3, 1.4, 0.62, 0.6, 0.56, 0.2, 1, 0, 0.5); }
-    if ((den.suck -= dt) > 0) for (let i = 0; i < 3; i++) { const f = den.fan, x = f.x + (R() - 0.5) * 14, y = 0.3 + R() * 3.4, z = f.z + (R() - 0.5) * 14; if (x < 1.2 || z < 1.2 || x > G.SIZE[0] - 1.2 || z > G.SIZE[1] - 1.2) continue; FX.p(x, y, z, (f.x - x) * 1.5, (f.y - y) * 1.5, (f.z - z) * 1.5, 0.65, 0.7, 0.75, 0.74, 0.7, 0.45, 1, 0, -0.4); }
+    if ((den.suck -= dt) > 0) for (let i = 0; i < 3; i++) { if (R() > dt * 50) continue; const f = den.fan, x = f.x + (R() - 0.5) * 14, y = 0.3 + R() * 3.4, z = f.z + (R() - 0.5) * 14; if (x < 1.2 || z < 1.2 || x > G.SIZE[0] - 1.2 || z > G.SIZE[1] - 1.2) continue; FX.p(x, y, z, (f.x - x) * 1.5, (f.y - y) * 1.5, (f.z - z) * 1.5, 0.65, 0.7, 0.75, 0.74, 0.7, 0.45, 1, 0, -0.4); }
     show('denN', 'text', den.killed + ''); show('denF', 'width', (den.killed / den.total * 100).toFixed(0) + '%'); const c = Sw.on && den.boss ? 0 : S.combo; if (c > 1) { if (shown.combo !== c) { shown.combo = c; $('comboN').textContent = c; $('combo').className = ''; void $('combo').offsetWidth; $('combo').className = 'on' + (c >= 50 ? ' c3' : c >= 25 ? ' c2' : c >= 10 ? ' c1' : ''); $('comboT').textContent = c >= 50 ? '전설의 청소부!' : c >= 25 ? '무쌍!' : c >= 10 ? '싹쓸이!' : '콤보'; if (c === 10 || c === 25 || c === 50) play('pick'); } } else if (shown.combo !== 0) { shown.combo = 0; $('combo').className = ''; }
   }
 
@@ -1116,7 +1116,7 @@
     if (e >= 1 && !fallC.land) { fallC.land = 1; play('land'); buzz([90, 40, 60]); } if (fallT > 3) { vc.position.y = 0; koCls(''); finish('air'); }
   }
   function finish(why) {
-    if (Rd.on && mode === 'play' && why === 'clear') Rd.clear();
+    if (Rd.on && mode === 'play' && why === 'clear') Rd.clear(); Sw.still();
     if (mode === 'play' && why === 'air') { stop('fall'); fallT = 0; fallC.splice(0, 5, P.x, cam.position.y, P.z, P.yaw, cam.rotation.x); fallC.land = 0; fallC.back = Math.max(0, Math.min(0.9, W.ray(P.x, cam.position.y, P.z, Math.sin(P.yaw), 0, Math.cos(P.yaw), 1.3).t - 0.35)); S.air = 0; show('fury', 'opacity', '1'); koCls('on'); play('fit'); buzz([60, 30, 160]); return; }
     if (mode !== 'play' && mode !== 'fall') return;
     for (const e of E) e.zp = e.hid = 0;

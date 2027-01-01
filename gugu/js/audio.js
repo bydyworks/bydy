@@ -164,14 +164,14 @@
 
   A.at = (x, z, n, ...a) => {
     if (!C || !A.on || C.state !== 'running') return; let g, d = 0; if (A.ear) { const [ex, ez, yaw] = A.ear(), dx = x - ex, dz = z - ez; d = Math.hypot(dx, dz); const v = d < 4 ? 1 : 1 - (d - 4) / 26; if (v <= 0.02) return;
-      const t = C.currentTime; busy = busy.filter(b => b > t); if (busy.length > 7 && d > 9) return; busy.push(t + 0.4);
-      g = C.createGain(); g.gain.value = v; if (C.createStereoPanner) { const q = C.createStereoPanner(); q.pan.value = d < 0.5 ? 0 : 0.7 * (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / d; g.connect(q).connect(sfx); } else g.connect(sfx); out = g; }
+      const t = C.currentTime; if (t - (last[n] || -1) < 0.03) return; busy = busy.filter(b => b > t); if (busy.length > 7 && d > 9 && !A.must) return; busy.push(t + 0.4);   // 방금 난 같은 소리는 어차피 안 들리니 자리를 차지하지 않는다. A.must: 아무리 시끄러워도 꼭 들려야 하는 소리
+      g = C.createGain(); g.gain.value = A.must ? Math.max(0.6, v) : v; if (C.createStereoPanner) { const q = C.createStereoPanner(); q.pan.value = d < 0.5 ? 0 : 0.7 * (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / d; g.connect(q).connect(sfx); } else g.connect(sfx); out = g; }
     try { A.play(n, ...a); } finally { out = sfx; } if (g) setTimeout(() => g.disconnect(), 4000);
   };
 
   // 배경 음악: 직접 지은 곡. 근음 바로 위 반음과 트라이톤으로 조이고, 상황에 따라 마디마다 층이 쌓인다
   // 0 아무도 못 봄: 낮은 첼로와 심장 같은 북 / 1 들켰다: 짧게 끊는 첼로 / 2 셋 이상: 큰북과 호른 / 3 여섯 이상이나 목숨이 35 밑: 16분음과 높은 현
-  let next = 0, beat = 0, lv = 0, calm = 0; const KEY = [[138, 0], [142, 2], [134, -2], [146, 3], [150, 1], [128, -3], [140, 1], [148, -1], [132, 5], [144, -2], [136, 2], [138, 0], [152, 4]], _ = null;   // 단계별 빠르기와 근음(D에서 반음)
+  let next = 0, beat = 0, lv = 0, calm = 0; const KEY = [[138, 0], [142, 2], [134, -2], [146, 3], [150, 1], [152, 4], [140, 1], [148, -1], [132, 5], [144, -2], [136, 2], [138, 0]], _ = null;   // 단계별 빠르기와 근음(D에서 반음)
   const RIFF = [[0, _, 0, 0, _, 1, 0, _, 0, 0, _, 6, _, 5, 1, _], [0, _, 0, 0, _, 1, 0, _, 3, _, 4, _, 5, _, 6, 6], [0, 0, _, 0, 0, _, 3, _, 1, 1, _, 1, 0, _, 6, 5], [0, 0, _, 0, 0, _, 1, _, 8, _, 6, _, 5, _, 1, _]], FORM = [0, 0, 0, 1, 0, 0, 0, 1, 2, 2, 2, 3, 2, 2, 3, 1];
   const KICK = { 0: 1, 3: 1, 6: 1, 8: 1, 11: 1 }, key = () => KEY[G.S && G.S.stage || 0] || KEY[0], root = () => 73.42 * 2 ** ((key()[1] + (A.boss ? 1 : 0)) / 12);
   A.level = () => lv;

@@ -154,6 +154,6 @@
     skin() { const on = G.gfx.on, w = on && this.hi || this.lo; if (on && !this.hi) this.step(0); else if (this.mesh.material !== w) this.mesh.material = w; }
     dmat() { return this.dep ||= G.gfx.depthMat(this.u, VERT); }
     mouth(out) { const m = this.m, k = this.u.k.value, q = m.mouths && m.mouths[this.fb], p = q ? m.mouths[this.fa].map((v, i) => v + (q[i] - v) * k) : m.mouth; const h = p[1] > 1.4 ? this.u.shp.value.x : 1; return out.set(p[0] * h, 1.4 + (p[1] - 1.4) * h, p[2] * h).applyMatrix4(this.mesh.matrixWorld); }
-    free() { ALL.delete(this); this.mesh.removeFromParent(); for (const m of [this.lo, this.hi, this.dep]) if (m) m.dispose(); }
+    free() { ALL.delete(this); this.mesh.removeFromParent(); for (const m of [this.lo, this.hi, this.dep]) if (m) m.dispose(); const g = this.mesh.geometry; g.attributes = {}; g.index = null; g.dispose(); }   // 점 자료는 같은 모양끼리 나눠 쓰니 떼어 놓고 껍데기만 버린다
   };
 })();
