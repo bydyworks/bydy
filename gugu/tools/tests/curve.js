@@ -1,6 +1,7 @@
 // 난이도 곡선 재기: 사람처럼 피하는 로봇 셋(익숙한, 보통, 처음)이 하루 순서대로 모든 단계를 해 보고, 단계마다 얼마나 아팠는지 잰다
 // node curve.js            세 로봇이 단계마다 4판씩
 // ST=8,7 SK=mid K=8 node curve.js   단계 배열 번호, 로봇, 판 수를 골라서. JOBS=동시에 돌릴 수(기본 4). JSON=파일 이름이면 결과를 적는다
+// GUN=3~6 이면 새 물총(3 압력솥, 4 오리, 5 스프링클러, 6 비눗방울)을 처음부터 들고 그 총만 쓴다(소화기는 그대로). 없으면 회전 물총을 쓰고, 그 단계에 놓인 새 물총을 주우면 그때부터 그 총을 쓴다
 // 아픔: 한 판에 잃은 체력(100이면 한 번 쓰러질 만큼). 중간에 안 쓰러지고 끝까지 재서, 못 깨는 단계도 얼마나 모자란지 보인다
 const fs=require('fs'),path=require('path'),{fork}=require('child_process');
 const ORDER=[8,7,1,10,0,2,9,3,4],NAME={8:'단지 앞',7:'역 가는 길',1:'지하철역',10:'사무실',0:'빌딩숲',2:'먹자골목',9:'퇴근길',3:'옥상',4:'공장'},SKILL={
@@ -21,7 +22,7 @@ if(!process.send){
     for(let h=0;h<Q.length;h++){const c=Q[h],ci=c%GW,cj=c/GW|0;if(c===s)break;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const i=ci+a,j=cj+b;if(i<0||j<0||i>=GW||j>=GH)continue;const n=j*GW+i;if(dist[n]>=0||H[n]===null)continue;if((H[c]??H[n])-H[n]>.45)continue;dist[n]=dist[c]+1;Q.push(n)}}
     let c=s;if(dist[c]<0){let bd=1e9;for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){const n=c+a+b*GW;if(n>=0&&n<GW*GH&&dist[n]>=0&&H[n]-D.P.y<.5&&a*a+b*b<bd){bd=a*a+b*b;c=n}}if(bd===1e9)return null}
     for(let k=0;k<3;k++){let nb=c;for(const n of[c+1,c-1,c+GW,c-GW])if(n>=0&&n<GW*GH&&dist[n]>=0&&dist[n]<dist[nb])nb=n;c=nb}return[(c%GW+.5)*N,((c/GW|0)+.5)*N]};
-   window.sim=async({stage,max=420,rt,turn,err,dodge,sp,mop,near,still})=>{const S=D.S,P=D.P,I=G.input,DT=1/30,R=Math.random,first=stage===G.ORDER[0];Object.assign(S,{air:100,water:100,killed:0,owned:[true,!first,false],w:first?0:1,ext:0,bomb:0,shots:0,hits:0,total:0,bag:null});window.__man=false;await D.loadStage(stage);window.__man=true;mk();D.run();I.poll=()=>{};I.touch=true;I.auto=true;I.free=false;
+   window.sim=async({gun,stage,max=420,rt,turn,err,dodge,sp,mop,near,still})=>{const S=D.S,P=D.P,I=G.input,DT=1/30,R=Math.random,first=stage===G.ORDER[0];Object.assign(S,{air:100,water:100,killed:0,owned:[true,!first,false],w:first?0:1,ext:0,bomb:0,shots:0,hits:0,total:0,bag:null});window.__man=false;await D.loadStage(stage);window.__man=true;mk();if(gun){S.owned[gun]=true;G.setWeapon(gun)}D.run();I.poll=()=>{};I.touch=true;I.auto=true;I.free=false;
     const r={t:0,dmg:0,hits:0,kills:0,by:{}},cl=(v,a,b)=>Math.min(b,Math.max(a,v));let tg=null,hold=0,jx=0,jt=0,side=1,sideT=0,wp=null,wt=0,lt=0,lx=0,lz=0,un=0,ua=0,thirst=false,air=100;
     // 눈치채는 시간: 저마다 조금 늦게 본다. 못 보고 지나치는 것도 있다
     const saw=(o,t,x,z)=>{if(o._n===undefined){if(x!==undefined){const a=x-P.x,b=z-P.z,d=Math.hypot(a,b)||1;if(d>2&&(-Math.sin(P.yaw)*a-Math.cos(P.yaw)*b)/d<.68)return false}o._n=t+rt*(.7+R()*.6);o._m=R()<dodge}return o._m&&t>=o._n};
@@ -29,10 +30,10 @@ if(!process.send){
      const see=e=>W.sees(ex,P.y+1.58,ez,e.x,e.y+e.h*.7,e.z),fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),ang=e=>Math.acos(cl(((e.x-ex)*fx+(e.z-ez)*fz)/(dd(e)||1),-1,1)),ready=!G.end.on;
      // 누구를 쏠까: 가깝고, 눈앞에 있고, 뿜으려는 놈부터
      const V=E.filter(e=>!e.hide&&dd(e)<24&&e.st!=='drop'&&see(e)),sc=e=>dd(e)*(e.st==='wind'?.7:1)*(e.T.helper?.6:1)+ang(e)*3.5-(e===tg?3:0);V.sort((a,b)=>sc(a)-sc(b));if(V[0]!==tg){tg=V[0];hold=rt}hold-=DT;if((jt-=DT)<0){jt=.3;jx=(R()-.5)*2*err}
-     const close=V.filter(e=>dd(e)<9).length,w=D.WEAPONS[S.w];if(S.owned[2]&&!w.can&&(close>1||tg&&tg.hp>160&&dd(tg)<8))G.setWeapon(2);else if(w.can&&(!tg||dd(tg)>11)&&S.owned[1])G.setWeapon(1);else if(S.w===0&&S.owned[1])G.setWeapon(1);if(S.bomb&&tg&&dd(tg)<13&&dd(tg)>4&&ang(tg)<.3&&V.filter(e=>Math.hypot(e.x-tg.x,e.z-tg.z)<4).length>1)I.bomb=true;
+     const main=gun||1,close=V.filter(e=>dd(e)<9).length,w=D.WEAPONS[S.w];if(S.owned[2]&&!w.can&&(close>1||tg&&tg.hp>160&&dd(tg)<8))G.setWeapon(2);else if(w.can&&(!tg||dd(tg)>11)&&S.owned[main])G.setWeapon(main);else if((S.w===0||gun&&S.w!==gun&&!w.can)&&S.owned[main])G.setWeapon(main);if(S.bomb&&tg&&dd(tg)<13&&dd(tg)>4&&ang(tg)<.3&&V.filter(e=>Math.hypot(e.x-tg.x,e.z-tg.z)<4).length>1)I.bomb=true;
      // 어디로 갈까
      const hy=D.hyd.filter(h=>h.on&&!h.dry).sort((a,b)=>Math.hypot(a.at[0]-ex,a.at[2]-ez)-Math.hypot(b.at[0]-ex,b.at[2]-ez))[0],hd=hy?Math.hypot(hy.at[0]-ex,hy.at[2]-ez):99;if(S.water<22&&!w.can||S.water<60&&hd<7)thirst=true;if(S.water>92||G.end.on||!hy)thirst=false;
-     const want=w.can?7:near;let go=null,run=1;const it=(D.items||[]).filter(i=>i.kind!=='ext'||!S.owned[2]).map(i=>[i.at[0],i.at[2]]).concat(D.bomb&&S.bomb<1?[[D.bomb.x,D.bomb.z]]:[]).sort((a,b)=>Math.hypot(a[0]-ex,a[1]-ez)-Math.hypot(b[0]-ex,b[1]-ez))[0],rg=G.road.goal(),rw=G.road.on&&ez>G.road.wall-4;
+     const want=w.can?7:Math.min(near,(w.far||99)*.75);let go=null,run=1;const it=(D.items||[]).filter(i=>i.kind!=='ext'||!S.owned[2]).map(i=>[i.at[0],i.at[2]]).concat(D.bomb&&S.bomb<1?[[D.bomb.x,D.bomb.z]]:[]).sort((a,b)=>Math.hypot(a[0]-ex,a[1]-ez)-Math.hypot(b[0]-ex,b[1]-ez))[0],rg=G.road.goal(),rw=G.road.on&&ez>G.road.wall-4;
      if(thirst&&hy){if(hd>1.5)go=[hy.at[0],hy.at[2]]}else if(rg&&(!tg||rw||G.road.clock&&dd(tg)>7))go=[rg[0],rg[2]-(G.end.on?0:1)];else if(rw)go=[ex,ez-6];else if(it&&Math.hypot(it[0]-ex,it[1]-ez)<(close>3?6:16))go=it;else if(!tg||dd(tg)>want+1.5){const q=tg||E.slice().sort((a,b)=>dd(a)-dd(b))[0];if(q)go=[q.x,q.z]}
      lt+=DT;if(lt>1){if(go&&Math.hypot(ex-lx,ez-lz)<.5){un=.7;ua=R()*6.28;I.jump=true}lt=0;lx=ex;lz=ez}un-=DT;let mx=0,mz=0;
      if(un>0){mx=Math.sin(ua);mz=Math.cos(ua)}else if(go){if((wt-=DT)<0||!wp){wt=.12;wp=path(ex,ez,go[0],go[1])}if(wp){const l=Math.hypot(wp[0]-ex,wp[1]-ez)||1;mx=(wp[0]-ex)/l;mz=(wp[1]-ez)/l}}else{wp=null;if((sideT-=DT)<0){sideT=.8+R()*1.1;side=R()<still?0:R()<.5?1:-1}mx=-fz*side*.55;mz=fx*side*.55;if(tg&&dd(tg)<4.5&&!(mop>1)){mx-=fx*.8;mz-=fz*.8}}
@@ -53,5 +54,5 @@ if(!process.send){
     }
     const T=document.getElementById('title').textContent;r.end=G.STAGES[S.stage].fin||D.mode==='load'||T==='CLEAR!'&&!G.playing?'clear':G.playing?'시간초과':T;r.left=E1();r.pos=[P.x|0,P.z|0,S.wave].join();function E1(){return G.enemies().filter(e=>!e.legal&&e.st!=='dead').map(e=>e.type+'('+(e.x|0)+','+(e.z|0)+')'+e.st).slice(0,4).join(' ')}
     if(D.mode==='load'){window.__man=false;await new Promise(r=>setTimeout(r,50));while(D.mode==='load')await new Promise(r=>setTimeout(r,100))}return r}});
-  process.on('message',async m=>{if(m==='bye'){await b.close();srv.close();process.exit(0)}const[stage,skill]=m;try{const r=await p.evaluate(o=>sim(o),{stage,...SKILL[skill]});process.send({...r,stage,skill})}catch(e){process.send({err:stage+skill+' '+e.message.slice(0,300)})}});process.send('ready')})().catch(e=>{console.log(e);process.exit(1)});
+  process.on('message',async m=>{if(m==='bye'){await b.close();srv.close();process.exit(0)}const[stage,skill]=m;try{const r=await p.evaluate(o=>sim(o),{stage,gun:+process.env.GUN||0,...SKILL[skill]});process.send({...r,stage,skill})}catch(e){process.send({err:stage+skill+' '+e.message.slice(0,300)})}});process.send('ready')})().catch(e=>{console.log(e);process.exit(1)});
 }

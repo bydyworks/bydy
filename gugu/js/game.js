@@ -91,7 +91,7 @@
     if (n) return; const a = mid(e), near = o => Math.hypot(o.x - e.x, o.z - e.z);
     for (const o of E.filter(o => o !== e && !o.legal && !o.hide && o.st !== 'dead' && o.st !== 'drop' && o.st !== 'bub' && !o.gone && o.zc <= 0 && o.wet >= 0.2 && near(o) < 3 && Math.abs(o.y - e.y) < 1.6).sort((p, q) => near(p) - near(q)).slice(0, 2)) {
       const b = mid(o), l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1; if (W.ray(...a, (b[0] - a[0]) / l, 0, (b[2] - a[2]) / l, l).i >= 0) continue; o.zc = 0.5;
-      later(0.14, () => { if (o.st === 'dead' || o.gone || mode !== 'play') return; for (let i = 0; i < 3; i++) FX.arc(...a, ...mid(o), 0.22, 0.16); o.hp = Math.max(Math.min(o.hp, 1), o.hp - 12); o.regen = 0; o.alert = true; if (o.T.boss || o.T.mini) { o.zp = 0.4; o.zc = 2.5; play('zap', 0.6); } else zap(o, 1); });
+      later(0.14, () => { if (o.st === 'dead' || o.st === 'bub' || o.gone || mode !== 'play') return; for (let i = 0; i < 3; i++) FX.arc(...a, ...mid(o), 0.22, 0.16); o.hp = Math.max(Math.min(o.hp, 1), o.hp - 12); o.regen = 0; o.alert = true; if (o.T.boss || o.T.mini) { o.zp = 0.4; o.zc = 2.5; play('zap', 0.6); } else zap(o, 1); });
     }
   }
   // 젖은 대걸레로 전자담배를 치면 나도 찌릿
@@ -488,8 +488,9 @@
   }
   // 지금 쓸 수 있는 총. 스몸비 골목은 좁고 사람이 많아 새 물총을 꺼내지 않는다
   let preW = 0; const can = i => !!S.owned[i] && !!guns[i] && !(Cr.on && WEAPONS[i].odd), take = i => { if (!WEAPONS[S.w].can) preW = S.w; nextW = i; swapT = 0; };
-  G.setWeapon = i => { if (!can(i) || i === S.w || swapT < 0.2) return; take(i); play('swap'); toast(WEAPONS[i].name, 'info', 0.9); rack(); };
-  G.nextWeapon = (d = 1) => { const n = WEAPONS.length; if (WEAPONS.filter((_, i) => can(i)).length < 2) return toast('다른 무기는 지도의 노란 점에 있습니다', 'info', 2); let i = S.w; do i = (i + d + n) % n; while (!can(i)); G.setWeapon(i); };
+  G.setWeapon = i => { if (!can(i) || i === S.w || swapT < 0.2) return; backW = -1; take(i); play('swap'); toast(WEAPONS[i].name, 'info', 0.9); rack(); };
+  let backW = -1;   // 새 총을 막 주웠으면 첫 톡은 쓰던 총으로 돌아간다
+  G.nextWeapon = (d = 1) => { if (backW >= 0 && backW !== S.w && can(backW)) return G.setWeapon(backW); const n = WEAPONS.length; if (WEAPONS.filter((_, i) => can(i)).length < 2) return toast('다른 무기는 지도의 노란 점에 있습니다', 'info', 2); let i = S.w; do i = (i + d + n) % n; while (!can(i)); G.setWeapon(i); };
   // 총이 셋보다 많으면 바꿀 때 가진 총을 잠깐 늘어놓는다. 톡 치면 바로 그 총으로 바뀐다
   let rackT = 0; function rack() { const L = WEAPONS.map((_, i) => i).filter(can); if (L.length < 3) return; rackT = I.touch ? 2.6 : 1.5; if (sayN > 0) sayN = 0.01; const b = i => '<button type="button" tabindex="-1" data-w="' + i + '"' + (i === nextW ? ' class="on"' : '') + '><i class="w' + i + '"></i><small>' + (i + 1) + '</small></button>', h = Math.ceil(L.length / 2); $('rack').innerHTML = '<div>' + L.slice(0, h).map(b).join('') + '</div><div>' + L.slice(h).map(b).join('') + '</div>'; show('rack', 'cls', 'on'); }
   const buzz = p => { try { navigator.vibrate && I.touch && navigator.vibrate(p); } catch (e) { /* 진동 없는 기기 */ } };
@@ -506,7 +507,7 @@
     for (const it of items) {
       it.a.step(dt); it.a.mesh.rotation.y += dt * 2; it.a.mesh.position.y = it.at[1] + 0.75 + Math.sin(S.time * 3) * 0.08; G.lightAt(it.at[0], it.at[2], lit); it.a.u.lit.value.set(lit[0] + 0.35, lit[1] + 0.35, lit[2] + 0.35); if (it.a.jug) { it.a.jug.light(lit); it.a.jug.set(1, 0, 0, 0, 0, dt); } if (it.a.kids) { Ar.light(it.a); it.a.glow.scale.setScalar(1 + Math.sin(S.time * 5) * 0.06); }
       if (Math.hypot(P.x - it.at[0], P.z - it.at[2]) < 1.1 && Math.abs(P.y - it.at[1]) < 1.4) {
-        { const i = WEAPONS.findIndex(w => w.id === it.kind); if (i === 2) { if (S.owned[2] && S.ext > 95) continue; S.ext = 100; } else if (!guns[i]) continue; S.owned[i] = true; take(i); if (WEAPONS[i].odd) { card(WEAPONS[i].name, WEAPONS[i].line); buzz([30, 30, 60]); } else toast(i === 2 ? '소화기 획득!' : WEAPONS[i].name + ' 획득!' + (I.touch && !les ? ' 총을 톡 누르면 바뀐다' : ''), 'good', I.touch ? 3.2 : 2); }
+        { const i = WEAPONS.findIndex(w => w.id === it.kind); if (i === 2) { if (S.owned[2] && S.ext > 95) continue; S.ext = 100; } else if (!guns[i]) continue; S.owned[i] = true; take(i); if (WEAPONS[i].odd) { backW = preW; rack(); card(WEAPONS[i].name, WEAPONS[i].line); buzz([30, 30, 60]); } else toast(i === 2 ? '소화기 획득!' : WEAPONS[i].name + ' 획득!' + (I.touch && !les ? ' 총을 톡 누르면 바뀐다' : ''), 'good', I.touch ? 3.2 : 2); }
         play('pick'); it.a.free(); it.gone = true;
       }
     } items = items.filter(i => !i.gone);
@@ -919,7 +920,7 @@
     else if (I.fire && cd <= 0 && mopT > 0.34 && !(w.odd && Ar.wait(w, autoT > 0 && !hand, edge, lastA))) { if (ammo(w) >= w.cost * 0.9 || w.can && S.ext > 0) fire(w); else if (!w.can && emptyT <= 0) dribble(); }
     if (S.water > 20) dryT = 0; spin = lerp(spin, I.fire && w.spin && S.water > 1 ? 26 : 0, 1 - Math.exp(-7 * dt));
     // 조준점 색과 감속
-    lookT -= raw; if (lookT <= 0) { lookT = 0.06; const a = lastA = assist(w), h = a && !I.free ? null : trace(eye.x, eye.y, eye.z, fwd.x, fwd.y, fwd.z, W.ray(eye.x, eye.y, eye.z, fwd.x, fwd.y, fwd.z, rng(w)).t); aimW = h && !(den && h.t > sight()) ? (h.e.legal ? 'no' : 'yes') : a ? 'yes' : 'none'; lockE = a && a[3]; I.slow = aimW === 'yes' && !a?.[5] ? 0.62 : 1; if (I.touch && I.auto) { autoN = autoAim(w, a) ? autoN + 1 : 0; if (autoN > 1) autoT = 0.14; } show('cross', 'cls', aimW); }
+    lookT -= raw; if (lookT <= 0) { lookT = 0.06; const a = lastA = assist(w), h = a && !I.free ? null : trace(eye.x, eye.y, eye.z, fwd.x, fwd.y, fwd.z, W.ray(eye.x, eye.y, eye.z, fwd.x, fwd.y, fwd.z, rng(w)).t); aimW = h && !(den && h.t > sight()) ? (h.e.legal ? 'no' : 'yes') : a ? 'yes' : 'none'; lockE = a && a[3]; I.slow = aimW === 'yes' && !a?.[5] ? 0.62 : 1; if (I.touch && I.auto) { autoN = autoAim(w, a) ? autoN + 1 : 0; if (autoN > 1) autoT = 0.14; else if (w.id === 'cooker') autoT = 0; } show('cross', 'cls', aimW); }
     if (G.FLOW && (flowT -= dt) < 0) { flowT = 0.3; W.flowTo(P.x, P.z); }
     flyIn(dt); for (const e of E) think(e, dt); E = E.filter(e => !e.gone);
     stepBirds(dt);
