@@ -492,7 +492,14 @@
   let backW = -1;   // 새 총을 막 주웠으면 첫 톡은 쓰던 총으로 돌아간다
   G.nextWeapon = (d = 1) => { if (backW >= 0 && backW !== S.w && can(backW)) return G.setWeapon(backW); const n = WEAPONS.length; if (WEAPONS.filter((_, i) => can(i)).length < 2) return toast('다른 무기는 지도의 노란 점에 있습니다', 'info', 2); let i = S.w; do i = (i + d + n) % n; while (!can(i)); G.setWeapon(i); };
   // 총이 셋보다 많으면 바꿀 때 가진 총을 잠깐 늘어놓는다. 톡 치면 바로 그 총으로 바뀐다
-  let rackT = 0; function rack() { const L = WEAPONS.map((_, i) => i).filter(can); if (L.length < 3) return; rackT = I.touch ? 2.6 : 1.5; if (sayN > 0) sayN = 0.01; const b = i => '<button type="button" tabindex="-1" data-w="' + i + '"' + (i === nextW ? ' class="on"' : '') + '><i class="w' + i + '"></i><small>' + (i + 1) + '</small></button>', h = Math.ceil(L.length / 2); $('rack').innerHTML = '<div>' + L.slice(0, h).map(b).join('') + '</div><div>' + L.slice(h).map(b).join('') + '</div>'; show('rack', 'cls', 'on'); }
+  // 단추는 한 번만 만들어 다시 쓴다. 다시 만들면 그 위에서 걷기 시작한 손가락의 신호가 끊겨, 손을 떼도 계속 걷는다
+  let rackT = 0, rackL = ''; const rackB = [];
+  function rack() {
+    const L = WEAPONS.map((_, i) => i).filter(can), box = $('rack'); if (L.length < 3) return; rackT = I.touch ? 2.6 : 1.5; if (sayN > 0) sayN = 0.01;
+    if (!rackB.length) { box.innerHTML = '<div></div><div></div>'; WEAPONS.forEach((_, i) => { const b = rackB[i] = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.dataset.w = i; b.innerHTML = '<i class="w' + i + '"></i><small>' + (i + 1) + '</small>'; }); }
+    if (rackL !== (rackL = L.join())) { const h = Math.ceil(L.length / 2); L.forEach((i, k) => box.children[+(k >= h)].append(rackB[i])); rackB.forEach((b, i) => { b.style.display = L.includes(i) ? '' : 'none'; }); }
+    rackB.forEach((b, i) => { b.className = i === nextW ? 'on' : ''; }); show('rack', 'cls', 'on');
+  }
   const buzz = p => { try { navigator.vibrate && I.touch && navigator.vibrate(p); } catch (e) { /* 진동 없는 기기 */ } };
 
   // ---------- 아이템 ----------
