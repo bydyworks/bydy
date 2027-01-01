@@ -4,10 +4,10 @@
   'use strict';
   const G = window.GUGU, T3 = THREE, FX = G.fx, W = G.world, R = Math.random, TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), $ = id => document.getElementById(id);
   // 이 방의 대걸레. cos: 얼마나 옆까지 닿나(-1은 한 바퀴), cd: 다음에 휘두르기까지, time: 화면에서 휘두르는 시간
-  const MOP = { dmg: 125, range: 3.3, cos: -0.15, knock: 12, hit: 0.09, cd: 0.36, time: 0.34, reach: 4 }, SPIN = { dmg: 190, range: 4.2, cos: -1, knock: 15, hit: 0.1, cd: 0.52, time: 0.44, reach: 4.4, spin: true };
-  // OPEN: 몇 마리를 끄면 몇 번째 문이 터지나. boss: 두목이 나오는 때. cap: 한꺼번에 나와 있는 수(처음, 가장 많을 때). gap: 나오는 사이(초). pow: 물폭탄 하나가 차는 수. drop: 몇 마리 끌 때마다 소화기나 물폭탄이 떨어지나. bombs: 이 방에서 들 수 있는 물폭탄 수, blast: 터지는 반지름, can: 소화기가 퍼지는 각도(반쪽)
-  const RULE = { first: 14, open: [0, 25, 50, 75], boss: 80, cap: [22, 28], gap: 0.24, rush: 0.11, pow: 16, bowl: 40, drop: 8, bombs: 4, blast: 5.8, can: 0.72 };
-  const X = G.swarm = { on: false, rule: RULE, n: 0, bowls: 0, swings: 0, pow: 0 }; let c = null, D = null, doors = [], arc = null, t = 0, lastSwing = 9, gz = '', told = false, best = 0, tip = 0;
+  const MOP = { dmg: 125, range: 3, cos: -0.15, knock: 12, hit: 0.09, cd: 0.36, time: 0.34, reach: 1.8 }, SPIN = { dmg: 190, range: 3.8, cos: -1, knock: 15, hit: 0.1, cd: 0.52, time: 0.44, reach: 1.8, spin: true };
+  // OPEN: 몇 마리를 끄면 몇 번째 문이 터지나. boss: 두목이 나오는 때. cap: 한꺼번에 나와 있는 수(처음, 가장 많을 때). gap: 나오는 사이(초). pow: 물폭탄 하나가 차는 수. water: 하나 끌 때마다 총에 차는 물(이 방에서는 소화전을 찾으러 가지 않는다), drop: 몇 마리 끌 때마다 소화기나 물폭탄이 떨어지나. bombs: 이 방에서 들 수 있는 물폭탄 수, blast: 터지는 반지름, can: 소화기가 퍼지는 각도(반쪽)
+  const RULE = { first: 14, open: [0, 25, 50, 75], boss: 88, cap: [25, 30], gap: 0.14, rush: 0.07, pow: 16, bowl: 20, water: 4, drop: 7, bombs: 4, blast: 5.8, can: 0.72 };
+  const X = G.swarm = { on: false, rule: RULE, n: 0, bowls: 0, swings: 0, pow: 0 }; let c = null, D = null, doors = [], arc = null, t = 0, lastSwing = 9, gz = '', told = false, best = 0, tip = 0, held = 0;
 
   // ---------- 문 ----------
   function paintDoor() {
@@ -64,14 +64,14 @@
   // 많이 끌수록 물폭탄이 찬다. 그리고 꺼진 자리에 소화기와 물폭탄이 번갈아 떨어진다(2027-01-02 DY: "소화기랑 물폭탄 자주 나오게, 싹쓸이하는 쾌감")
   X.kill = e => { X.pow = Math.min(1, X.pow + 1 / RULE.pow); fillPow(); if (++X.due >= RULE.drop && e && !e.T.boss) drop(e); };
   function drop(e) {
-    const P = c.P, ext = !c.S.owned[2] || c.S.left[2] < 55, far = q => !q || Math.hypot(q[0] - P.x, q[1] - P.z) > 5, E = c.ext(), B = c.bomb(), ok = { ext: ext && far(E && [E.at[0], E.at[2]]), bomb: c.S.bomb < RULE.bombs && far(B && [B.x, B.z]) }, k = ok[X.turnD] ? X.turnD : ok.ext ? 'ext' : ok.bomb ? 'bomb' : ''; if (!k) return;
+    const P = c.P, ext = !c.S.owned[2] || c.S.left[2] < 70, far = q => !q || Math.hypot(q[0] - P.x, q[1] - P.z) > 5, E = c.ext(), B = c.bomb(), ok = { ext: ext && far(E && [E.at[0], E.at[2]]), bomb: c.S.bomb < RULE.bombs && far(B && [B.x, B.z]) }, k = ok[X.turnD] ? X.turnD : ok.ext ? 'ext' : ok.bomb ? 'bomb' : ''; if (!k) return;
     const [x0, z0, x1, z1] = D.in; for (const q of [1, 0.8, 0.6, 0.4, 0.2, 0]) { const x = clamp(P.x + (e.x - P.x) * q, x0 + 0.8, x1 - 0.8), z = clamp(P.z + (e.z - P.z) * q, z0 + 0.8, z1 - 0.8); if (W.floorAt(x, z) > 0.1 || W.overlap(x, 0.05, z, 0.45, 1.2) >= 0) continue; X.due = 0; X.turnD = k === 'ext' ? 'bomb' : 'ext'; X.drops++; return c.drop(k, x, z); }
   }
   function fillPow() { if (X.pow < 0.999 || c.S.bomb >= RULE.bombs) return; X.pow = 0; c.S.bomb++; G.audio.play('pick'); c.toast(told ? '물폭탄!' : '물폭탄이 찼다! ' + (G.input.touch ? '보라색 버튼' : 'G'), 'good', told ? 1 : 2.6); if (!told) c.nudge('bomb'); told = true; }
 
   // ---------- 떼 ----------
   X.reset = (ctx) => {
-    c = ctx; D = G.SWARM; X.on = !!D; G.input.mash = X.on; if (arc) arc.visible = false; $('bomb').classList.remove('gauge'); if (!X.on) { X.mopC = null; return; } if (!doors.length) build(); X.mopC = MOP; X.n = X.bowls = X.swings = X.pow = X.drops = X.can = 0; X.due = RULE.drop - 5; X.turnD = 'ext'; t = 0; lastSwing = 9; best = tip = 0; gz = ''; told = false;
+    c = ctx; D = G.SWARM; X.on = !!D; G.input.mash = X.on; if (arc) arc.visible = false; $('bomb').classList.remove('gauge'); if (!X.on) { X.mopC = null; return; } if (!doors.length) build(); X.mopC = MOP; X.n = X.bowls = X.swings = X.pow = X.drops = X.can = 0; X.due = RULE.drop - 12; X.turnD = 'ext'; t = 0; lastSwing = 9; best = tip = held = 0; gz = ''; told = false;
     for (const d of doors) { d.st = 'shut'; d.t = d.a = d.v = d.out = 0; set(d); W.door(d.k, true); } X.next = 0; X.cool = 0; X.turn = 0;
   };
   X.best = () => best;
@@ -85,13 +85,14 @@
   X.step = (dt, den) => {
     t += dt; lastSwing += dt; stepArc(dt); for (const d of doors) stepDoor(d, dt); if (den.end) return;
     // 대걸레를 누르고 있지 않으면 알려 준다(두 번까지)
-    if (tip < 2 && X.swings < 5 + tip * 3 && t > 3.6 + tip * 9) { tip++; c.toast(G.input.touch ? '대걸레를 꾹 누르고 있어라!' : '오른쪽 버튼을 꾹 누르고 있어라!', 'good', 2.6); c.nudge('mop'); }
+    held = G.input.meleeOn ? held + dt : 0; if (held > 0.6) tip = 9;
+    if (tip < 2 && !held && t > 3.6 + tip * 9) { tip++; c.toast(G.input.touch ? '대걸레를 꾹 누르고 있어라!' : '오른쪽 버튼을 꾹 누르고 있어라!', 'good', 2.6); c.nudge('mop'); }
     // 문이 차례로 터진다: 앞, 왼쪽, 오른쪽, 등 뒤
-    if (X.next < RULE.open.length && den.killed >= RULE.open[X.next] && t > 1.5) { knock(X.next, 11); X.next++; }
+    if (X.next < RULE.open.length && den.killed >= RULE.open[X.next] && t > 1.5) { knock(X.next, 15); X.next++; }
     const top = den.total - 1, live = c.foes().length, cap = RULE.cap[0] + (RULE.cap[1] - RULE.cap[0]) * Math.min(1, den.killed / 60), P = c.P; X.cool -= dt;
     if (den.made < top && X.cool <= 0) {
       const burst = doors.find(d => d.out > 0), near = d => Math.hypot(d.x - P.x, d.z - P.z) < 2.4; if (burst) { burst.out--; X.cool = RULE.rush; if (live < cap + 4) out(burst, den); }
-      else if (live < cap) { const L = doors.filter(d => d.st === 'open' && !near(d)); X.cool = live < cap * 0.5 ? RULE.rush : RULE.gap; if (L.length) out(L[R() * L.length | 0], den); }
+      else if (live < cap) { const L = doors.filter(d => d.st === 'open' && !near(d)); X.cool = live < cap * 0.5 ? RULE.rush : RULE.gap; if (L.length) { const sn = Math.sin(P.yaw), cs = Math.cos(P.yaw), ah = d => ((P.x - d.x) * sn + (P.z - d.z) * cs) / (Math.hypot(d.x - P.x, d.z - P.z) || 1); out(R() < 0.6 ? L.reduce((a, b) => ah(b) > ah(a) ? b : a) : L[R() * L.length | 0], den); } }   // 열에 여섯은 보고 있는 쪽 문에서 나온다
     }
     fillPow(); const g = Math.round(X.pow * 100) + '%'; if (g !== gz) { gz = g; $('bomb').style.setProperty('--g', g); }
   };
