@@ -29,7 +29,7 @@
   const pct = z => clamp((G.START.z - z) / (G.START.z - D.goal[2]) * 100, 0, 100);
   function draw() { $('roadS').style.width = (D.clock ? 0 : pct(X.wall)) + '%'; $('roadP').style.left = pct(c.P.z) + '%'; $('roadG').childNodes.forEach((n, i) => n.className = X.open[i] ? 'open' : ''); }
   // 지금 있는 길목의 범위 [앞 z, 뒤 z]. 소화전과 줍는 물건은 이 안에만 나온다
-  X.span = () => [X.i < D.gates.length ? D.gates[X.i][0] + 1 : 3, X.i ? Math.min(D.gates[X.i - 1][0], X.wall) - 1 : G.START.z + 2]; X.inside = z => { if (!X.on) return true; const [a, b] = X.span(); return z > a && z < b; };
+  X.span = () => [X.i < D.gates.length ? D.gates[X.i][0] + 1 : 3, Math.min(X.i ? D.gates[X.i - 1][0] : G.START.z + 3, X.wall) - 1]; X.inside = z => { if (!X.on) return true; const [a, b] = X.span(); return z > a && z < b; };
   // 다음에 갈 곳: 열린 길목이나 역 입구
   X.goal = () => { if (!X.on) return null; if (G.end.on) return D.goal; if (D.clock) return X.i < D.gates.length ? [22, 0, D.gates[X.i][0] - 1] : null; const k = D.gates[X.i]; return k && X.open[X.i] ? [(k[1] + k[2]) / 2, 0, k[0] - 1] : null; };
   X.arrived = () => { const P = c.P; return P.x > D.in[0] && P.x < D.in[1] && P.z < D.in[2]; };

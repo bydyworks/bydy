@@ -1,24 +1,26 @@
 // 새 물총 넷. 힘이 아니라 쏘는 행동이 서로 다르다
 // 압력솥 물대포(기다렸다 한 방), 오리 욕조총(풀어 놓기), 스프링클러총(놓고 꾀어내기), 비눗방울총(가두고 톡)
-// 두 단계마다 하나씩 시작 자리 앞에 놓인다(NEW). 무기 번호는 game.js WEAPONS의 3부터다
+// 두 단계마다 하나씩 시작 자리 앞에 처음 놓이고(NEW), 그 뒤로는 모든 단계에서 계속 나온다(game.js의 stepOdds). 무기 번호는 game.js WEAPONS의 3부터다
+// 모두 일회용이다: 소화전에서 채우지 못하고, 제 통(S.left[번호], 100이면 가득)을 다 쓰면 버린다
 (() => {
   'use strict';
   const G = window.GUGU, FX = G.fx, W = G.world, H = G.haz, T3 = THREE, V3 = T3.Vector3, R = Math.random, TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t;
   const X = G.arms = { NEW: { 7: 3, 10: 4, 2: 5, 3: 6 } }; let c = null, P = null, S = null;
-  // far: 저절로 쏘는 거리, line: 주웠을 때 한 줄
+  // cost: 한 번에 쓰는 양(100이 한 통), far: 저절로 쏘는 거리, line: 처음 주웠을 때 한 줄, scrap: 이보다 적게 남으면 못 쏘고 버린다, tag: 남은 발 수 옆의 짧은 이름, side: 오른쪽 어깨에 멘다(pos의 x를 쓴다. tall은 세로 화면의 자리)
   X.LIST = [
-    { id: 'cooker', name: '압력솥 물대포', line: '기다릴수록 세진다', odd: true, cost: 3, cd: 0.3, dmg: 150, n: 1, spread: 0, range: 42, far: 34, knock: 12, kick: [0.05, 0.05, 0.01], pos: [0, -0.255, -0.66], scale: 0.74 },
-    { id: 'tub', name: '오리 욕조총', line: '오리가 찾아간다', odd: true, cost: 10, cd: 0.8, dmg: 110, n: 1, spread: 0, range: 20, far: 19, knock: 6, kick: [0.08, 0.07, 0.012], pos: [0, -0.265, -0.68], scale: 0.74 },
-    { id: 'spring', name: '스프링클러총', line: '놓고 꾀어내기', odd: true, cost: 16, cd: 0.9, dmg: 18, n: 1, spread: 0, range: 14, far: 12, knock: 1.5, kick: [0.12, 0.1, 0.016], pos: [0, -0.25, -0.66], scale: 0.78 },
-    { id: 'bubble', name: '비눗방울총', line: '가두고 톡!', odd: true, cost: 0.8, cd: 0.09, dmg: 4, n: 1, spread: 0.06, range: 12, far: 11, knock: 0.3, kick: [0.008, 0.008, 0.001], pos: [0, -0.255, -0.62], scale: 0.84 },
+    { id: 'cooker', name: '압력솥 물대포', line: '기다릴수록 세진다', tag: '압력솥', odd: true, cost: 12.5, scrap: 5, cd: 0.3, dmg: 150, n: 1, spread: 0, range: 42, far: 34, knock: 12, kick: [0.05, 0.05, 0.01], pos: [0.3, -0.23, -0.52], tall: [0.14, -0.24, -0.6], side: true, yaw: 0.2, tilt: 0.06, scale: 0.8 },
+    { id: 'tub', name: '오리 욕조총', line: '오리가 찾아간다', tag: '오리', odd: true, cost: 10, cd: 0.8, dmg: 110, n: 1, spread: 0, range: 20, far: 19, knock: 6, kick: [0.08, 0.07, 0.012], pos: [0, -0.265, -0.68], scale: 0.74 },
+    { id: 'spring', name: '스프링클러총', line: '놓고 꾀어내기', tag: '스프링클러', odd: true, cost: 20, cd: 0.9, dmg: 18, n: 1, spread: 0, range: 14, far: 12, knock: 1.5, kick: [0.12, 0.1, 0.016], pos: [0, -0.25, -0.66], scale: 0.78 },
+    { id: 'bubble', name: '비눗방울총', line: '가두고 톡!', tag: '비눗방울', odd: true, cost: 0.625, cd: 0.09, dmg: 4, n: 1, spread: 0.06, range: 12, far: 11, knock: 0.3, kick: [0.008, 0.008, 0.001], pos: [0, -0.255, -0.62], scale: 0.84 },
   ];
   const tmp = new V3(), tmp2 = new V3(), m4 = new T3.Matrix4(), q4 = new T3.Quaternion(), lit = [1, 1, 1];
   const foe = e => !e.legal && e.st !== 'dead' && !e.gone, big = e => e.T.boss || e.T.mini, flat = (e, p) => Math.hypot(e.x - p.x, e.z - p.z), near = (p, x, y, z, r) => Math.hypot(p.x - x, p.y - y, p.z - z) < r;
+  // 남은 양: 총마다 제 통
+  const num = id => 3 + X.LIST.findIndex(w => w.id === id), left = id => S.left[num(id)], pay = (id, n) => { const i = num(id), v = S.left[i] - n; S.left[i] = v < 0.01 ? 0 : v; };
   const ang = a => Math.atan2(Math.sin(a), Math.cos(a));
 
   // ---------- 총에 붙는 부품과 물통 ----------
-  const KIDS = { cooker: [['weight', 0, 0.102, 0.05]], tub: [['duck', 0, -0.005, -0.045]], spring: [['sprink', 0, 0.012, -0.262, -Math.PI / 2], ['sprinkh', 0, 0.012, -0.337, -Math.PI / 2]], bubble: [['wand', 0, 0.018, -0.236], ['fan', 0, 0.018, 0.136]] };
-  const ids = () => X.LIST.map(w => w.id);
+  const KIDS = { cooker: [['weight', 0, 0.166, -0.03]], tub: [['duck', 0, -0.005, -0.045]], spring: [['sprink', 0, 0.012, -0.262, -Math.PI / 2], ['sprinkh', 0, 0.012, -0.337, -Math.PI / 2]], bubble: [['wand', 0, 0.018, -0.236], ['fan', 0, 0.018, 0.136]] };
   X.is = id => !!KIDS[id];
   // 욕조총의 물통은 욕조다: 물이 줄면 수면이 내려가고 오리도 따라 내려간다
   function bath(a) {
@@ -26,16 +28,19 @@
     const m = new T3.ShaderMaterial({ side: T3.DoubleSide, uniforms: { lit: { value: new V3(1, 1, 1) }, warn: { value: 0 }, go: { value: 0 }, time: G.shared.time }, vertexShader: 'varying vec2 vP; void main(){ vP=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform vec3 lit; uniform float warn,go,time; varying vec2 vP; void main(){ float r=length(vP); vec3 c=mix(vec3(.16,.72,.98),vec3(.05,.48,.9),smoothstep(.2,1.,r)); float w=sin(vP.x*9.+time*3.)+sin(vP.y*16.-time*(4.+go*9.))+sin((vP.x+vP.y)*13.+time*2.3); c+=smoothstep(1.3,2.2,w)*.35; c+=smoothstep(.86,.98,r)*.35; c=mix(c,vec3(1.,.3,.2),warn*.6); gl_FragColor=vec4(c*clamp(lit*.8+.25,.6,1.15),1.); }' });
     const o = new T3.Mesh(g, m); o.frustumCulled = false; a.mesh.add(o); const q = { o, lv: 1, go: 0, y: 0, light: l => m.uniforms.lit.value.set(...l), set(lv, go, warn, sx, sz, dt) { q.lv += (lv - q.lv) * Math.min(1, dt * 12); q.go += (go - q.go) * Math.min(1, dt * 9); q.y = lerp(-0.040, 0.030, q.lv); const k = (q.y + 0.046) / 0.092; o.visible = q.lv > 0.012; o.position.set(0, q.y, 0.02); o.scale.set(lerp(0.05, 0.079, k), 1, lerp(0.136, 0.174, k)); o.rotation.set(sz * 0.16, 0, -sx * 0.22); m.uniforms.go.value = q.go; m.uniforms.warn.value = warn; } }; return q;
   }
+  // 압력계 바늘(자리와 기울기는 tools/guns.py의 GAUGE). p: 0~1
+  const needleG = new T3.BoxGeometry(0.0058, 0.040, 0.002).translate(0, 0.012, 0.0165), needleM = new T3.MeshBasicMaterial({ color: 0xd8281c }), gq = new T3.Quaternion(), gz = new V3(0, 0, 1), gauge = (a, p) => { a.needle.rotation.set(-0.3, -0.3, 0); a.needle.quaternion.multiply(gq.setFromAxisAngle(gz, 2.2 - 4.4 * p)); };
   // 총 하나를 꾸민다. view: 손에 든 총, 아니면 길에 놓인 총
   X.dress = (a, id, view = true) => {
     a.kids = {}; for (const [n, x, y, z, rx = 0] of KIDS[id]) { const k = new G.Actor(n, { view }); k.mesh.frustumCulled = false; k.mesh.position.set(x, y, z); k.mesh.rotation.x = rx; a.mesh.add(k.mesh); a.kids[n] = k; }
+    if (id === 'cooker') { const o = a.needle = new T3.Mesh(needleG, needleM); o.position.set(-0.098, 0.112, 0.07); o.rotation.set(-0.3, -0.3, 0); o.frustumCulled = false; a.mesh.add(o); gauge(a, view ? 0 : 0.3); }
     if (id === 'tub') { a.jug = bath(a); G.tank.tipOf(a); } else a.jug = G.tank.onGun(a, id, view); const f = a.free.bind(a); a.free = () => { for (const k in a.kids) a.kids[k].free(); f(); }; return a;
   };
   X.light = a => { for (const k in a.kids) { const u = a.kids[k].u; u.lit.value.copy(a.u.lit.value); u.sunK.value = a.u.sunK.value; u.flash.value.copy(a.u.flash.value); } };
   // 쓸 총만 그때 연다
   X.load = L => Promise.all(L.filter(i => c.W[i].odd && !c.guns[i]).map(async i => { const w = c.W[i]; await G.gunModel(w.id); if (c.guns[i]) return; const a = X.dress(new G.Actor(w.id, { view: true }), w.id); a.mesh.scale.setScalar(w.scale); a.mesh.frustumCulled = false; a.mesh.visible = false; c.vs.add(a.mesh); c.guns[i] = a; }));
-  // 이 단계보다 앞에서 얻었어야 할 총과, 이 단계에서 새로 나오는 총
-  X.before = s => { const o = G.ORDER, at = o.indexOf(s); return at < 0 ? [] : o.slice(0, at).map(k => X.NEW[k]).filter(Boolean); };
+  // 이 단계까지 나온 총
+  X.upto = s => { const o = G.ORDER; return o.slice(0, o.indexOf(s) + 1).map(k => X.NEW[k]).filter(Boolean); };
 
   // ---------- 여럿이 함께 쓰는 것 ----------
   // 던져 놓는 물건은 만들었다 버리지 않고 다시 쓴다. blob: 발밑 그늘의 지름
@@ -59,7 +64,7 @@
 
   // ---------- 압력솥 물대포 ----------
   // 들고만 있으면 압력이 찬다. 누르는 순간 모인 만큼 나가고, 누르고 있으면 다 찼을 때 나간다
-  let press = 0, rest = 0, full = false, rattle = 0, jig = 0, steamN = 0; const FULLT = 1.6, useOf = q => 3 + 13 * q, most = () => clamp((S.water - 3) / 13, 0, 1);
+  let press = 0, rest = 0, full = false, rattle = 0, jig = 0, steamN = 0; const FULLT = 1.6, useOf = q => 2.5 + 10 * q;
   X.press = () => press; const beams = []; let steam = [];
   function beamInit() {
     const g = new T3.CylinderGeometry(1, 1, 1, 14, 24, true).rotateX(Math.PI / 2).translate(0, 0, 0.5);
@@ -74,12 +79,15 @@
   function puff(g, x, y, z, up, side, s) { const o = steam[steamN++ % steam.length]; g.mesh.updateMatrixWorld(); g.mesh.localToWorld(o.o.position.set(x, y, z)); o.t = o.T = 0.35 + R() * 0.25; o.vx = side + (R() - 0.5) * 0.1; o.vy = up; o.s = s; o.o.visible = true; }
   function stepSteam(dt) { for (const q of steam) if (q.t > 0) { q.t -= dt; const k = 1 - q.t / q.T; q.o.position.x += q.vx * dt; q.o.position.y += q.vy * dt; q.o.scale.setScalar(q.s * (0.5 + k * 1.6)); q.o.material.opacity = 0.5 * (1 - k); q.o.visible = q.t > 0; } }
   function cooker(w, mz, ax, ay, az, hands) {
-    const q = Math.min(press, most()), eye = c.eye, e0 = [eye.x, eye.y, eye.z]; S.water = Math.max(0, S.water - useOf(q)); press = 0; full = false; rest = 0.25; shotQ = q;
+    const q = press, eye = c.eye, e0 = [eye.x, eye.y, eye.z]; pay('cooker', useOf(q)); if (left('cooker') < w.scrap) pay('cooker', 9); press = 0; full = false; rest = 0.25; shotQ = q;
     const h = W.ray(...e0, ax, ay, az, w.range), t = h.t, wall = h.i, n = [h.nx, h.ny, h.nz], fl = Math.hypot(ax, az) || 1e-6, wide = 0.1 + 0.16 * q, L = [];
     for (const e of c.all()) { if (e.st === 'dead' || e.gone) continue; const px = e.x - eye.x, pz = e.z - eye.z, k = (px * ax + pz * az) / (fl * fl), y = eye.y + ay * k; if (k < 0 || k > t + 0.3 || Math.abs(px * az - pz * ax) / fl > e.r * 1.15 + (e.legal ? 0 : wide) || y < e.y - (e.legal ? 0 : wide) || y > e.y + e.h * 1.04 + (e.legal ? 0 : wide)) continue; L.push({ e, k, y }); }
     L.sort((a, b) => a.k - b.k); let p = 1, got = 0, crit = false; const dmg = 10 + 140 * q ** 1.3;
-    c.play('cooker', q); c.buzz(q > 0.9 ? [30, 15, 70] : 20); c.shake(0.2 + 0.75 * q); c.recoil(0.28 * q, 0.34 * q, 0.06 * q); if (!G.VOID && P.ground) { P.vx -= ax * 4.5 * q; P.vz -= az * 4.5 * q; }
+    c.play('cooker', q); c.buzz(q > 0.9 ? [30, 15, 70] : 20); c.shake(0.2 + 0.75 * q); c.recoil(0.36 * q, 0.4 * q, 0.07 * q); if (!G.VOID && P.ground) { P.vx -= ax * 4.5 * q; P.vz -= az * 4.5 * q; }
     const b = beams.find(o => o.t > 1) || beams[0]; b.t = 0; b.q = 0.35 + 0.65 * q; b.o.position.copy(mz); tmp.set(eye.x + ax * t, eye.y + ay * t, eye.z + az * t); b.u.len.value = Math.max(0.5, tmp.distanceTo(mz)); b.o.lookAt(tmp); b.o.visible = true;
+    // 포구 둘레로 물이 왕관처럼 튄다
+    for (let i = 0, N = 8 + 30 * q; i < N; i++) { const a = TAU * i / N, u = Math.cos(a), v = Math.sin(a), s = (1.6 + R() * 2.2) * (0.5 + q), rx = -az / fl, rz = ax / fl; FX.p(mz.x + rx * u * 0.15, mz.y + v * 0.15, mz.z + rz * u * 0.15, rx * u * s + ax * 3, v * s + 0.8, rz * u * s + az * 3, 0.22 + R() * 0.22, 0.03 + R() * 0.035, 0.8, 0.96, 1, 0.95); }
+    const g = c.guns[3]; if (g) for (let i = 0; i < 2 + 7 * q; i++) { const a = R() * TAU; puff(g, Math.cos(a) * 0.13, Math.sin(a) * 0.13, -0.66, Math.sin(a) * 0.5, Math.cos(a) * 0.5, 0.1 + 0.1 * q); }
     for (let i = 0; i < 10 + 26 * q; i++) { const k = R() * Math.min(t, 16); FX.p(mz.x + ax * k, mz.y + ay * k, mz.z + az * k, ax * 7 + (R() - 0.5) * 3.4, R() * 2.2, az * 7 + (R() - 0.5) * 3.4, 0.3 + R() * 0.3, 0.04 + R() * 0.06, 0.75, 0.95, 1, 0.9); }
     if (wall >= 0) { FX.splash(e0[0] + ax * t, e0[1] + ay * t, e0[2] + az * t, ...n, 8 + 16 * q, 1 + q); FX.spray(e0[0] + ax * t, e0[1] + ay * t, e0[2] + az * t, ...n); if (!W.solid[wall].glass && !W.solid[wall].hidden) FX.wet(e0[0] + ax * t, e0[1] + ay * t, e0[2] + az * t, ...n, 0.4 + 0.6 * q); }
     H.shoot(eye, ax, ay, az, t, 2 + 10 * q); c.rollShoot(ax, ay, az, t + 0.6, 1 + 5 * q); G.gear.shoot(eye, ax, ay, az, t, 1 + 3 * q);
@@ -88,8 +96,8 @@
   }
   let shotQ = 1;
   function stepCooker(dt, held) {
-    for (const b of beams) if (b.t <= 1) { b.t += dt * 4.2; const k = Math.max(0, 1 - b.t); b.u.k.value = Math.min(1, k * 1.5); b.u.r.value = (0.05 + 0.15 * b.q) * (0.55 + 0.45 * Math.min(1, b.t * 5)) * (0.5 + 0.5 * k); b.o.visible = b.t <= 1; }
-    rest -= dt; if (!held) { rattle = 0.2; return; } const m = most(); if (rest < 0) press = Math.min(m, press + dt / FULLT);
+    for (const b of beams) if (b.t <= 1) { b.t += dt * 4.2; const k = Math.max(0, 1 - b.t); b.u.k.value = Math.min(1, k * 1.5); b.u.r.value = (0.06 + 0.22 * b.q) * (0.55 + 0.45 * Math.min(1, b.t * 5)) * (0.5 + 0.5 * k); b.o.visible = b.t <= 1; }
+    rest -= dt; if (!held) { rattle = 0.2; full = false; press = Math.max(0, press - dt); return; } if (rest < 0) press = Math.min(1, press + dt / FULLT);
     if (press > 0.25 && (rattle -= dt) < 0) { rattle = lerp(0.26, 0.085, press); jig = 1; c.play('boil', press); } if (press >= 0.999 && !full) { full = true; c.play('steamw'); c.buzz(25); }
   }
 
@@ -108,7 +116,7 @@
   }
   function aimDuck(d) { let b = null, bs = 1e9; for (const e of c.all()) { if (!foe(e) || e.st === 'drop' || Math.abs(e.y - d.y) > 4.5) continue; const l = flat(e, d); if (l > 26) continue; const s = l + (ducks.some(o => o !== d && o.tg === e) && e.hp < 120 ? 7 : 0) - (e.hide ? 2 : 0) + (e.st === 'bub' ? 5 : 0) - (e === d.tg ? 1.5 : 0); if (s < bs) { bs = s; b = e; } } d.tg = b; }
   function stepDucks(dt) {
-    lastDuck += dt; duckUp = Math.min(1, duckUp + (ducks.length < MAXD && S.water >= 9 && lastDuck > 0.45 ? dt * 3.2 : 0));
+    lastDuck += dt; duckUp = Math.min(1, duckUp + (ducks.length < MAXD && left('tub') > 0 && lastDuck > 0.45 ? dt * 3.2 : 0));
     for (const d of ducks) {
       d.t += dt; d.vy -= 16 * dt; let run = 0, e = d.tg; if (e && !foe(e)) e = d.tg = null;
       if (d.ground) {
@@ -142,8 +150,8 @@
   const busy = q => c.all().some(e => foe(e) && flat(e, q) < REACH);
   function plant(ax, az, a) {
     // 겨눈 비둘기의 코앞, 아무도 없으면 몇 걸음 앞
-    const t0 = W.ray(P.x, P.y + 0.9, P.z, ax, 0, az, 12).t, e = a && a[3]; let l = Math.min(t0 - 0.5, e ? Math.max(1.6, flat(e, P) - 1.4) : 5.5), x = P.x, z = P.z, y = P.y; for (; l > 0.5; l -= 0.5) { x = P.x + ax * l; z = P.z + az * l; y = W.floorAt(x, z, P.y + 1.3); if (y > -5 && W.overlap(x, y + 0.03, z, 0.25, 0.5) < 0) break; } if (l <= 0.5) { x = P.x; z = P.z; y = W.floorAt(x, z, P.y + 0.3); if (y < -5) { S.water = Math.min(100, S.water + 16); return; } }
-    while (sps.length >= MAXS) spOff(sps.find(q => q.st === 'off') || sps.find(q => !busy(q)) || sps[0]); const b = take('sprink', 5, 0.8), h = take('sprinkh', 5, 0), m = arms.pop(); m.visible = false; sps.push({ a: b, h, m, st: 'fly', t: 0, T: clamp(l / 15, 0.2, 0.5), x0: P.x + ax * 0.6, y0: P.y + 1.2, z0: P.z + az * 0.6, x, y, z, an: Math.atan2(-ax, -az), k: 0, tk: 0, n: 0, fall: 0 }); c.play('spring'); c.buzz(30);
+    const t0 = W.ray(P.x, P.y + 0.9, P.z, ax, 0, az, 12).t, e = a && a[3]; let l = Math.min(t0 - 0.5, e ? Math.max(1.6, flat(e, P) - 1.4) : 5.5), x = P.x, z = P.z, y = P.y; for (; l > 0.5; l -= 0.5) { x = P.x + ax * l; z = P.z + az * l; y = W.floorAt(x, z, P.y + 1.3); if (y > -5 && W.overlap(x, y + 0.03, z, 0.25, 0.5) < 0) break; } if (l <= 0.5) { x = P.x; z = P.z; y = W.floorAt(x, z, P.y + 0.3); if (y < -5) return; }
+    while (sps.length >= MAXS) spOff(sps.find(q => q.st === 'off') || sps.find(q => !busy(q)) || sps[0]); const b = take('sprink', 5, 0.8), h = take('sprinkh', 5, 0), m = arms.pop(); m.visible = false; pay('spring', 20); sps.push({ a: b, h, m, st: 'fly', t: 0, T: clamp(l / 15, 0.2, 0.5), x0: P.x + ax * 0.6, y0: P.y + 1.2, z0: P.z + az * 0.6, x, y, z, an: Math.atan2(-ax, -az), k: 0, tk: 0, n: 0, fall: 0 }); c.play('spring'); c.buzz(30);
   }
   function stepSpring(s, dt) {
     const armM = s.m, mb = s.a.mesh, mh = s.h.mesh; s.t += dt; G.lightAt(s.x, s.z, lit); for (const o of [s.a, s.h]) { o.u.lit.value.set(lit[0] + 0.25, lit[1] + 0.25, lit[2] + 0.25); o.step(dt); }
@@ -211,23 +219,22 @@
 
   // ---------- 게임과 잇기 ----------
   X.init = ctx => { c = ctx; P = c.P; S = c.S; beamInit(); armInit(); bubInit(); for (let i = 0; i < 4; i++) { const m = new T3.Mesh(ballG, domeM()); m.visible = false; m.renderOrder = 8; c.scene.add(m); booms.push({ m, t: 9 + i, r: 1 }); } };
-  X.fire = (w, mz, lock) => { const f = c.fwd; let [x, y, z] = lock || [f.x, f.y, f.z]; if (w.id === 'cooker') return cooker(w, mz, x, y, z); S.water = Math.max(0, S.water - w.cost); if (w.id === 'bubble') return blow(mz, x, y, z, lock); const l = Math.hypot(x, z) || 1; if (w.id === 'tub') launch(x / l, z / l); else plant(x / l, z / l, lock); };
+  X.fire = (w, mz, lock) => { const f = c.fwd; let [x, y, z] = lock || [f.x, f.y, f.z]; if (w.id === 'cooker') return cooker(w, mz, x, y, z); if (w.id !== 'spring') pay(w.id, w.cost); if (w.id === 'bubble') return blow(mz, x, y, z, lock); const l = Math.hypot(x, z) || 1; if (w.id === 'tub') launch(x / l, z / l); else plant(x / l, z / l, lock); };
   // 지금 쏘지 말고 기다려야 하나. edge: 방금 누른 것
   X.wait = (w, auto, edge, lock) => {
-    if (w.id === 'tub') return ducks.length >= MAXD; if (w.id === 'spring') return !auto && !edge && sps.filter(q => q.st !== 'off').length >= MAXS; if (w.id !== 'cooker' || S.water < w.cost * 0.9) return false; let n = edge ? 0.1 : 1;
-    if (auto) { const e = lock && lock[3]; n = Math.min(n, !e ? 0.2 : lock[4] < 5 ? e.st === 'lunge' || e.st === 'wind' ? 0.35 : 0.6 : 1); } const no = press < Math.min(n, most()) - 0.001; if (no && edge) c.play('boil', 0.15); return no;
+    if (w.id === 'tub') return ducks.length >= MAXD; if (w.id === 'spring') return !auto && !edge && sps.filter(q => q.st !== 'off').length >= MAXS; if (w.id !== 'cooker') return false; let n = edge ? 0.1 : 1;
+    if (auto) { const e = lock && lock[3]; n = Math.min(n, !e ? 0.2 : lock[4] < 5 ? e.st === 'lunge' || e.st === 'wind' ? 0.35 : 0.6 : 1); } const no = press < n - 0.001; if (no && edge) c.play('boil', 0.15); return no;
   };
   // 저절로 쏘기. true/false면 그대로 따르고, undefined면 보통 총처럼 정한다
   X.auto = (w, a) => {
-    if (w.cost > 5 && S.water < w.cost * 0.9 && S.water > 6) return false;
     if (w.id === 'tub') { if (lastDuck < 0.85) return false; let n = 0, ok = !!(a && a[3] && a[4] < w.far); for (const e of c.all()) if (foe(e) && e.st !== 'drop' && flat(e, P) < (e.hide ? 13 : 20)) { n++; if (e.hide) ok = true; } return ok && n > ducks.length && !(G.VOID && a && a[4] > 9 && toss(a[0], a[2]) < 0.3); }
     if (w.id === 'spring') { const e = a && a[3]; if (!e || a[4] > w.far) return false; const L = sps.filter(q => q.st === 'fly' || q.st === 'on' && q.t < LIFE - 1), n = L.filter(q => flat(e, q) < REACH + 0.5).length; return n < (big(e) || e.hp > 110 ? 2 : 1) && (L.length < MAXS || !n && L.some(q => !busy(q))); }
-    if (w.id === 'cooker' && a && (a[5] || !a[3] && a[4] > 5)) return false; if (w.id === 'bubble' && a && a[5]) return false;
+    if (w.id === 'cooker' && !(a && a[3])) return false; if (w.id === 'bubble' && a && (a[5] || !a[3] && a[4] > 5)) return false;   // 일회용이라 비둘기에게 아껴 쓴다
   };
   // 겨눌 때: 막 가둔 비둘기보다 아직 안 갇힌 놈이 먼저다
   X.skip = (w, e) => w.id === 'bubble' && e.st === 'bub' ? e.t < 0.55 ? 9 : 0.35 : 0;
   X.step = dt => {
-    stepCooker(dt, c.W[S.w].id === 'cooker' && c.ready()); stepDucks(dt); if (!c.alive()) return; for (const s of [...sps]) { stepSpring(s, dt); if (!c.alive()) return; } stepBubs(dt);
+    stepCooker(dt, c.W[S.w].id === 'cooker' && c.ready() && left('cooker') > 0); stepDucks(dt); if (!c.alive()) return; for (const s of [...sps]) { stepSpring(s, dt); if (!c.alive()) return; } stepBubs(dt);
     for (const b of booms) if (b.m.visible) { b.t += dt; const k = Math.min(1, b.t / 0.34); b.m.scale.setScalar(0.3 + (1 - (1 - k) ** 2) * b.r * 0.95); b.m.material.uniforms.k.value = k; if (k >= 1) b.m.visible = false; }
   };
   X.clear = () => { for (const d of ducks) give('duck', d.a); ducks = []; for (const s of [...sps]) spOff(s); bubs = []; if (ballI) ballI.count = 0; for (const b of booms) b.m.visible = false; for (const b of beams) { b.t = 9; b.o.visible = false; } press = 0; full = false; rest = 0; duckUp = 1; lastDuck = 9; chainT = 0; };
@@ -235,9 +242,9 @@
   let wandV = 0, wand = 0;
   X.view = (g, w, dt, since) => {
     const k = g.kids; stepSteam(dt); if (!w.odd) return; X.light(g); jig = Math.max(0, jig - dt * 9);
-    if (w.id === 'cooker') { const s = press, t = G.shared.time.value, o = k.weight.mesh; o.position.y = 0.102 + jig * 0.012 * s + (full ? 0.008 + 0.006 * Math.sin(t * 60) : 0); o.rotation.set(Math.sin(t * 47) * 0.22 * s * (jig + full), t * (full ? 14 : 0), Math.cos(t * 41) * 0.22 * s * (jig + full)); if (full) { g.mesh.position.x += (R() - 0.5) * 0.004; g.mesh.position.y += (R() - 0.5) * 0.004; } if (c.alive() && R() < dt * (full ? 46 : s > 0.3 ? 14 * s : 0)) { const sd = R() < 0.5 ? -1 : 1; puff(g, full ? sd * 0.03 : 0, full ? 0.12 : 0.15, 0.05, full ? 0.1 : 0.2, full ? sd * (0.3 + R() * 0.3) : 0, full ? 0.055 : 0.045); } if (since < 0.5 && R() < dt * 40 * shotQ) puff(g, 0, 0.01, -0.36, 0.25, (R() - 0.5) * 0.5, 0.09); }
+    if (w.id === 'cooker') { const s = press, t = G.shared.time.value, o = k.weight.mesh; gauge(g, clamp(s + (s > 0.02 ? (R() - 0.5) * 0.03 * (1 + 2 * full) : 0), 0, 1.04)); o.position.y = 0.166 + jig * 0.014 * s + (full ? 0.008 + 0.006 * Math.sin(t * 60) : 0); o.rotation.set(Math.sin(t * 47) * 0.22 * s * (jig + full), t * (full ? 14 : 0), Math.cos(t * 41) * 0.22 * s * (jig + full)); if (full) { g.mesh.position.x += (R() - 0.5) * 0.004; g.mesh.position.y += (R() - 0.5) * 0.004; } if (c.alive() && R() < dt * (full ? 46 : s > 0.3 ? 14 * s : 0)) { const sd = R() < 0.5 ? -1 : 1; puff(g, full ? sd * 0.04 : 0, full ? 0.17 : 0.2, -0.03, full ? 0.14 : 0.2, full ? 0.1 + R() * 0.35 : 0.06, full ? 0.07 : 0.055); } if (since < 0.5 && R() < dt * 40 * shotQ) puff(g, 0, 0, -0.64, 0.25, (R() - 0.5) * 0.5, 0.13); }
     else if (w.id === 'tub') { const o = k.duck.mesh, u = duckUp < 1 ? 1 - (1 - duckUp) ** 2 : 1, t = G.shared.time.value; o.visible = duckUp > 0.02; o.position.set(0, g.jug.y - 0.022 - (1 - u) * 0.1 + Math.sin(t * 2.3) * 0.0025 + Math.sin(u * Math.PI) * 0.03, -0.045 - Math.sin(t * 1.1) * 0.006); o.rotation.set(0, 0.95 + Math.sin(t * 0.7) * 0.2, Math.sin(t * 1.9) * 0.06); o.scale.setScalar(0.3 + 0.7 * u); }
-    else if (w.id === 'spring') { const u = clamp((since - 0.35) / 0.45, 0, 1), on = u > 0.02; for (const n of ['sprink', 'sprinkh']) { k[n].mesh.visible = on; k[n].mesh.scale.setScalar(0.4 + 0.6 * u); } k.sprinkh.mesh.rotation.z = G.shared.time.value * 0.8; }
+    else if (w.id === 'spring') { const u = clamp((since - 0.35) / 0.45, 0, 1), on = u > 0.02 && left('spring') > 0; for (const n of ['sprink', 'sprinkh']) { k[n].mesh.visible = on; k[n].mesh.scale.setScalar(0.4 + 0.6 * u); } k.sprinkh.mesh.rotation.z = G.shared.time.value * 0.8; }
     else { wandV = lerp(wandV, since < 0.25 ? 22 : 1.2, 1 - Math.exp(-6 * dt)); wand += wandV * dt; k.wand.mesh.rotation.z = wand * 0.6; k.fan.mesh.rotation.z = -wand * 2.4; }
   };
 })();

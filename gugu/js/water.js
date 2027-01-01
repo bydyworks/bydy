@@ -34,7 +34,7 @@
   // 반지름, 길이, 주둥이 자리, 기울기(총 기준). 주둥이가 앞, 바닥이 플레이어 쪽으로 눕는다. view가 false면 길에 놓인 총이다. cut: 구운 모델에서 뗄 자리. neck: 통과 총을 잇는 파란 목의 길이
   const B = [0.07, 0.36, 0.82], LIE = Math.PI / 2;
   X.GUN = { pump: { r: 0.045, h: 0.185, at: [0, 0.09, -0.005], rot: [LIE, 0, 0], cut: [-0.06, 0.045, -0.02, 0.06, 0.2, 0.2], neck: 0.03 }, rotary: { r: 0.038, h: 0.17, at: [-0.085, 0.115, -0.02], rot: [LIE, 0, 0], neck: 0.03 },
-    cooker: { r: 0.036, h: 0.165, at: [-0.148, 0.012, -0.03], rot: [LIE, 0, 0], neck: 0.03 }, spring: { r: 0.036, h: 0.165, at: [0, 0.098, -0.06], rot: [LIE, 0, 0], neck: 0.03 }, bubble: { r: 0.034, h: 0.15, at: [0, 0.124, -0.06], rot: [LIE, 0, 0], neck: 0.03 } };   // 욕조총은 욕조가 물통이다(arms.js)
+    cooker: { r: 0.036, h: 0.185, at: [-0.122, 0.004, -0.315], rot: [LIE, 0, 0], neck: 0.02 }, spring: { r: 0.036, h: 0.165, at: [0, 0.098, -0.06], rot: [LIE, 0, 0], neck: 0.03 }, bubble: { r: 0.034, h: 0.15, at: [0, 0.124, -0.06], rot: [LIE, 0, 0], neck: 0.03 } };   // 욕조총은 욕조가 물통이다(arms.js)
   X.onGun = (a, id, view = true) => {
     const c = X.GUN[id], o = new T3.Group(), wm = water(view), sm = shell(view), w = new T3.Mesh(jug(c.r, c.h, 24, 0.9), wm), s = new T3.Mesh(jug(c.r, c.h, 24), sm); w.frustumCulled = s.frustumCulled = false; s.renderOrder = 3; o.add(w, s); o.position.set(...c.at); o.rotation.set(...c.rot); a.mesh.add(o); a.tip = tip(a.m.frames[0]); if (c.cut) strip(a, c.cut);
     const nm = c.neck && solid(view); if (nm) o.add(new T3.Mesh(merge([[new T3.CylinderGeometry(0.0125, 0.0145, c.neck + 0.014, 14).translate(0, 0.007 - c.neck / 2, 0), B]]), nm));
