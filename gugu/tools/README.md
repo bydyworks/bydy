@@ -26,7 +26,7 @@
 | lane | 건물 사이 너비 2.7m, 길이 67m 외길(특별 단계) | 내 쪽으로 걸어와 막는 사람들, 멈춰 선 비둘기, 1시 시계 `CROWD` |
 | plant | 가마를 도는 넓은 홀과 높은 난간길 | 컨베이어 `BELTS` |
 
-설정에서 연습을 켜면 첫 단계 앞에 연습 아홉 걸음(걷기, 조준, 무기 줍기, 무기 바꾸기, 대걸레, 침 닦기, 물 채우기, 물폭탄 줍기, 물폭탄 던지기)이 나온다. `js/game.js`의 `LES`. 한 번 끝내면 저장되고, 첫 화면의 `연습` 단추로 다시 켠다.
+처음 하는 사람은 첫 단계 앞에 튜토리얼 다섯 걸음(걷기, 물총 쏘기, 새 물총 줍기, 물총 바꾸기, 물 채우기)을 한 번 거친다. `js/game.js`의 `LES`. 끝내면 저장되고, 설정의 `튜토리얼` 단추로 다시 켠다.
 
 물폭탄은 맵에 하나씩 나타나고 주우면 22초 뒤 다른 자리에 다시 생긴다(최대 2개). 값은 `js/game.js`의 `BOMB`. 자리는 `ZONES`를 그대로 쓴다.
 
@@ -45,7 +45,7 @@
 - `python3 tools/cast.py <GLB 폴더> <이름>` 새 3D 악당 굽기
 - `node tools/tests/<이름>.js` 검사(Playwright 필요). 스크린샷은 `tools/tests/out/`
 - `node tools/tests/maps.js home|night|office|lane|city|sub|school|alley|roof|plant [x,y,z,yaw ...]` 지도 점검: 길이 다 이어지나, 끼는 곳이 없나, 사진
-- `node tools/tests/learn.js` 연습을 끝까지 해 보기, `node tools/tests/learn3.js` 연습 자리 검사, `node tools/tests/fixes.js` 낭떠러지·다리·보스 길 검사(빨리 감기)
+- `node tools/tests/learn.js [L|P|K|S|H|W]` 튜토리얼을 진짜 터치와 마우스로 끝까지 해 보기(가로, 세로, PC, 건너뛰기, 앞으로 꾹 누른 채 시작하기), `node tools/tests/learn3.js [몇 곳]` 튜토리얼 자리 검사(빨리 감기), `node tools/tests/fixes.js` 낭떠러지·다리·보스 길 검사(빨리 감기)
 - `node tools/tests/sound.js [fx|mus]` 소리 파일을 다 받나, 모든 소리가 오류 없이 나나, 크기가 넘치지 않나. 녹음은 `out/snd_*.wav`
 - `node tools/tests/water.js [가로x세로] [pc]` 소화전과 물통: 얼마 남았든 채워지나, 채우면 사라져 새 자리에 나오나, 총 위 알림이 뜨나, 바닥나면 찔끔 나오나
 - `node tools/tests/view.js <단계> <이름> "x,z,yaw,pitch;…" [화질]` 어느 단계든 정한 자리에서 그림 찍기

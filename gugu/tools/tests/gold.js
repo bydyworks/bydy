@@ -2,7 +2,7 @@
 const {chromium}=require('playwright'),path=require('path'),fs=require('fs');const D=__dirname+'/out/';fs.mkdirSync(D,{recursive:true});const [W,H]=(process.argv[2]||'832x384').split('x').map(Number),ONLY=process.argv[3]&&new RegExp(process.argv[3]),NAME='gold_'+W+'_';
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:W,height:H},hasTouch:W<1000});let bad=0;
 p.on('pageerror',e=>{bad++;console.log('ERR',e.stack.slice(0,600))});p.on('console',m=>m.type()==='error'&&!/ERR_FILE/.test(m.text())&&console.log('C',m.text().slice(0,500)));
-await p.addInitScript(()=>{window.GUGU_TIER=0;Element.prototype.requestPointerLock=undefined;const real=requestAnimationFrame.bind(window);window.__man=false;window.requestAnimationFrame=f=>{if(window.__man){window.__f=f;return 1}return real(t=>{if(window.__man)window.__f=f;else f(t)})};if(!localStorage.gugu3)localStorage.setItem('gugu3','{"q":1,"snd":false,"tut":false,"op":3}')});
+await p.addInitScript(()=>{window.GUGU_TIER=0;Element.prototype.requestPointerLock=undefined;const real=requestAnimationFrame.bind(window);window.__man=false;window.requestAnimationFrame=f=>{if(window.__man){window.__f=f;return 1}return real(t=>{if(window.__man)window.__f=f;else f(t)})};if(!localStorage.gugu3)localStorage.setItem('gugu3','{"q":1,"snd":false,"tut":false,"tv":2,"op":3}')});
 const open=async()=>{await p.goto('file://'+path.resolve(__dirname,'../..')+'/index.html');await p.waitForFunction(()=>window.GUGU&&GUGU.dbg&&GUGU.dbg.ready,null,{timeout:120000});
 await p.evaluate(()=>{const G=GUGU,D=G.dbg,S=D.S,P=D.P,I=G.input,rr=D.rd.render;Object.assign(window,{G,D,S,P,I,$:q=>document.querySelector(q)});window.__t=performance.now()+1e5;I.poll=()=>{};
  window.go=(s,each)=>{const k=Math.max(1,Math.round(s*30));for(let i=0;i<k;i++){if(each)each(i/30);D.rd.render=()=>{};if(!window.hurtme)S.air=100;__t+=1000/30;const f=__f;__f=null;f(__t)}D.rd.render=rr};
@@ -47,5 +47,5 @@ await chk('소화전에서 물이 찬다, 다 쓰면 멈춘다',async()=>{await 
 await chk('번호 키 8로 들고, 총 그림 줄에도 있다',async()=>{await stage(2,true);S.w=1;go(.6);dispatchEvent(new KeyboardEvent('keydown',{code:'Digit8'}));document.dispatchEvent(new KeyboardEvent('keydown',{code:'Digit8',bubbles:true}));go(.8);return[S.w===7,S.w]});
 await open();
 await chk('껐다 켜도 남는다: 뒤 단계에서 시작하면 들고 시작',async()=>{const o=JSON.parse(localStorage.gugu3);return[o.gold===true,o]});
-await ev(()=>{localStorage.setItem('gugu3',JSON.stringify({q:1,snd:false,tut:false,op:3}))});
+await ev(()=>{localStorage.setItem('gugu3',JSON.stringify({q:1,snd:false,tut:false,tv:2,op:3}))});
 await b.close();console.log(bad?'문제 '+bad:'모두 통과')})().catch(e=>{console.log(e);process.exit(1)});
