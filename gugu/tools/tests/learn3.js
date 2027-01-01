@@ -16,7 +16,7 @@ const { chromium } = require('playwright'), N = +process.argv[2] || 60;
       const spots = k ? [] : [[30, 37.4, 0], [30.3, 34.6, 0.2], [30, 36, 3.1]]; while (spots.length < N / 2) { const x = 1 + R() * 58, z = 3 + R() * 37, y = W.floorAt(x, z); if (y > -1 && y < 0.3 && !(x < 7.6 && z < 7.4) && W.overlap(x, y + 0.05, z, 0.34, 1.7) < 0) { W.flowTo(30, 29); if (W.flowNext(x, z)) spots.push([x, z, R() * 6.28]); } }
       const ID = ['move', 'look', 'aim', 'gun', 'swap', 'fill'], id = () => document.body.dataset.learn, foe = () => G.enemies().find(e => e.dummy && e.st !== 'dead');
       for (const s of spots) {
-        o.곳++; Object.assign(P, { x: s[0], z: s[1], y: W.floorAt(s[0], s[1]), yaw: s[2], vx: 0, vy: 0, vz: 0 }); D.S.owned[1] = false; D.S.w = 0; D.startLearn(); drive = null; let why = '';
+        o.곳++; Object.assign(P, { x: s[0], z: s[1], y: W.floorAt(s[0], s[1]), yaw: s[2], vx: 0, vy: 0, vz: 0 }); D.S.owned[5] = false; D.S.w = 0; D.startLearn(); drive = null; let why = '';
         for (const k of ID) {
           if (!go(4, () => id() === k)) { why = k + ' 시작 안 함'; break; }
           if (k === 'aim') { const e = foe(), a = Math.atan2(P.x - e.x, P.z - e.z) - P.yaw, q = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); o.옆으로 = Math.min(o.옆으로 ?? 9, +q.toFixed(2)); }

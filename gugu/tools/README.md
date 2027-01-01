@@ -25,7 +25,7 @@
 | roof | 높이가 다른 옥상 여섯과 다리 | 낭떠러지 `VOID` (바닥 없는 곳은 floorAt이 -9) |
 | plant | 가마를 도는 넓은 홀과 높은 난간길 | 컨베이어 `BELTS` |
 
-처음 하는 사람은 첫 단계 앞에 튜토리얼 네 걸음(걷기, 화면 돌리기, 물총 쏘기, 물 채우기)을 한 번 거친다. `js/game.js`의 `LES`. 끝내면 저장되고, 설정의 `튜토리얼` 단추로 다시 켠다.
+1단계를 시작할 때마다 튜토리얼 여섯 걸음(걷기, 화면 돌리기, 물총 쏘기, 일회용 물총 줍기, 물총 바꾸기, 물 채우기)이 나온다. `js/game.js`의 `LES`. 건너뛸 수 있고, 설정의 `튜토리얼` 단추로 끈다.
 
 물폭탄은 맵에 하나씩 나타나고 주우면 22초 뒤 다른 자리에 다시 생긴다(최대 2개). 값은 `js/game.js`의 `BOMB`. 자리는 `ZONES`를 그대로 쓴다.
 
@@ -44,7 +44,7 @@
 - `python3 tools/cast.py <GLB 폴더> <이름>` 새 3D 악당 굽기
 - `node tools/tests/<이름>.js` 검사(Playwright 필요). 스크린샷은 `tools/tests/out/`
 - `node tools/tests/maps.js home|night|office|den|city|sub|school|alley|roof|plant [x,y,z,yaw ...]` 지도 점검: 길이 다 이어지나, 끼는 곳이 없나, 사진
-- `node tools/tests/learn.js [L|P|K|S|H|W]` 튜토리얼을 진짜 터치와 마우스로 끝까지 해 보기(가로, 세로, PC, 건너뛰기, 앞으로 꾹 누른 채 시작하기), `node tools/tests/learn3.js [몇 곳]` 튜토리얼 자리 검사(빨리 감기), `node tools/tests/open3.js [몇 판]` 오프닝 속 튜토리얼 검사(어디서 물총을 줍고 어디를 보든 비둘기가 눈앞에 있지 않고, 화면만 돌려도 맞는지), `node tools/tests/pad.js` 화면 돌리기 표시가 다른 단추와 안 겹치나, `node tools/tests/fixes.js` 낭떠러지·다리·보스 길 검사(빨리 감기)
+- `node tools/tests/learn.js [L|R|P|K|S|H|W]` 튜토리얼을 진짜 터치와 마우스로 끝까지 해 보기(가로, 이미 끝낸 사람이 다시 온 세로, 세로, PC, 건너뛰기, 앞으로 꾹 누른 채 시작하기), `node tools/tests/fresh.js` 새로 올린 뒤 폰에서 예전 파일과 새 파일이 안 섞이나, `node tools/tests/learn3.js [몇 곳]` 튜토리얼 자리 검사(빨리 감기), `node tools/tests/open3.js [몇 판]` 오프닝 속 튜토리얼 검사(어디서 물총을 줍고 어디를 보든 비둘기가 눈앞에 있지 않고, 화면만 돌려도 맞는지), `node tools/tests/pad.js` 화면 돌리기 표시가 다른 단추와 안 겹치나, `node tools/tests/fixes.js` 낭떠러지·다리·보스 길 검사(빨리 감기)
 - `node tools/tests/sound.js [fx|mus]` 소리 파일을 다 받나, 모든 소리가 오류 없이 나나, 크기가 넘치지 않나. 녹음은 `out/snd_*.wav`
 - `node tools/tests/water.js [가로x세로] [pc]` 소화전과 물통: 얼마 남았든 채워지나, 채우면 사라져 새 자리에 나오나, 총 위 알림이 뜨나, 바닥나면 찔끔 나오나
 - `node tools/tests/view.js <단계> <이름> "x,z,yaw,pitch;…" [화질]` 어느 단계든 정한 자리에서 그림 찍기
