@@ -5,10 +5,13 @@
   const I = G.input = { f: 0, s: 0, fire: false, jump: false, melee: false, bomb: false, dyaw: 0, dpitch: 0, touch: matchMedia('(pointer: coarse)').matches, slow: 1, sens: 1, invert: false, auto: true, free: false, keys: Object.create(null), level: false };
   if (I.touch) document.body.classList.add('touch');
   const K = I.keys; let mouseFire = false, edge = 0, move = null; const looks = new Map(), fires = new Set();
-  const knob = $('knob'), stick = $('stick'), fire = $('fire');
+  const knob = $('knob'), stick = $('stick'), fire = $('fire'), pad = $('pad'), dot = pad.firstChild; let px = 0, py = 0, pw = '';
   I.reset = () => { for (const k in K) K[k] = false; mouseFire = false; edge = 0; move = null; looks.clear(); fires.clear(); I.jump = false; I.melee = false; I.bomb = false; I.touchF = I.touchS = 0; for (const b of ['fire', 'jump', 'mop', 'swap', 'bomb']) $(b).classList.remove('on'); knob.style.transform = ''; stick.style.cssText = ''; };
   I.touchF = I.touchS = 0; I.shot = () => { tapFire = 0; };
+  // 화면 돌리기 표시(#pad): 손가락을 미는 동안 가운데 동그라미가 그쪽으로 쏠렸다가 돌아온다. 누르는 단추가 아니라 미는 자리라서, 오른쪽 어디를 밀어도 똑같이 움직인다
+  function padStep(dt) { const k = Math.exp(-7 * dt), v = [...looks.values()].some(o => o.slid || !o.act && (!o.fire || o.moved >= 4)) ? 'on' : ''; px *= k; py *= k; if (Math.abs(px) < 0.3) px = 0; if (Math.abs(py) < 0.3) py = 0; const q = px.toFixed(1) + 'px,' + py.toFixed(1) + 'px'; if (q !== pw) { pw = q; dot.style.transform = 'translate(' + q + ')'; } if (pad.className !== v) pad.className = v; }
   I.poll = dt => {
+    padStep(dt);
     I.f = (K.KeyW ? 1 : 0) - (K.KeyS ? 1 : 0) + I.touchF; I.s = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0) + I.touchS;
     // 자동 발사일 때 발사 버튼은 가만히 누르면 쏘고, 밀면 시야만 움직인다
     const now = performance.now(); let btn = now < tapFire; for (const id of fires) { const o = looks.get(id); if (!I.auto || !o || !o.slid && now - o.t0 > HOLD) btn = true; }
@@ -28,7 +31,7 @@
     if (onFire && o.moved < 4) return;
     let k = clamp((v - 0.25) / 1.25, 0, 1); k = k * k * (3 - 2 * k);
     const g = LOOK * I.sens * (1 + k) * (onFire ? 0.85 : 1) * (v > 1.2 ? 1 : I.slow);
-    I.dyaw -= dx * g; I.dpitch -= dy * g * 0.8 * (I.invert ? -1 : 1);
+    px = clamp(px + dx, -24, 24); if (I.free) py = clamp(py + dy, -24, 24); I.dyaw -= dx * g; I.dpitch -= dy * g * 0.8 * (I.invert ? -1 : 1);
   }
   wrap.addEventListener('touchstart', e => {
     if (!I.touch) { I.touch = true; document.body.classList.add('touch'); }
