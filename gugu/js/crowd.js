@@ -47,22 +47,21 @@
   const lane = () => (flip = -flip) * (0.2 + R() * 0.65);
   X.reset = ctx => {
     c = ctx; X.on = !!G.CROWD; $('mapB').style.display = X.on ? 'none' : '';   // 외길이라 지도는 뺐다. 위쪽 막대가 대신한다
-    X.men = []; X.posts = []; X.gates = []; X.open = false; X.reach = Infinity; if (X.on || mesh) { if (!mesh) build(); for (const o of all()) o.visible = X.on; } if (!X.on) return;
+    X.men = []; X.posts = []; X.gates = []; X.open = false; X.reach = Infinity; if (X.on || mesh) { if (!mesh) build(); for (const o of all()) o.visible = X.on; } if (!X.on) { $('clock').className = 'hidden'; return; }
     D = G.CROWD; X.reach = D.reach; X.clock = D.clock; hurtT = coughT = t = 0; told = {}; px = D.c; pz = 99; room0 = 4;
     X.posts = D.posts.map(([x, z]) => ({ x, z, w: 0.7, s: 1, live: true, e: null, gate: null })); X.left = X.posts.length;
     for (const a of X.posts) for (const b of X.posts) if (a.x < b.x && a.z === b.z) { a.gate = b.gate = { z: a.z, ps: [a, b], done: false }; X.gates.push(a.gate); }
     for (let z = 74; z > D.z1 + 1; z -= 3.7 + R() * 1.5) { const l = lane(), b = X.posts.find(q => Math.abs(q.z - z) < 0.8), q = b ? b.z + 0.9 : z; man(q, l); }
     roof.scale.set(D.half * 2 + 0.1, 1, D.z0 - D.z1); roof.position.set(D.c, 3.05, (D.z0 + D.z1) / 2); gate.scale.set(D.half * 2.1, 5.2, 1); gate.position.set(D.c, 0, D.z1 - 0.4); for (let i = 0; i < NS; i++) sa.setY(i, R());
     const E = $('road'); E.classList.remove('hidden', 'late', 'clk'); $('roadA').textContent = '골목'; $('roadZ').innerHTML = c.S.owned[c.gold] ? '회사' : '<i class="goldI"></i>';   // 막대 끝에 상이 보인다
-    $('clock').className = ''; tock = 0; $('roadS').style.width = '0%'; $('roadG').replaceChildren(...X.gates.map(k => { const i = document.createElement('i'); i.style.left = pct(k.z) + '%'; return i; })); bar(); paint(0);
+    $('clock').className = ''; tock = 0; X.ticks = 0; $('roadS').style.width = '0%'; $('roadG').replaceChildren(...X.gates.map(k => { const i = document.createElement('i'); i.style.left = pct(k.z) + '%'; return i; })); bar(); paint(0);
   };
-  X.clear = () => { $('clock').className = 'hidden'; X.on = false; X.reach = Infinity; if (mesh) for (const o of all()) o.visible = false; $('road').classList.add('hidden'); };
   const pct = z => clamp((G.START.z - z) / (G.START.z - D.exit) * 100, 0, 100);
   X.secs = () => Math.ceil(X.clock);
   // 왼쪽 위의 남은 시간. 1초마다 숫자가 한 번 튄다
   let tock = 0, shownS = -1; const face = () => { const s = X.secs(), n = $('clockN'); if (s === shownS) return; shownS = s; n.textContent = s; n.classList.remove('hop'); void n.offsetWidth; n.classList.add('hop'); };
   // 째깍째깍: 0.5초마다 째, 깍. 마지막 10초는 크게, 5초부터는 두 배로 빠르게
-  function ticking() { const k = X.clock <= 5 ? 4 : 2, i = Math.ceil(X.clock * k); if (i === tock || X.clock <= 0) return; tock = i; c.play('clock', i & 1, X.clock < TIME.late ? 1.15 : 0.7); }
+  function ticking() { const k = X.clock <= 5 ? 4 : 2, i = Math.ceil(X.clock * k); if (i === tock || X.clock <= 0) return; tock = i; X.ticks++; c.play('clock', i & 1, X.clock < TIME.late ? 1.15 : 0.7); }
   function bar() { face(); $('roadP').style.left = pct(c.P.z) + '%'; $('roadG').childNodes.forEach((n, i) => n.className = X.gates[i].done ? 'open' : ''); }
   X.goal = () => X.on && !G.end.on ? [D.c, 0, 3] : null;
   // 이 비둘기가 선 자리
@@ -138,7 +137,7 @@
     if ((hurtT -= dt) < 0) { hurtT = TIME.tick; let k = 0; for (const b of X.posts) if (b.live) k = Math.max(k, b.s * clamp((1.9 - Math.hypot(b.x - P.x, b.z - P.z)) * 1.4, 0, 1)); if (k > 0.05) { X.in = (X.in || 0) + TIME.tick; c.breath(TIME.dps * TIME.tick * Math.min(1, k)); } }
     if ((coughT -= dt) < 0) { coughT = 0.9 + R() * 1.3; const L = X.men.filter(p => p.by && Math.abs(p.z - P.z) < 12); if (L.length) { const p = L[R() * L.length | 0]; p.cough = 0.5; A.at(p.x, p.z, 'cough', 0.5); } }
     if (P.z < D.exit) return c.out();
-    if (!X.open) { const t0 = X.clock; X.clock = Math.max(0, X.clock - dt); if (t0 > TIME.late && X.clock <= TIME.late) { $('clock').className = 'late'; c.buzz([40, 60, 40]); c.toast('서둘러!', 'bad', 1.5); } ticking(); if (X.clock <= 0) { bar(); return c.late(); } }
+    if (!X.open) { const t0 = X.clock; X.clock = Math.max(0, X.clock - dt); if (X.clock <= TIME.late) $('clock').className = 'late'; if (t0 > TIME.late && X.clock <= TIME.late) { c.buzz([40, 60, 40]); c.toast('서둘러!', 'bad', 1.5); } ticking(); if (X.clock <= 0) { bar(); return c.late(); } }
     bar();
   };
   // 비둘기를 비켜 지나갈 자리 [왼쪽 끝, 오른쪽 끝]. 둘이 나란히 섰으면 그 사이로 몸을 구겨 지나간다
