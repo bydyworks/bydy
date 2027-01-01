@@ -82,7 +82,7 @@
     waves: ['n@a r@a n@a o1@a o2@a o1@a', 't@b n@b o1@b x@b r@b o2@b n@b o1@b', 'x@c v@c n@c o2@c r@c o1@c x@c', 'g@d r@d n@d t@d o3@d x@d n@d o2@d', 'cabbie@plaza n@street t@street r@plaza x@street'].map(w) });
   // 사무실(10): 아래층과 창가의 높은 쪽을 계단이 잇고, 비상벨을 쏘면 천장에서 물이 쏟아진다
   G.STAGES.push({ name: '12층 사무실', say: '회사 안에서 담배 냄새가… 누가 숨어서 피우지?', map: 'office', air: 'den', sky: 'day', amb: [0.34, 0.36, 0.4], sun: [1.05, 0.96, 0.78], dir: [-0.42, 0.42, -0.8], fog: 0xaab2b6, dens: 0.01, lamp: 1, neon: 0.5, glow: 0.08,
-    goal: 'seek', hide: 'n w n x n r b', mates: 'n r n x n b w n r x n n g n', waves: ['', 'plumb@plaza w@top n@lot x@street n@plaza n@deck'].map(q => q ? w(q) : []) });
+    goal: 'seek', hide: 'n w n x n r b', mates: 'n r n x r b w n r x n b g r', waves: ['', 'plumb@plaza w@top n@lot x@street n@plaza n@deck'].map(q => q ? w(q) : []) });
   // 돌아온 집 앞(11): 공장을 끝낸 뒤 맑아진 단지를 걸어 현관까지 간다. 싸움은 없다. 순서표에는 넣지 않는다(game.js의 homecoming)
   G.STAGES.push({ name: '맑아진 집 앞', fin: true, open: true, look: { sky: 'day', a: [0.44, 0.5, 0.58], s: [1.35, 1.2, 0.95], lit: 0.05 }, say: '다 껐다… 이제 진짜 집이다.', map: 'home', air: 'school', sky: 'day', amb: [0.52, 0.56, 0.64], sun: [1.2, 1.06, 0.82], dir: [0.5, 0.62, -0.4], fog: 0xc4dbe8, dens: 0.003, lamp: 0, neon: 0.3, glow: 0, waves: [[]] });
   // 스몸비 골목(12): 특별 단계. 점심시간이 끝나기 전에 골목을 빠져나간다. 사람들이 폰만 보며 내 쪽으로 걸어와 앞을 막고, 사이사이에 멈춰 선 비둘기가 연기로 공격한다(crowd.js, level9.js). 번호를 매기지 않는다
@@ -94,13 +94,13 @@
   const PRESS = {
     8: { over: 1, hurt: 0.4, wake: 16, sight: 16, quiet: 1.6, fly: 3, dmg: 6, spit: 6 },   // 단지 앞
     7: { over: 0, hurt: 0.36, wake: 18, sight: 18, quiet: 0.9, fly: 4, dmg: 7, spit: 4 },   // 역 가는 길
-    1: { over: 3, hurt: 0.28, wake: 18, sight: 18, quiet: 0.8, fly: 4, dmg: 7, spit: 3.8 },   // 지하철역
-    10: { over: 3, hurt: 0.68, wake: 18, sight: 18, quiet: 0.9, fly: 4, dmg: 7, spit: 3.8 },   // 사무실
-    0: { over: 2, hurt: 0.18, wake: 18, sight: 18, quiet: 0.7, fly: 4, dmg: 8, spit: 3.8 },   // 빌딩숲
+    1: { over: 3, hurt: 0.25, wake: 18, sight: 18, quiet: 0.8, fly: 4, dmg: 7, spit: 3.8 },   // 지하철역
+    10: { over: 3, hurt: 0.72, wake: 18, sight: 18, quiet: 0.9, fly: 4, dmg: 7, spit: 3.8 },   // 사무실
+    0: { over: 2, hurt: 0.17, wake: 18, sight: 18, quiet: 0.7, fly: 4, dmg: 8, spit: 3.8 },   // 빌딩숲
     2: { over: 4, hurt: 0.32, wake: 22, sight: 18, quiet: 1.2, fly: 3, dmg: 6, spit: 3.6 },   // 먹자골목
-    9: { over: 3, hurt: 0.43, wake: 20, sight: 20, quiet: 1, fly: 4, dmg: 6, spit: 3.6 },   // 퇴근길
-    3: { over: 5, hurt: 0.175, wake: 20, sight: 17, quiet: 1.2, fly: 3, dmg: 6, spit: 3.4 },   // 옥상
-    4: { over: 6, hurt: 0.14, wake: 22, sight: 18, quiet: 1.2, fly: 4, dmg: 6, spit: 3.4 },   // 공장
+    9: { over: 3, hurt: 0.4, wake: 20, sight: 20, quiet: 1, fly: 4, dmg: 6, spit: 3.6 },   // 퇴근길
+    3: { over: 5, hurt: 0.155, wake: 20, sight: 17, quiet: 1.2, fly: 3, dmg: 6, spit: 3.4 },   // 옥상
+    4: { over: 6, hurt: 0.12, wake: 22, sight: 18, quiet: 1.2, fly: 4, dmg: 6, spit: 3.4 },   // 공장
     5: { over: 0, hurt: 0.85, wake: 30, sight: 30, quiet: 9, fly: 0, dmg: 5, spit: 9, cap: 6, speed: 6.4, pace: 0.85 },   // 너구리굴과 학교는 순서표에서 뺀 단계
     6: { over: 3, hurt: 0.9, wake: 20, sight: 20, quiet: 1, fly: 4, dmg: 7, spit: 3.8, cap: 5, speed: 7.6, pace: 0.7 },
     12: { over: 0, hurt: 0.47, wake: 0, sight: 15, quiet: 1e9, fly: 0, dmg: 8, spit: 1e9, cap: 3, speed: 6.6, pace: 0.9 },   // 스몸비 골목: 날아오지도 뱉지도 않고, 아래 오르막도 따르지 않는다
