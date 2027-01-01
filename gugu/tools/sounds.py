@@ -1,4 +1,4 @@
-# 녹음된 소리를 다듬어 assets/snd/*.js로 굽는다: python3 tools/sounds.py <소리 폴더> [fx mus amb]  (pip install numpy, ffmpeg 필요)
+# 녹음된 소리를 다듬어 assets/snd/*.js로 굽는다: python3 tools/sounds.py <소리 폴더> [fx mus amb extra]  (pip install numpy, ffmpeg 필요)
 # <소리 폴더> 안: gen/(힉스필드로 만든 소리), cc0/(npm game-sound-effects의 public/sounds), mus1/ mus2/(npm @minicut/music-samples-1, -2의 package)
 import base64,json,os,subprocess,sys,tempfile
 import numpy as np
@@ -40,7 +40,13 @@ def fx():
      'cloth':[C(rpg+'cloth1'),C(rpg+'cloth3')],'swing':[C(oga+'spray-1'),C(oga+'whoosh-4',0,.35)],'spark':[load('cc0/'+oga+'electric-1.mp3',0,1.9)],'motor':[load('cc0/'+fs+'generator-1.mp3',0,2.6)],
      'step':[C(im+f'footstep_concrete_00{k}') for k in range(5)],'land':[C(im+'impactSoft_heavy_000'),C(im+'impactSoft_heavy_002')],'coins':[C(rpg+'handleCoins2')],'ding':[C(oga+'bell-3')],'belt':[C(rpg+'beltHandle1')],'tick':[C(oga+'clock_tick-4')],'heart':[C(oga+'heartbeat-1',hp=30)],
     }
-    save('fx',{k:[mp3(fade(level(x)),64) for x in v] for k,v in F.items()})
+    save('fx',{k:[mp3(fade(level(x)),64) for x in v] for k,v in F.items()}); extra()
+# 나중에 더한 소리: 실제 벽시계와 괘종시계가 째깍이는 녹음, 수정과 종(황금 물총). 이미 구운 fx.js에 cc0/만으로 더한다(gen/이 없어도 된다)
+def extra():
+    t=open(O+'fx.js').read(); D=json.loads(t[t.index('= {"')+2:t.rindex(';')]); A=load('cc0/'+oga+'clock_tick-2.mp3'); B=load('cc0/'+oga+'clock_tick-1.mp3'); cut=lambda x,a,d=.42:x[int(a*SR):int((a+d)*SR)]
+    hit=lambda a,b:mix((level(cut(A,a)),.8),(level(cut(B,b)),.55))   # 초침의 또각에 나무통의 울림을 섞는다
+    F={'ticka':[hit(.030,.012),hit(2.030,2.015)],'tocka':[hit(1.028,1.014),hit(3.027,3.021)],'crystal':[C('interface-sounds/glass_004'),C(oga+'bell-1')],'chimes':[C(oga+'chime-1')],'chimel':[C(oga+'chime-2')]}
+    D.update({k:[base64.b64encode(mp3(fade(level(x)),64)).decode() for x in v] for k,v in F.items()}); save('fx',D)
 # 실제 악기 녹음(VSCO-2-CE, CC0). 이름 끝 숫자는 그 녹음의 음높이(Hz)
 def mus():
     S2='mus2/VSCO-2-CE/'; S1='mus1/VSCO-2-CE/'; f=lambda n:{'C':0,'C#':1,'D':2,'D#':3,'E':4,'F':5,'F#':6,'G':7,'G#':8,'A':9,'A#':10,'B':11}[n[:-1]]+12*(int(n[-1])+2); hz=lambda n:round(440*2**((f(n)-69)/12),2); D={}

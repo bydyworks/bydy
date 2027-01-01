@@ -35,8 +35,9 @@
   const B = [0.07, 0.36, 0.82], LIE = Math.PI / 2;
   X.GUN = { pump: { r: 0.045, h: 0.185, at: [0, 0.09, -0.005], rot: [LIE, 0, 0], cut: [-0.06, 0.045, -0.02, 0.06, 0.2, 0.2], neck: 0.03 }, rotary: { r: 0.038, h: 0.17, at: [-0.085, 0.115, -0.02], rot: [LIE, 0, 0], neck: 0.03 },
     cooker: { r: 0.036, h: 0.185, at: [-0.122, 0.004, -0.315], rot: [LIE, 0, 0], neck: 0.02 }, spring: { r: 0.036, h: 0.165, at: [0, 0.098, -0.06], rot: [LIE, 0, 0], neck: 0.03 }, bubble: { r: 0.034, h: 0.15, at: [0, 0.124, -0.06], rot: [LIE, 0, 0], neck: 0.03 } };   // 욕조총은 욕조가 물통이다(arms.js)
-  X.onGun = (a, id, view = true) => {
-    const c = X.GUN[id], o = new T3.Group(), wm = water(view), sm = shell(view), w = new T3.Mesh(jug(c.r, c.h, 24, 0.9), wm), s = new T3.Mesh(jug(c.r, c.h, 24), sm); w.frustumCulled = s.frustumCulled = false; s.renderOrder = 3; o.add(w, s); o.position.set(...c.at); o.rotation.set(...c.rot); a.mesh.add(o); a.tip = tip(a.m.frames[0]); if (c.cut) strip(a, c.cut);
+  // geo와 shell을 주면 통의 모양과 겉을 따로 만든다(황금 물총의 수정 물통, gold.js)
+  X.VS = VS; X.out = out; X.onGun = (a, id, view = true) => {
+    const c = X.GUN[id], o = new T3.Group(), wm = water(view), sm = (c.shell || shell)(view), cut = c.geo || (k => jug(c.r, c.h, 24, k)), w = new T3.Mesh(cut(0.9), wm), s = new T3.Mesh(cut(1), sm); w.frustumCulled = s.frustumCulled = false; s.renderOrder = 3; o.add(w, s); o.position.set(...c.at); o.rotation.set(...c.rot); a.mesh.add(o); a.tip = tip(a.m.frames[0]); if (c.cut) strip(a, c.cut);
     const nm = c.neck && solid(view); if (nm) o.add(new T3.Mesh(merge([[new T3.CylinderGeometry(0.0125, 0.0145, c.neck + 0.014, 14).translate(0, 0.007 - c.neck / 2, 0), B]]), nm));
     const up = V(0, 1, 0), ax = V(0, 1, 0), m = V(0, 0, 0), q = { o, lv: 1, go: 0, wm, sm, light(l) { wm.uniforms.lit.value.set(...l); sm.uniforms.lit.value.set(...l); if (nm) nm.uniforms.lit.value.set(...l); }, set(lv, go, warn, sx, sz, dt) {
       q.lv += (lv - q.lv) * Math.min(1, dt * 12); q.go += (go - q.go) * Math.min(1, dt * 9); o.updateWorldMatrix(true, false); const k = a.mesh.scale.y; up.set(sx, 1, sz).normalize(); ax.set(0, 1, 0).transformDirection(o.matrixWorld); m.set(0, c.h * 0.56, 0).applyMatrix4(o.matrixWorld);
