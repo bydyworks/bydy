@@ -34,6 +34,7 @@
   const S = {
     // 물대포: 쿵 하는 낮은 몸통 + 넓은 물보라. 무거운 소리가 날 때는 음악이 잠깐 물러난다
     pump: () => { duck(0.5, 0.12); tone('sine', 165, 40, 1.1, 0.26); tone('sawtooth', 120, 42, 0.35, 0.13); hiss('lowpass', 5600, 320, 0.8, 1, 0.34); hiss('bandpass', 1900, 700, 1, 0.55, 0.14); hiss('highpass', 2600, 5200, 0.5, 0.25, 0.2, 0.05); },
+    drop: () => { tone('sine', 300, 90, 0.45, 0.12); [784, 1046].forEach((f, i) => tone('square', f, f, 0.12, 0.1, 0.06 + i * 0.07)); },   // 너구리굴에서 소화기나 물폭탄이 떨어질 때
     rack: () => { hiss('bandpass', 1300, 800, 4, 0.75, 0.05); tone('square', 180, 90, 0.2, 0.05); hiss('bandpass', 2500, 1500, 5, 0.85, 0.055, 0.13); tone('square', 330, 120, 0.2, 0.06, 0.13); tone('sine', 110, 60, 0.4, 0.07, 0.13); },
     rifle: () => { tone('triangle', 420, 160, 0.4, 0.06); tone('sine', 170, 60, 0.55, 0.07); hiss('bandpass', 2400, 850, 1.3, 0.7, 0.08); },
     // 소화기: 세찬 물기둥이 끊기지 않게 겹쳐 깐다
@@ -159,7 +160,7 @@
     const s = C.createBufferSource(), g = C.createGain(); s.buffer = b.d[0]; s.loop = true; s.loopStart = b.pad / 2; s.loopEnd = b.pad / 2 + b.len; g.gain.value = 0; g.gain.setTargetAtTime(1, t, 0.6); s.connect(g).connect(amb); s.start(t, b.pad / 2 + R() * b.len * 0.9); airS = { k: room, s, g };
   }
   // 같은 소리도 매번 높이를 조금 바꾼다(줍기나 알림은 그대로). 거리로 작아지고 좌우로 갈린다
-  const DRY = { crystal: 1, gift: 1, pick: 1, full: 1, fill: 1, win: 1, lose: 1, hurry: 1, chime: 1, wave: 1, breath: 1, express: 1, fit: 1, yell: 1, bad: 1, gate: 1, clunk: 1, burst2: 1, ldoor: 1, lift: 1, arrive: 1 }, last = {}; let busy = [];
+  const DRY = { crystal: 1, drop: 1, gift: 1, pick: 1, full: 1, fill: 1, win: 1, lose: 1, hurry: 1, chime: 1, wave: 1, breath: 1, express: 1, fit: 1, yell: 1, bad: 1, gate: 1, clunk: 1, burst2: 1, ldoor: 1, lift: 1, arrive: 1 }, last = {}; let busy = [];
   A.play = (n, ...a) => { if (C && A.on && C.state === 'running') try { const t = C.currentTime; if (t - (last[n] || -1) < 0.03) return; last[n] = t; pm = DRY[n] ? 1 : 0.93 + R() * 0.14; (bank.fx && (bank.mus || !BRASS[n]) && N[n] || S[n])(...a); } catch (e) { A.err = n + ': ' + e; } };   // 소리가 안 나도 게임은 계속
 
   A.at = (x, z, n, ...a) => {

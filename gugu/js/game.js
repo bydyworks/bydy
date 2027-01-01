@@ -761,7 +761,7 @@
     const near = q => Math.hypot(q.x - x, q.z - z) < bombR() && Math.abs(q.y - y) < 3; for (const q of [...H.rings, ...H.butts, ...H.globs]) if (near(q.m.position)) { q.dead = true; } for (const c of H.clouds) if (near(c)) c.hp = 0; for (const c of H.spits) if (near(c)) c.hp = 0; if (Sw.on) slowT = Math.max(slowT, Sw.hits(n)); else if (n > 1) toast('물폭탄! ' + n + '마리 흠뻑', 'good', 1.4);
   }
   function stepBomb(dt) {
-    if (I.bomb) { I.bomb = false; throwBomb(); }
+    if (I.bomb) { I.bomb = false; throwBomb(); } if (bomb && Rd.on && !Rd.inside(bomb.z) && bomb.z > P.z) { bombOff(); bombT = 0; }
     if (!bomb && !les && !tip && S.bomb < bombMax() && (bombT -= dt) <= 0) { bombRise(); if (bomb && S.time > 1) tell('bomb0', '보라색 물폭탄이 나타났다! 주우면 던질 수 있습니다'); }
     if (bomb) {
       bomb.g.rotation.y += dt * 2; bomb.g.position.y = bomb.y + 0.8 + Math.sin(S.time * 3) * 0.09; bomb.ring.scale.setScalar(1 + Math.sin(S.time * 4) * 0.12);
@@ -783,7 +783,7 @@
   }
   function spkOff() { if (spk) { spk.a.free(); spk.ring.removeFromParent(); spk = null; } }
   function spkReset() { spkOff(); spkLast = null; I.spk = false; }
-  function throwSpk() { const sn = -Math.sin(P.yaw), cs = -Math.cos(P.yaw); if (!S.spk || mopT < 0.3 || !Ar.cast(sn, cs, aimFoe(sn, cs))) return; S.spk--; rec.vr += 0.9; }
+  function throwSpk() { const sn = -Math.sin(P.yaw), cs = -Math.cos(P.yaw); if (!S.spk || mopT < 0.3 && !Sw.on || !Ar.cast(sn, cs, aimFoe(sn, cs))) return; S.spk--; rec.vr += 0.9; }
   function stepSpk(dt) {
     if (I.spk) { I.spk = false; throwSpk(); } if (spk && Rd.on && !Rd.inside(spk.z) && spk.z > P.z) { spkOff(); spkT = 0; }   // 연기 벽이 지나간 것은 앞쪽에 다시 나온다
     if (!spk && spkOn && !les && !tip && S.spk < SPK.max && (spkT -= dt) <= 0) { spkRise(); if (spk) tell('spk0', '초록색 스프링클러가 나타났다! 주우면 던질 수 있습니다'); } if (!spk) return;

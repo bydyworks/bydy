@@ -146,7 +146,7 @@
   function spOff(s) { give('sprink', s.a); give('sprinkh', s.h); s.m.visible = false; arms.push(s.m); sps = sps.filter(q => q !== s); }
   const busy = q => c.all().some(e => foe(e) && flat(e, q) < REACH);
   // 바닥에 놓인 것(줍기 전)의 모양
-  X.spkLoad = () => G.gunModel('sprink');
+  X.spkLoad = () => { const p = G.gunModel('sprink'); return G.MODELS.sprinkh ? Promise.resolve() : p; };   // 한 번 못 받았으면 임시 모양을 쓰고, 다시 받는 일은 뒤에서 한다
   X.spkProp = () => { const b = take('sprink', 5, 0.8), h = take('sprinkh', 5, 0); return { set(x, y, z, an, l) { b.mesh.position.set(x, y, z); h.mesh.position.set(x, y + 0.36, z); b.mesh.rotation.y = an * 0.4; h.mesh.rotation.y = an; for (const o of [b, h]) o.u.lit.value.set(l[0] + 0.35, l[1] + 0.35, l[2] + 0.35); }, free() { give('sprink', b); give('sprinkh', h); } }; };
   // 던진다. e: 겨눈 비둘기(그 코앞에 떨어진다). 없으면 보는 쪽 아홉 걸음 앞. 벽, 물건, 낭떠러지에 걸리면 내 쪽으로 당기고, 놓을 데가 없으면 false
   X.cast = (ax, az, e) => {
