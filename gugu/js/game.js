@@ -1084,7 +1084,7 @@
   }
   function setSky(k) { G.skyTop.material.color.set(G.SKY[k][0]); if (skyM.material.map) skyM.material.map.dispose(); const t = new THREE.CanvasTexture(G.skyCanvas(k)); t.magFilter = THREE.NearestFilter; t.wrapS = THREE.RepeatWrapping; t.repeat.x = 2; t.colorSpace = THREE.NoColorSpace; skyM.material.map = t; skyM.material.needsUpdate = true; }
   async function loadStage(i, show) {
-    mode = 'load'; S.stage = i; S.wave = 0; S.air = 100; const st = G.STAGES[i]; $('load').classList.remove('hidden'); $('loadT').textContent = st.name + ' 준비 중'; clearAll(); Go.off(); den = null; home = null; $('den').classList.add('hidden'); $('combo').className = ''; W.use(st.map || 'town'); mapInit(); A.room(st.air || st.map); G.shared.gain.value = 1; G.shared.fogM.value = 0.9;
+    mode = 'load'; S.stage = i; S.wave = 0; S.air = 100; S.bomb = Math.min(S.bomb, BOMB.max); const st = G.STAGES[i]; $('load').classList.remove('hidden'); $('loadT').textContent = st.name + ' 준비 중'; clearAll(); Go.off(); den = null; home = null; $('den').classList.add('hidden'); $('combo').className = ''; W.use(st.map || 'town'); mapInit(); A.room(st.air || st.map); G.shared.gain.value = 1; G.shared.fogM.value = 0.9;
     const bar = p => { $('loadF').className = ''; $('loadF').style.width = p * 100 + '%'; }, more = G.stageModels(i, bar); if (more) { bar(0); await more; }
     for (const k of ONE) if (!(S.left[k] > 0)) S.owned[k] = false;   // 마지막 한 발을 쏘자마자 단계가 끝났으면 여기서 버린다
     // 줍는 것의 모양은 첫 단계에서만 기다리지 않고 뒤에서 연다(첫 시작이 늦어지지 않게). 다 열린 것부터 나온다
@@ -1121,12 +1121,12 @@
     if (mode !== 'play' && mode !== 'fall') return;
     for (const e of E) e.zp = e.hid = 0;
     stop('over'); $('combo').className = $('say').className = ''; sayN = 0; if (why === 'clear') {
-      const fin = G.STAGES[S.stage].fin, at = G.ORDER.indexOf(S.stage), n = fin ? undefined : G.ORDER[at + 1], all = S.spitN > 0 && S.spitC >= S.spitN, clean = '<br>남은 체력 <b>' + Math.ceil(S.air) + '</b>' + (den ? ' · 최고 연속 ' + den.best + '마리' + (Sw.on && Sw.best() > 1 ? ' · 한 번에 ' + Sw.best() + '마리' : '') : S.spitN ? ' · 침 자국 ' + S.spitN + '개 중 ' + S.spitC + '개 청소' + (all ? ' <b>반짝반짝!</b>' : '') : ''); ungoo(true); if (X.mk > -0.5) play('win'); if (n !== undefined) { const bonus = G.STAGES[n].special; if (Sw.on) S.bomb++; overlay('CLEAR!', (Sw.on ? award : bonus && !S.owned[GAT] ? upPic : '<b>' + G.STAGES[S.stage].name + '</b><br>') + stats(true) + clean + '<br>' + G.STORY.next[n], (bonus ? '보너스: ' : '다음: ') + G.STAGES[n].name, goNext(n)); } else { const t = stats(true); story(G.STORY.end, () => overlay('동네가 맑아졌다!', t + clean, '처음부터 다시', restart(FIRST))); }
+      const fin = G.STAGES[S.stage].fin, at = G.ORDER.indexOf(S.stage), n = fin ? undefined : G.ORDER[at + 1], all = S.spitN > 0 && S.spitC >= S.spitN, clean = '<br>남은 체력 <b>' + Math.ceil(S.air) + '</b>' + (den ? ' · 최고 연속 ' + den.best + '마리' + (Sw.on && Sw.best() > 1 ? ' · 한 번에 ' + Sw.best() + '마리' : '') : S.spitN ? ' · 침 자국 ' + S.spitN + '개 중 ' + S.spitC + '개 청소' + (all ? ' <b>반짝반짝!</b>' : '') : ''); ungoo(true); if (X.mk > -0.5) play('win'); if (n !== undefined) { const bonus = G.STAGES[n].special; if (Sw.on) S.bomb = BOMB.max; overlay('CLEAR!', (Sw.on ? award : bonus && !S.owned[GAT] ? upPic : '<b>' + G.STAGES[S.stage].name + '</b><br>') + stats(true) + clean + '<br>' + G.STORY.next[n], (bonus ? '보너스: ' : '다음: ') + G.STAGES[n].name, goNext(n)); } else { const t = stats(true); story(G.STORY.end, () => overlay('동네가 맑아졌다!', t + clean, '처음부터 다시', restart(FIRST))); }
     } else { ungoo(true); play('lose'); const s = S.stage; overlay(why === 'late' ? '막차를 놓쳤다' : why === 'air' ? '콜록대다 쓰러졌다' : '민원 폭주로 업무 정지', (why === 'air' ? '담배 연기를 너무 많이 마셨습니다. 숫자는 그 단계에서 다시 차지 않습니다. 연기 고리는 옆으로 피하고, 공격하려는 비둘기부터 끄세요.' : why === 'late' ? '다 끄지 않고 지나가도 됩니다. 환풍구를 밟으면 떠올라 비둘기 떼를 뛰어넘습니다.' : '흡연부스 안을 세 번 쐈습니다.') + '<br>' + stats(true), Sw.on ? '한 번 더 도전' : G.STAGES[s].name + ' 다시 도전', restart(s), false, Sw.on && ['다음 단계로', goNext(G.ORDER[G.ORDER.indexOf(s) + 1])]); if (why === 'air') $('overlay').classList.add('ko'); }
   }
   const goNext = n => async () => { away = false; await loadStage(n); ready2(); toast(G.STAGES[n].name, 'info', 2); };
   // 결과 화면에 크게 보여 주는 그림과 글: 보너스에서 바뀔 총, 보너스의 상
-  const award = '<b class="got">물폭탄 하나를 얻었다!</b><br>', upPic = '<i class="prize"></i><b class="got">다음은 ' + Gd.W.name + '!</b><br>연발 소총이 업그레이드된다. 물은 <b>소화전</b>에서 채운다.<br>';
+  const award = '<b class="got">물폭탄을 가득 채웠다!</b><br>', upPic = '<i class="prize"></i><b class="got">다음은 ' + Gd.W.name + '!</b><br>연발 소총이 업그레이드된다. 물은 <b>소화전</b>에서 채운다.<br>';
   // 그림과 글로 보여 주는 이야기 장면
   let pages = null, pageI = 0, pageEnd = null, pageT = 0;
   let pageTm = 0, heatT = 0;
