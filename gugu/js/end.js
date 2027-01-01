@@ -17,7 +17,7 @@
   // 거리에 떠다니는 담배 연기. 단계에 막 들어섰을 때 가장 짙다
   X.haze = P => { if (X.mk < 0.1 || R() > X.mk * 0.3) return; const a = R() * 6.283, q = 3 + R() * 9, x = P.x + Math.sin(a) * q, z = P.z + Math.cos(a) * q, y = G.world.floorAt(x, z); if (y < -3) return; FX.p(x, y + 0.3 + R() * 2.2, z, R() - 0.5, 0.06, R() - 0.5, 3.4, 1.5, 0.74, 0.73, 0.7, 0.13 + 0.06 * X.mk, 1, 0, 0.55); };
   X.start = (c, e) => {
-    if (X.on) return; X.on = true; X.t = 0; X.c = c; from = [e.x, e.y, e.z]; X.long = c.last; X.sky = X.birds = X.said = false; X.mk = Math.max(X.mk, 0.6);
+    if (X.on) return; X.on = true; X.t = 0; X.c = c; from = [e.x, e.y, e.z]; X.long = c.last; X.sky = X.birds = X.said = false; if (!G.crowd.on) X.mk = Math.max(X.mk, 0.6);
     for (let i = 0; i < 70; i++) { const a = i / 70 * 6.283, v = 7 + R() * 7; FX.p(e.x, e.y + 0.5 + R(), e.z, Math.sin(a) * v, 1.5 + R() * 4, Math.cos(a) * v, 0.9 + R() * 0.5, 0.05 + R() * 0.07, 0.75, 0.95, 1, 0.95, 0, 9); } G.audio.play('bomb');
   };
   const RIM = 11;   // 물결이 퍼지는 빠르기(m/초)

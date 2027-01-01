@@ -31,6 +31,7 @@
     night: { sky: 'night', pud: 0.12, wet: 0.46, pl: [0], sh: 0.45, glo: 0.85, ex: 1.5, lit: 0.5, a: [0.24, 0.24, 0.35], s: [0.16, 0.18, 0.3] },
     office: { sky: 'day', pud: -0.12, wet: 0, pl: [0, 2.4], sh: 0.4, glo: 0.55, ex: 1.12, a: [0.5, 0.52, 0.55], s: [0.9, 0.86, 0.74] },
     city: { sky: 'day', pud: 0.075, wet: 0.22, pl: [0.11] },
+    lane: { sky: 'day', pud: 0.05, wet: 0.3, pl: [0], sh: 0.4, glo: 0.6, ex: 1.08, a: [0.5, 0.5, 0.5], s: [0.7, 0.66, 0.58] },
     road: { sky: 'dawn', pud: 0.04, wet: 0.14, pl: [0], a: [0.44, 0.44, 0.54], s: [1.25, 0.95, 0.68], lit: 0.08 },
     sub: { sky: 'in', pud: -0.12, wet: 0, pl: [0, 1, 2.4], sh: 0.6, glo: 0.8, ex: 1.18, a: [0.5, 0.54, 0.56], s: [0, 0, 0] },
     alley: { sky: 'night', pud: 0.13, wet: 0.4, pl: [0, 0.2, 0.4, 0.6], sh: 0.5, glo: 0.9, ex: 1.35, lit: 0.45, a: [0.24, 0.23, 0.34], s: [0.16, 0.18, 0.3] },
@@ -220,7 +221,7 @@
   let blob;
   function blobs() {
     if (!blob) { blob = new T3.InstancedMesh(new T3.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T3.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, vertexShader: 'varying vec2 vU; void main(){ vU=uv-.5; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 vU; void main(){ float r=1.-min(1.,length(vU)*2.); gl_FragColor=vec4(0.,0.,0.,r*r*.62); }' }), 24); blob.frustumCulled = false; blob.renderOrder = 1; scene.add(blob); }
-    let n = 0; const m = new T3.Matrix4(); for (const o of scene.children) if (n < 24 && o.visible && o.userData.act) { const p = o.position, f = G.world.floorAt(p.x, p.z, p.y + 0.4), h = p.y - f; if (h > 1.6) continue; const s = (o.userData.act.m === G.MODELS.hydrant ? 1.1 : 1.25) * o.scale.x * (1 - h * 0.4); m.makeScale(s, 1, s).setPosition(p.x, f + 0.03, p.z); blob.setMatrixAt(n++, m); }
+    let n = 0; const m = new T3.Matrix4(); for (const o of scene.children) if (n < 24 && o.visible && o.userData.act && o.userData.blob !== 0) { const p = o.position, f = G.world.floorAt(p.x, p.z, p.y + 0.4), h = p.y - f; if (h > 1.6) continue; const s = (o.userData.blob || (o.userData.act.m === G.MODELS.hydrant ? 1.1 : 1.25) * o.scale.x) * (1 - h * 0.4); m.makeScale(s, 1, s).setPosition(p.x, f + 0.03, p.z); blob.setMatrixAt(n++, m); }
     blob.count = n; blob.instanceMatrix.needsUpdate = true;
   }
 

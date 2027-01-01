@@ -43,6 +43,16 @@
     slap: () => { hiss('bandpass', 1200, 420, 1.2, 1, 0.1); tone('sine', 230, 62, 0.85, 0.11); tone('square', 150, 70, 0.14, 0.05); hiss('highpass', 3800, 6000, 0.6, 0.2, 0.18); },
     crit: () => { S.slap(); tone('triangle', 1250, 1850, 0.22, 0.12); },
     splat: () => hiss('lowpass', 2400, 500, 0.7, 0.22, 0.14),
+    // 새 물총: 압력솥(모인 만큼 큰 소리, 딸랑이는 추, 삐이 하는 김), 태엽 오리, 꽂히는 스프링클러, 비눗방울
+    cooker: (q = 1) => { duck(1 - 0.6 * q, 0.16); tone('sine', 190 - 40 * q, 34, 0.5 + 0.8 * q, 0.16 + 0.3 * q); tone('sawtooth', 110, 36, 0.4 * q, 0.2); hiss('lowpass', 6000, 240, 0.8, 0.5 + 0.7 * q, 0.2 + 0.4 * q); hiss('highpass', 2400, 5600, 0.5, 0.35 * q, 0.5, 0.06); },
+    boil: (q = 1) => { tone('triangle', 2100 + R() * 500, 1700, 0.05 + 0.06 * q, 0.035); hiss('bandpass', 4200, 3000, 5, 0.06 + 0.08 * q, 0.03); },
+    steamw: () => { tone('sine', 1500, 2250, 0.1, 0.5, 0, out, 0.05); tone('sine', 1515, 2290, 0.07, 0.5, 0, out, 0.05); hiss('highpass', 3200, 6400, 0.8, 0.22, 0.5, 0, out, 0.04); },
+    quack: (v = 1) => { for (const d of R() < 0.5 ? [0] : [0, 0.13]) { tone('sawtooth', 620, 400, 0.2 * v, 0.1, d, out, 0.008); tone('square', 310, 205, 0.1 * v, 0.1, d); hiss('bandpass', 1500, 1000, 5, 0.3 * v, 0.1, d); } },
+    tub: () => { hiss('bandpass', 1500, 900, 4, 0.5, 0.05); tone('triangle', 240, 620, 0.35, 0.14, 0.02); hiss('lowpass', 1600, 500, 1, 0.5, 0.18, 0.03); S.quack(0.9); },
+    boom2: () => { tone('sine', 210, 46, 0.85, 0.26); hiss('lowpass', 4200, 300, 0.8, 0.8, 0.34); hiss('highpass', 2200, 4800, 0.6, 0.25, 0.4, 0.05); },
+    spring: () => { tone('square', 190, 90, 0.25, 0.06); tone('sine', 150, 60, 0.7, 0.14); hiss('bandpass', 700, 2200, 1.5, 0.5, 0.16, 0.02); },
+    sprk: (v = 1) => { hiss('bandpass', 3400, 2200, 2.5, 0.24 * v, 0.035); hiss('highpass', 2600, 4200, 0.6, 0.11 * v, 0.14); },
+    bubble: () => tone('sine', 420 + R() * 320, 900 + R() * 500, 0.14, 0.07), bubin: () => { tone('sine', 300, 1150, 0.35, 0.2); tone('sine', 620, 1700, 0.14, 0.16, 0.08); }, bubpop: (p = 1) => { tone('sine', 900 * p, 2100 * p, 0.4, 0.04); hiss('bandpass', 2600 * p, 1500, 1.5, 0.6, 0.05); hiss('lowpass', 2800, 600, 0.8, 0.3, 0.16, 0.02); },
     // 불 꺼짐: 치이익 + 쿵 + 맥 빠지는 소리
     douse: () => { hiss('highpass', 6000, 1500, 0.6, 0.6, 0.7); for (let i = 0; i < 7; i++) hiss('bandpass', 3000 + R() * 3000, 2500, 8, 0.35, 0.025, R() * 0.4); tone('sine', 130, 34, 1.05, 0.3); hiss('lowpass', 1700, 160, 1, 0.9, 0.24); },
     // 비둘기 목소리: 알아챔 셋, 아픔 둘, 쓰러짐 셋. 덩치가 크면 낮다
@@ -57,7 +67,7 @@
     ring: () => { hiss('bandpass', 500, 1300, 1.2, 0.35, 0.35, 0, out, 0.08); tone('sine', 210, 150, 0.16, 0.3); },
     inhale: () => hiss('bandpass', 700, 2200, 2, 0.28, 0.3, 0, out, 0.2), snort: () => { for (const d of [0, 0.22]) { hiss('lowpass', 1300, 300, 1.5, 0.9, 0.16, d); tone('sawtooth', 120, 60, 0.4, 0.17, d); } }, lunge: () => { tone('sawtooth', 210, 90, 0.4, 0.5); tone('square', 160, 70, 0.18, 0.5); hiss('lowpass', 900, 300, 1, 0.5, 0.5); },
     vape: () => { hiss('bandpass', 1800, 900, 3, 0.4, 0.55, 0, out, 0.3); tone('sine', 900, 1300, 0.07, 0.5); }, flick: () => { hiss('highpass', 4000, 6000, 1, 0.5, 0.03); tone('triangle', 1500, 700, 0.2, 0.06); }, throw: () => hiss('bandpass', 700, 2400, 2, 0.4, 0.16), click: () => { hiss('highpass', 5000, 3000, 2, 0.35, 0.025); hiss('bandpass', 2400, 1800, 6, 0.35, 0.03, 0.05); },
-    rumble: () => { tone('sine', 62, 36, 0.9, 0.7); hiss('lowpass', 260, 120, 1, 0.8, 0.7, 0, out, 0.1); }, swing: () => hiss('bandpass', 420, 1700, 1.4, 0.55, 0.2, 0, out, 0.07), bonk: () => { tone('triangle', 330, 110, 0.6, 0.14); tone('square', 190, 80, 0.2, 0.08); }, breath: () => { tone('sine', 660, 990, 0.16, 0.12); hiss('highpass', 3000, 5000, 0.5, 0.08, 0.15); },
+    rumble: () => { tone('sine', 62, 36, 0.9, 0.7); hiss('lowpass', 260, 120, 1, 0.8, 0.7, 0, out, 0.1); }, swish: () => hiss('bandpass', 1500, 3400, 0.9, 0.3, 0.24, 0, out, 0.08), swing: () => hiss('bandpass', 420, 1700, 1.4, 0.55, 0.2, 0, out, 0.07), bonk: () => { tone('triangle', 330, 110, 0.6, 0.14); tone('square', 190, 80, 0.2, 0.08); }, breath: () => { tone('sine', 660, 990, 0.16, 0.12); hiss('highpass', 3000, 5000, 0.5, 0.08, 0.15); },
     // 카악~ / 퉤 / 끈적한 발 / 닦기
     hawk: (v = 1, p = 1) => { for (let i = 0; i < 9; i++) hiss('bandpass', (520 + i * 70) * p, 380 * p, 3, 0.5 * v * (0.5 + i / 12), 0.045, i * 0.055); tone('sawtooth', 74 * p, 128 * p, 0.3 * v, 0.5, 0, out, 0.12); hiss('highpass', 2600, 4200, 0.8, 0.16 * v, 0.5, 0, out, 0.2); },
     ptui: (v = 1) => { hiss('highpass', 1800, 5200, 0.7, 0.6 * v, 0.06); tone('sine', 420, 130, 0.5 * v, 0.07); }, plop: (v = 1) => { tone('sine', 300, 90, 0.45 * v, 0.1); hiss('lowpass', 1300, 300, 2, 0.4 * v, 0.1); },
@@ -81,6 +91,7 @@
     hurry: () => { tone('square', 660, 660, 0.1, 0.09); tone('square', 660, 660, 0.1, 0.09, 0.16); },
     fill: () => tone('sine', 300 + G.S.water * 7, 380 + G.S.water * 8, 0.2, 0.09),
     full: () => { tone('triangle', 780, 780, 0.25, 0.1); tone('triangle', 1170, 1170, 0.25, 0.18, 0.1); },
+    drip: () => tone('sine', 900 + R() * 300, 420, 0.16, 0.07),
     empty: () => { tone('square', 150, 90, 0.18, 0.05); hiss('bandpass', 1800, 1500, 5, 0.25, 0.03); },
     bad: () => { tone('sawtooth', 210, 200, 0.28, 0.16); tone('sawtooth', 150, 140, 0.28, 0.3, 0.18); },
     pick: () => [523, 659, 784, 1046].forEach((f, i) => tone('square', f, f, 0.13, 0.1, i * 0.07)),
@@ -121,16 +132,18 @@
   }
   const BRASS = { wave: 1, win: 1, lose: 1 }, N = {
     pump: () => { duck(0.5, 0.12); smp('pump', 1.15); }, rack: () => smp('latch', 0.6), rotary: () => { smp('splat', 0.42, 1.25, 0, 0.09); smp('click', 0.16, 1.3, 0, 0.05); }, ext: () => hold('jet', 0.85, 1, 0.11),
-    clang: () => smp('metal', 0.6), whistle: () => smp('whistle', 0.5), slap: () => { smp('slap', 0.95); smp('punch', 0.4); }, crit: () => { N.slap(); smp('ding', 0.2, 1.5, 0, 0.12); }, splat: () => smp('splat', 0.26, 1.1), douse: () => smp('douse', 0.85),
+    clang: () => smp('metal', 0.6), whistle: () => smp('whistle', 0.5), slap: () => { smp('slap', 0.95); smp('punch', 0.4); }, crit: () => { N.slap(); smp('ding', 0.2, 1.5, 0, 0.12); }, splat: () => smp('splat', 0.26, 1.1),
+    cooker: (q = 1) => { duck(1 - 0.6 * q, 0.16); smp('pump', 0.5 + 0.3 * q, 1.2 - 0.35 * q); if (q > 0.5) smp('bomb', 0.5 * q, 0.85, 0.03); smp('hiss', 0.3 * q, 0.8, 0.06, 0.5); }, boil: (q = 1) => smp('metal', 0.03 + 0.06 * q, 2.3 + R() * 0.5, 0, 0.03), steamw: () => { S.steamw(); smp('hiss', 0.3, 1.5, 0, 0.45); }, tub: () => { smp('latch', 0.45, 1.3); smp('splat', 0.4, 0.9); S.quack(0.9); }, boom2: () => { smp('bomb', 0.6, 1.3); smp('splash', 0.5, 1.1); },
+    spring: () => { smp('latch', 0.6, 0.8); smp('swing', 0.5, 0.9); }, sprk: (v = 1) => { smp('tick', 0.16 * v, 1.7, 0, 0.04); smp('spray', 0.14 * v, 1.4, 0, 0.1); }, bubble: () => smp('plop', 0.16, 1.6 + R() * 0.9), bubin: () => { S.bubin(); smp('plop', 0.5, 0.7); }, bubpop: (p = 1) => { smp('pop', 0.55, 1.3 * p); smp('splat', 0.3, 1.2); }, douse: () => smp('douse', 0.85),
     alert: (p = 1) => smp('alert', 0.75, p), pain: (p = 1) => smp('pain', 0.6, p), dead: (p = 1) => smp('dead', 0.75, p), coo: (p = 1) => smp('coo', 0.42, p), wings: () => smp('wings', 0.55),
     slam: () => { duck(0.3, 0.3); smp('slam', 1.3); }, ouch: () => { duck(0.45, 0.14); smp('punch', 0.9); smp('slap', 0.5, 0.8); }, puff: () => smp('puff', 0.55), ring: () => smp('puff', 0.45, 1.3, 0, 0.4), inhale: () => smp('breath', 0.5, 1, 0, 0.4), snort: () => smp('snort', 0.9, 0.85), lunge: () => { smp('swing', 0.6, 0.7); smp('alert', 0.4, 0.75, 0, 0.4); },
     vape: () => smp('hiss', 0.45, 1.1), flick: () => smp('lighter', 0.55), throw: () => smp('swing', 0.5, 1.2), click: () => smp('click', 0.5, 1.3), rumble: () => smp('slam', 0.7, 0.55), swing: () => smp('swing', 0.7, 0.9), bonk: () => smp('wood', 0.9), breath: () => smp('gasp', 0.4),
-    hawk: (v = 1, p = 1) => smp('hawk', 0.8 * v, p), ptui: (v = 1) => smp('ptui', 0.75 * v), plop: (v = 1) => smp('squish', 0.5 * v), sticky: () => smp('squish', 0.4, 1.3), goo: () => { smp('squish', 0.9, 0.7); smp('plop', 0.4, 0.8); }, wash: () => smp('splash', 0.4, 1.3, 0, 0.35), wipe: () => { smp('cloth', 0.6, 1.2); smp('squish', 0.2, 1.6); },
+    hawk: (v = 1, p = 1) => smp('hawk', 0.8 * v, p), ptui: (v = 1) => smp('ptui', 0.75 * v), plop: (v = 1) => smp('squish', 0.5 * v), sticky: () => smp('squish', 0.4, 1.3), goo: () => { smp('squish', 0.9, 0.7); smp('plop', 0.4, 0.8); }, wash: () => smp('splash', 0.4, 1.3, 0, 0.35), swish: () => { smp('spray', 0.4, 1.15, 0, 0.16, 0.05); smp('swing', 0.2, 0.7); }, wipe: () => { smp('cloth', 0.6, 1.2); smp('squish', 0.2, 1.6); },
     zap: (v = 1) => smp('zap', 0.75 * v), mist: () => smp('hiss', 0.6, 0.85), heat: () => { smp('spark', 0.5, 1, 0, 1, 0.9); smp('motor', 0.45, 1.5, 0, 1, 0.8); }, beam: () => { smp('spray', 0.8, 0.8, 0, 1.7); smp('spark', 0.4, 0.8, 0, 1.7); }, burst: () => { smp('pop', 0.9, 0.8); smp('splash', 0.6); }, fan: () => { smp('motor', 0.8, 1, 0, 0, 0.6); smp('swing', 0.5, 0.5, 0.2); smp('coins', 0.4, 1, 0.3); },
     bell: () => { duck(0.5, 1.4); for (let i = 0; i < 26; i++) smp('ding', 0.5 * (1 - i * 0.02), 2.2 + (i & 1) * 0.05, i * 0.055, 0.07); }, tick: () => smp('tick', 0.45),
     bomb: () => { duck(0.45, 0.2); smp('bomb', 1.15); }, fount: () => { smp('splash', 0.8, 0.8); smp('flow', 0.6, 1, 0.1, 3, 0.2); }, chime: () => [659, 784, 988, 784].forEach((f, i) => smp('ding', 0.4, f / 880, i * 0.22)), express: () => { duck(0.4, 2.6); smp('train', 1.1); },
     gate: () => { smp('swing', 0.5, 0.5); smp('metal', 0.16, 0.55, 0.4); }, clunk: () => { smp('metal', 0.26, 0.42); smp('slam', 0.3, 0.6); }, burst2: () => { smp('hiss', 0.6, 0.55); smp('puff', 0.9, 0.6); smp('swing', 0.4, 0.4); }, ldoor: () => { smp('motor', 0.3, 0.9, 0, 0.6, 0.15); smp('metal', 0.12, 0.45, 0.55); }, lift: () => { smp('motor', 0.34, 0.45, 0, 3.1, 0.4); }, arrive: () => { duck(0.5, 2.4); smp('train', 0.9, 0.85, 0, 3.4); smp('hiss', 0.5, 0.8, 3.7); }, ding2: () => { smp('ding', 0.45, 2.4, 0, 0.3); smp('click', 0.4, 1.6); },
-    yell: () => { duck(0.15, 1.1); smp('yell', 1); }, fit: () => { duck(0.1, 3); smp('fit', 1.1); }, cough: () => smp('cough', 0.8), hurry: () => { smp('tick', 0.6); smp('tick', 0.6, 0.8, 0.18); }, fill: () => hold('flow', 0.4, 0.8 + G.S.water * 0.006, 0.14), full: () => smp('ding', 0.4, 1.2), empty: () => smp('click', 0.5, 0.8),
+    yell: () => { duck(0.15, 1.1); smp('yell', 1); }, fit: () => { duck(0.1, 3); smp('fit', 1.1); }, cough: () => smp('cough', 0.8), hurry: () => { smp('tick', 0.6); smp('tick', 0.6, 0.8, 0.18); }, fill: () => hold('flow', 0.4, 0.8 + G.S.water * 0.006, 0.14), full: () => smp('ding', 0.4, 1.2), empty: () => smp('click', 0.5, 0.8), drip: () => smp('plop', 0.4, 1.35 + Math.random() * 0.5),
     bad: () => { smp('wood', 0.4, 0.8); smp('ding', 0.4, 0.62); smp('wood', 0.4, 0.65, 0.17); smp('ding', 0.4, 0.5, 0.17); }, pick: () => { smp('coins', 0.55); smp('ding', 0.32, 1.35, 0.04); }, swap: () => smp('belt', 0.5), jump: () => smp('cloth', 0.35), land: (v = 1) => { smp('land', 0.5 * v); smp('step', 0.7 * v, 0.8); }, step: () => smp('step', 0.3),
     wave: () => { const n = root(); for (const [f, d] of [[1, 0], [1.4142, 0.42]]) { ins('trom', n * 2 * f, 0.6, d ? 0.8 : 0.34, d, 0.01, 0.3, sfx); ins('horn', n * f, 0.7, d ? 0.8 : 0.34, d, 0.01, 0.3, sfx); ins('timp', 0, 1, 1, d, 0.002, 0.3, sfx); ins('drum', 0, 0.9, 0.8, d, 0.002, 0.1, sfx); } },
     win: () => { [[196, 0, 0.12], [247, 0.13, 0.12], [294, 0.26, 0.12], [392, 0.39, 0.9]].forEach(([f, d, l]) => { ins('trom', f, 0.5, l, d, 0.008, 0.2, sfx); ins('horn', f / 2, 0.5, l, d, 0.008, 0.2, sfx); }); for (const f of [247, 294, 588]) ins(f > 500 ? 'violin' : 'horn', f, 0.35, 0.9, 0.39, 0.02, 0.4, sfx); ins('timp', 0, 0.9, 1, 0.39, 0.002, 0.4, sfx); smp('coins', 0.4, 1, 0.5); },
@@ -155,7 +168,7 @@
 
   // 배경 음악: 직접 지은 곡. 근음 바로 위 반음과 트라이톤으로 조이고, 상황에 따라 마디마다 층이 쌓인다
   // 0 아무도 못 봄: 낮은 첼로와 심장 같은 북 / 1 들켰다: 짧게 끊는 첼로 / 2 셋 이상: 큰북과 호른 / 3 여섯 이상이나 목숨이 35 밑: 16분음과 높은 현
-  let next = 0, beat = 0, lv = 0, calm = 0; const KEY = [[138, 0], [142, 2], [134, -2], [146, 3], [150, 1], [128, -3], [140, 1], [148, -1], [132, 5], [144, -2], [136, 2]], _ = null;   // 단계별 빠르기와 근음(D에서 반음)
+  let next = 0, beat = 0, lv = 0, calm = 0; const KEY = [[138, 0], [142, 2], [134, -2], [146, 3], [150, 1], [128, -3], [140, 1], [148, -1], [132, 5], [144, -2], [136, 2], [138, 0], [152, 4]], _ = null;   // 단계별 빠르기와 근음(D에서 반음)
   const RIFF = [[0, _, 0, 0, _, 1, 0, _, 0, 0, _, 6, _, 5, 1, _], [0, _, 0, 0, _, 1, 0, _, 3, _, 4, _, 5, _, 6, 6], [0, 0, _, 0, 0, _, 3, _, 1, 1, _, 1, 0, _, 6, 5], [0, 0, _, 0, 0, _, 1, _, 8, _, 6, _, 5, _, 1, _]], FORM = [0, 0, 0, 1, 0, 0, 0, 1, 2, 2, 2, 3, 2, 2, 3, 1];
   const KICK = { 0: 1, 3: 1, 6: 1, 8: 1, 11: 1 }, key = () => KEY[G.S && G.S.stage || 0] || KEY[0], root = () => 73.42 * 2 ** ((key()[1] + (A.boss ? 1 : 0)) / 12);
   A.level = () => lv;

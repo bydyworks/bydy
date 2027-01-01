@@ -36,6 +36,9 @@
     o2: { name: '늦은 신입', model: 'rush', mob: true, hp: 70, s: 0.96, shape: [0.94, 1.03, 1, 0], v: 2, run: 6, atk: 'puff', cool: 1.9, far: 2.9, keep: 1.6, wind: 0.65, pain: 1 },
     o3: { name: '전자담배 과장', model: 'vape', mob: true, vape: true, hp: 170, s: 0.95, shape: [1.02, 0.97, 1.2, 0], v: 1.4, run: 4.2, atk: 'puff', cool: 3.8, far: 11, keep: 4.5, wind: 0.75, pain: 0.8, tip2: 0x4aa8ff },
     o4: { name: '배부른 부장', model: 'fat', mob: true, hp: 380, s: 1.24, shape: [1.3, 0.96, 0.95, 0.16], v: 1, run: 2.8, atk: 'fan', cool: 3.8, far: 12, keep: 3, wind: 0.65, pain: 0.5 },
+    // 스몸비 골목: 쫓아오지 않고 제자리에 멈춰 서서(still) 내 쪽으로 연기를 뿜는다. far는 물이 닿는 거리(crowd.js의 reach)보다 짧다
+    a1: { name: '골목 김 대리', model: 'pigeon', hp: 100, s: 1, shape: [1, 1, 1, 0], v: 0, run: 0, atk: 'ring', cool: 2.6, far: 11, keep: 0, wind: 0.6, pain: 0.35, noRegen: true, still: true },
+    a2: { name: '골목 과장', model: 'fat', hp: 330, s: 1.15, shape: [1.2, 0.98, 0.95, 0.12], v: 0, run: 0, atk: 'fan', fan: 2, gap: 0.27, cool: 3.2, far: 11, keep: 0, wind: 0.7, pain: 0.25, noRegen: true, still: true },
     ward: { name: '빌딩 경비대장', tip: '', line: '단속은 핑계다. 자기도 피운다', model: 'guard', hp: 1300, s: 1.8, shape: [1.1, 1, 1, 0.06], v: 1.6, run: 3.4, atk: 'acts', cool: 2.5, far: 26, keep: 6, wind: 0.6, pain: 0.3, boss: 1, fan: 6, acts: [[0.5, ['leap', 'fan', 'lunge', 'butts'], ['fan', 'butts']], [0, ['leap', 'burst', 'lunge', 'wall', 'fan'], ['fan', 'butts']]], calls: [[0.65, '점심조 집합!', ['o1', 'o2', 'o1', 'o2']], [0.3, '전 직원 집합!', ['o2', 'o1', 'o3', 'o2']]] },
     // 단계의 끝을 지키는 보스. line: 등장할 때 한 줄, acts: [체력 비율, 같은 높이 공격, 높이가 다를 때 공격], calls: [체력 비율, 말, 부르는 부하], fan: 부채 연기 갈래 수
     gang: { name: '비행 대장', tip: '', line: '날아오를 때 맞히면 떨어진다', model: 'gang', hp: 850, s: 1.75, shape: [1, 1.04, 1, 0], v: 1.7, run: 4, atk: 'acts', cool: 2.6, far: 24, keep: 6, wind: 0.6, pain: 0.35, boss: 1, fan: 5, acts: [[0.5, ['leap', 'fan', 'leap', 'butts'], ['fan', 'butts']], [0, ['leap', 'leap', 'fan', 'lunge'], ['fan', 'butts']]], calls: [[0.55, '대장이 동생들을 불렀다!', ['r', 'r', 'n']]] },
@@ -43,7 +46,7 @@
     chief: { name: '급행 역장', tip: '', line: '호루라기를 불면 열차가 온다', model: 'chief', hp: 1200, s: 1.85, shape: [1.12, 0.98, 1, 0.06], v: 1.4, run: 2.8, atk: 'acts', cool: 2.5, far: 24, keep: 6, wind: 0.6, pain: 0.3, boss: 1, fan: 5, acts: [[0.5, ['horn', 'fan', 'butts', 'lunge'], ['horn', 'fan', 'butts']], [0, ['horn', 'fan', 'lunge', 'wall', 'lunge'], ['horn', 'fan', 'butts']]], calls: [[0.65, '역장이 승객을 태웠다!', ['x', 'n', 'n']], [0.3, '출입문 닫습니다!', ['x', 'r', 'n']]] },
     guard: { name: '금연단속 반장', tip: '', line: '단속은 핑계다. 큰 공을 차니 비켜라', model: 'guard', hp: 1350, s: 1.8, shape: [1.1, 1, 1, 0.06], v: 1.5, run: 3.2, atk: 'acts', cool: 2.5, far: 26, keep: 6, wind: 0.6, pain: 0.3, boss: 1, fan: 6, acts: [[0.5, ['kick', 'fan', 'kick', 'butts', 'lunge'], ['fan', 'butts', 'kick']], [0, ['kick', 'fan', 'kick', 'lunge', 'wall'], ['kick', 'fan', 'butts']]], calls: [[0.65, '반장이 단속반을 불렀다!', ['w', 'n', 'n']], [0.3, '전원 집합!', ['x', 'w', 't']]] },
     tan: { name: '너구리 두목', tip: '', line: '연기를 다시 채운다. 불빛을 쏴라', model: 'tan', hp: 1700, s: 1.95, shape: [1.2, 1, 1, 0.1], v: 1.3, run: 3, atk: 'acts', cool: 2.4, far: 24, keep: 5, wind: 0.6, pain: 0.25, boss: 1, fan: 7, acts: [[0.5, ['mist', 'fan', 'lunge', 'wall'], ['fan']], [0, ['mist', 'burst', 'lunge', 'wall', 'burst'], ['burst']]], calls: [[0.7, '두목이 단골을 불렀다!', ['d1', 'd2', 'd1', 'd2']], [0.35, '두목이 굴을 뒤집는다!', ['d2', 'd3', 'd2', 'd3', 'd2']]] },
-    head: { name: '동대표', tip: '', line: '우리 동 앞은 피워도 된다고 우긴다', model: 'head', hp: 760, s: 1.75, shape: [1.12, 1, 1, 0.1], v: 1.5, run: 3.4, atk: 'acts', cool: 2.8, far: 24, keep: 6, wind: 0.65, pain: 0.4, boss: 1, fan: 5, acts: [[0.5, ['fan', 'butts', 'lunge'], ['fan', 'butts']], [0, ['fan', 'leap', 'butts', 'lunge'], ['fan', 'butts']]], calls: [[0.55, '입주자 회의 소집!', ['n', 'x', 'n']]] },
+    head: { name: '동대표', tip: '', line: '우리 동 앞은 피워도 된다고 우긴다', model: 'head', hp: 760, s: 1.75, shape: [1.12, 1, 1, 0.1], v: 1.5, run: 3.4, atk: 'acts', cool: 2.8, far: 24, keep: 6, wind: 0.65, pain: 0.4, boss: 1, fan: 5, acts: [[0.5, ['fan', 'butts', 'lunge'], ['fan', 'butts']], [0, ['fan', 'leap', 'butts', 'lunge'], ['fan', 'butts']]], calls: [[0.55, '입주자 회의 소집!', ['n', 'n']]] },
     plumb: { name: '시설 소장', tip: '', line: '비상벨이 울리면 불씨부터 감춘다', model: 'plumb', hp: 1250, s: 1.8, shape: [1.1, 1, 1, 0.06], v: 1.5, run: 3.2, atk: 'acts', cool: 2.5, far: 24, keep: 5, wind: 0.6, pain: 0.32, boss: 1, fan: 5, acts: [[0.5, ['wall', 'lunge', 'fan', 'butts'], ['fan', 'butts']], [0, ['wall', 'lunge', 'burst', 'lunge', 'butts'], ['fan', 'butts']]], calls: [[0.65, '시설팀 집합!', ['x', 'n', 'n']], [0.3, '야근이다!', ['x', 'b', 'n']]] },
     cabbie: { name: '택시 대장', tip: '', line: '막차는 자기 차라고 우긴다', model: 'cabbie', hp: 1400, s: 1.85, shape: [1.12, 1, 1, 0.08], v: 1.6, run: 3.4, atk: 'acts', cool: 2.4, far: 26, keep: 7, wind: 0.6, pain: 0.3, boss: 1, fan: 6, acts: [[0.5, ['butts', 'lunge', 'butts', 'fan'], ['butts', 'fan']], [0, ['butts', 'leap', 'lunge', 'burst', 'butts'], ['butts', 'fan']]], calls: [[0.65, '기사들 모여!', ['t', 'n', 't']], [0.3, '따블! 따따블!', ['t', 'x', 'r']]] },
     boss: { name: '골초 부장', tip: '', line: '회식의 지배자', fan: 7, acts: [[0.5, ['fan', 'fan', 'butts', 'lunge'], ['fan', 'butts']], [0, ['fan', 'butts', 'lunge', 'lunge'], ['fan', 'butts']]], calls: [[0.65, '부장이 회식을 소집했다!', ['r', 'r', 'x']], [0.3, '2차 가자!', ['v', 'x', 'n']]], model: 'boss', hp: 1350, s: 1.9, shape: [1.08, 1, 1, 0], v: 1.5, run: 2.6, atk: 'boss', cool: 2.5, far: 24, keep: 5, wind: 0.55, pain: 0.3, boss: 1 },
@@ -73,20 +76,46 @@
     waves: ['n@a n@a r@a n@a n@a', '!x@b n@b r@b n@b n@b n@b', 'r@c n@c x@c n@c n@c r@c n@c', 'x@d n@d r@d n@d x@d n@d r@d', 'block@plaza n@street r@street n@plaza x@street n@plaza'].map(w) });
   // 우리 아파트 단지 앞(8): 하루의 첫 단계. 처음 하는 사람은 여기서 연습한다. 아이들이 노는 곳이라 비행청년은 나오지 않는다
   G.STAGES.push({ name: '우리 아파트 단지 앞', say: '아침 공기가… 콜록! 여기도 비둘기들이 많군.', map: 'home', air: 'school', sky: 'dawn', amb: [0.47, 0.49, 0.6], sun: [1.1, 0.86, 0.58], dir: [0.58, 0.6, -0.4], fog: 0xc3c0c4, dens: 0.009, lamp: 0.25, neon: 0.4, glow: 0,
-    waves: ['n@plaza n@street n@plaza n@top n@cafe', '!x@plaza n@cafe n@lot n@plaza n@street n@top', 'b@cafe n@plaza x@lot n@top n@deck n@street n@alley x@street n@plaza', 'head@plaza n@top n@lot x@cafe n@street n@plaza'].map(w) });
+    waves: ['n@plaza n@street n@plaza n@top', '!x@plaza n@cafe n@lot n@plaza n@top', 'b@cafe n@plaza x@lot n@top n@deck n@street n@alley', 'head@plaza n@top n@lot n@cafe n@street'].map(w) });
   // 강남역 가는 퇴근길(9): 막차 시간 안에 역까지 간다. 물결 하나가 구간 하나이고, 다 끄지 않고 지나가도 된다(road.js의 clock)
   G.STAGES.push({ name: '강남역 가는 퇴근길', say: '집에 좀 가자, 제발. 막차 놓치겠네!', map: 'night', air: 'city', sky: 'night', amb: [0.19, 0.19, 0.29], sun: [0.14, 0.17, 0.32], dir: [0.3, 0.8, 0.4], fog: 0x1b1d33, dens: 0.013, lamp: 1.5, neon: 1.6, glow: 0.4,
     waves: ['n@a r@a n@a o1@a o2@a o1@a', 't@b n@b o1@b x@b r@b o2@b n@b o1@b', 'x@c v@c n@c o2@c r@c o1@c x@c', 'g@d r@d n@d t@d o3@d x@d n@d o2@d', 'cabbie@plaza n@street t@street r@plaza x@street'].map(w) });
   // 사무실(10): 아래층과 창가의 높은 쪽을 계단이 잇고, 비상벨을 쏘면 천장에서 물이 쏟아진다
   G.STAGES.push({ name: '12층 사무실', say: '회사 안에서 담배 냄새가… 누가 숨어서 피우지?', map: 'office', air: 'den', sky: 'day', amb: [0.34, 0.36, 0.4], sun: [1.05, 0.96, 0.78], dir: [-0.42, 0.42, -0.8], fog: 0xaab2b6, dens: 0.01, lamp: 1, neon: 0.5, glow: 0.08,
-    goal: 'seek', hide: 'n w n x n r b', mates: 'n r n x n b w n r x n n g n', waves: ['', 'plumb@plaza w@top n@lot x@street n@plaza n@deck'].map(q => q ? w(q) : []) });
+    goal: 'seek', hide: 'n w n x n r b', mates: 'n r n x r b w n r x n b g r', waves: ['', 'plumb@plaza w@top n@lot x@street n@plaza n@deck'].map(q => q ? w(q) : []) });
   // 돌아온 집 앞(11): 공장을 끝낸 뒤 맑아진 단지를 걸어 현관까지 간다. 싸움은 없다. 순서표에는 넣지 않는다(game.js의 homecoming)
   G.STAGES.push({ name: '맑아진 집 앞', fin: true, open: true, look: { sky: 'day', a: [0.44, 0.5, 0.58], s: [1.35, 1.2, 0.95], lit: 0.05 }, say: '다 껐다… 이제 진짜 집이다.', map: 'home', air: 'school', sky: 'day', amb: [0.52, 0.56, 0.64], sun: [1.2, 1.06, 0.82], dir: [0.5, 0.62, -0.4], fog: 0xc4dbe8, dens: 0.003, lamp: 0, neon: 0.3, glow: 0, waves: [[]] });
-  G.ORDER = location.hash === '#town' ? [1, 2, 3, 4] : [8, 7, 1, 10, 0, 2, 9, 3, 4]; G.no = i => G.ORDER.indexOf(i) + 1;   // 화면에 보이는 단계 번호
-  // 단계별 압박: 총소리에 깨는 거리, 눈으로 알아채는 거리, 아무도 안 덤빌 때 날아오기까지의 시간과 마릿수, 동시에 공격하는 수, 고리 피해와 속도
-  G.PRESS = { crowd: [9, 18], over: [2, 3, 3, 3, 4, 0, 3, 0, 2, 3, 3], hurt: [0.145, 0.54, 0.19, 0.075, 0.055, 0.85, 0.9, 0.37, 0.4, 0.3, 0.4], wake: [18, 18, 22, 20, 22, 30, 20, 18, 18, 20, 18], sight: [18, 18, 18, 15, 18, 30, 20, 20, 18, 20, 18], quiet: [0.7, 0.8, 1.5, 1.5, 1.8, 9, 1, 0.9, 1.1, 1, 0.9], fly: [4, 4, 3, 3, 3, 0, 4, 4, 3, 4, 4], cap: [4, 5, 4, 4, 4, 6, 5, 4, 4, 5, 5], dmg: [8, 7, 6, 5, 5, 5, 7, 7, 6, 6, 7], speed: [7.2, 7.4, 8, 8, 8, 6.4, 7.6, 7.2, 7, 8, 7.4], pace: [0.72, 0.7, 0.74, 0.76, 0.72, 0.85, 0.7, 0.74, 0.82, 0.72, 0.7], spit: [3.8, 3.8, 3.6, 3.4, 3.4, 9, 3.8, 4, 4.4, 3.6, 3.8] }; // crowd: 빌딩숲에 한꺼번에 나와 있는 직장인 수(처음, 가장 많을 때), over: 이만큼만 남으면 다음 떼가 겹쳐 온다, hurt: 맞았을 때 목숨이 줄어드는 배율, spit: 누군가 침을 뱉는 간격(초)
+  // 스몸비 골목(12): 특별 단계. 점심시간이 끝나기 전에 골목을 빠져나간다. 사람들이 폰만 보며 내 쪽으로 걸어와 앞을 막고, 사이사이에 멈춰 선 비둘기가 연기로 공격한다(crowd.js, level9.js). 번호를 매기지 않는다
+  G.STAGES.push({ name: '스몸비 골목', special: true, say: '이 골목만 지나면 회사인데… 콜록! 연기로 꽉 찼네.', map: 'lane', air: 'alley', sky: 'day', amb: [0.44, 0.45, 0.47], sun: [1.1, 0.98, 0.76], dir: [0.12, 0.9, -0.34], fog: 0xb8b6b0, dens: 0.062, lamp: 1, neon: 0.8, glow: 0.06,
+    waves: ['a1@p1 a1@p2 a2@p3 a2@p4 a1@p5 a1@p6 a2@p7 a2@p8 a1@p9 a1@p10 a1@p11 a1@p12 a2@p13 a2@p14 a1@p15 a1@p16 a2@p17 a2@p18 a1@p19 a2@p20 a2@p21'].map(w) });
+  // 공개 주소에서는 시험판(스몸비 골목)을 순서와 단추에서 뺀다. DY가 공개하자고 하면 PUB을 쓰는 곳(여기와 game.js의 단추)을 지운다
+  G.PUB = /github[.-]io/.test(location.hostname);
+  G.ORDER = location.hash === '#town' ? [1, 2, 3, 4] : [8, 7, 1, 10, 0, 12, 2, 9, 3, 4].filter(k => !G.PUB || !G.STAGES[k].special); G.no = i => G.STAGES[i].special ? 0 : G.ORDER.filter(k => !G.STAGES[k].special).indexOf(i) + 1;   // 화면에 보이는 단계 번호. 특별 단계는 0
+  // 단계별 압박. 한 줄이 한 단계이고 하루 순서대로 적는다
+  // over: 이만큼만 남으면 다음 떼가 겹쳐 온다, hurt: 맞았을 때 목숨이 줄어드는 배율, wake: 총소리에 깨는 거리, sight: 눈으로 알아채는 거리, quiet와 fly: 아무도 안 덤빌 때 날아오기까지의 시간과 마릿수, dmg: 고리 하나의 피해, spit: 누군가 침을 뱉는 간격(초)
+  const PRESS = {
+    8: { over: 1, hurt: 0.4, wake: 16, sight: 16, quiet: 1.6, fly: 3, dmg: 6, spit: 6 },   // 단지 앞
+    7: { over: 0, hurt: 0.36, wake: 18, sight: 18, quiet: 0.9, fly: 4, dmg: 7, spit: 4 },   // 역 가는 길
+    1: { over: 3, hurt: 0.25, wake: 18, sight: 18, quiet: 0.8, fly: 4, dmg: 7, spit: 3.8 },   // 지하철역
+    10: { over: 3, hurt: 0.72, wake: 18, sight: 18, quiet: 0.9, fly: 4, dmg: 7, spit: 3.8 },   // 사무실
+    0: { over: 2, hurt: 0.17, wake: 18, sight: 18, quiet: 0.7, fly: 4, dmg: 8, spit: 3.8 },   // 빌딩숲
+    2: { over: 4, hurt: 0.32, wake: 22, sight: 18, quiet: 1.2, fly: 3, dmg: 6, spit: 3.6 },   // 먹자골목
+    9: { over: 3, hurt: 0.4, wake: 20, sight: 20, quiet: 1, fly: 4, dmg: 6, spit: 3.6 },   // 퇴근길
+    3: { over: 5, hurt: 0.155, wake: 20, sight: 17, quiet: 1.2, fly: 3, dmg: 6, spit: 3.4 },   // 옥상
+    4: { over: 6, hurt: 0.12, wake: 22, sight: 18, quiet: 1.2, fly: 4, dmg: 6, spit: 3.4 },   // 공장
+    5: { over: 0, hurt: 0.85, wake: 30, sight: 30, quiet: 9, fly: 0, dmg: 5, spit: 9, cap: 6, speed: 6.4, pace: 0.85 },   // 너구리굴과 학교는 순서표에서 뺀 단계
+    6: { over: 3, hurt: 0.9, wake: 20, sight: 20, quiet: 1, fly: 4, dmg: 7, spit: 3.8, cap: 5, speed: 7.6, pace: 0.7 },
+    12: { over: 0, hurt: 0.47, wake: 0, sight: 15, quiet: 1e9, fly: 0, dmg: 8, spit: 1e9, cap: 3, speed: 6.6, pace: 0.9 },   // 스몸비 골목: 날아오지도 뱉지도 않고, 아래 오르막도 따르지 않는다
+  };
+  // 오르막(DY 결정: 첫 단계는 더 쉽게, 깰수록 어렵게): 순서표의 첫 단계 값에서 마지막 단계 값까지 고르게 오른다. 순서를 바꾸거나 단계를 끼워도 저절로 맞는다
+  // hp와 boss: 비둘기와 보스의 체력 배율, wind: 공격 예고 시간 배율, cap: 동시에 공격하는 수, speed: 고리의 빠르기, pace: 공격 간격 배율
+  const CLIMB = { hp: [0.85, 1.3], boss: [0.8, 1.2], wind: [1.25, 0.8], cap: [3, 6], speed: [6.4, 9], pace: [1.05, 0.62] };
+  G.PRESS = { crowd: [9, 18] };   // crowd: 빌딩숲에 한꺼번에 나와 있는 직장인 수(처음, 가장 많을 때)
+  { const N = Math.max(...G.ORDER.map(G.no)) - 1; for (const i in PRESS) { const n = G.ORDER.includes(+i) && G.no(+i), k = n ? (n - 1) / N : 0.5, row = { hp: 1, boss: 1, wind: 1, ...PRESS[i] }; for (const q in CLIMB) if (n || row[q] === undefined) row[q] = CLIMB[q][0] + (CLIMB[q][1] - CLIMB[q][0]) * k; row.cap = Math.round(row.cap); for (const q in row) (G.PRESS[q] ??= [])[i] = row[q]; } }
+  // 그 단계의 세기로 맞춘 캐릭터. 흡연구역 사람과 골목에 멈춰 선 비둘기는 그대로다
+  const tuned = {}; G.typeOf = (k, i) => { const T = G.TYPES[k], P = G.PRESS, big = T.boss || T.mini; return T.legal || T.still || !P.hp[i] ? T : tuned[k + i] ??= Object.assign(Object.create(T), { hp: Math.round(T.hp * (big ? P.boss : P.hp)[i]), wind: T.wind * P.wind[i] }); };
   G.STORY = {
     end: [['st5', '다녀왔습니다! 공기 좋다. …근데 저 비둘기, 뭘 물고 있지?']],
-    next: ['회사 앞은 점심시간. 직장인이 <b>쏟아져 나온다.</b>', '열차에서 쏟아져 내린다. <b>떠나기 전에</b> 다 꺼라.', '<b>마이크</b> 앞에 서 봐라. 다들 멍해진다.', '연기가 더 짙다. 물로 밀어서 <b>떨어뜨려라.</b>', '연기는 전부 <b>여기서</b> 나온다.', '안 보이면 <b>빨간 불빛</b>을 쏴라.', '학교는 전부 금연인데… <b>큰 공</b>을 물로 굴려 봐라.', '집에서 역까지. 뒤에서 <b>연기가 밀려온다.</b>', '놀이터 <b>뺑뺑이</b>를 물로 돌려 봐라.', '막차가 <b>곧 떠난다.</b> 다 끄지 말고 달려라.', '회사에 <b>숨어서</b> 피우는 놈들이 있다. 연기를 따라가라.'],
+    next: ['회사 앞은 점심시간. 직장인이 <b>쏟아져 나온다.</b>', '열차에서 쏟아져 내린다. <b>떠나기 전에</b> 다 꺼라.', '<b>마이크</b> 앞에 서 봐라. 다들 멍해진다.', '연기가 더 짙다. 물로 밀어서 <b>떨어뜨려라.</b>', '연기는 전부 <b>여기서</b> 나온다.', '안 보이면 <b>빨간 불빛</b>을 쏴라.', '학교는 전부 금연인데… <b>큰 공</b>을 물로 굴려 봐라.', '집에서 역까지. 뒤에서 <b>연기가 밀려온다.</b>', '놀이터 <b>뺑뺑이</b>를 물로 돌려 봐라.', '막차가 <b>곧 떠난다.</b> 다 끄지 말고 달려라.', '회사에 <b>숨어서</b> 피우는 놈들이 있다. 연기를 따라가라.', '', '회사로 가는 지름길. <b>1시까지</b> 골목을 빠져나가라.'],
   };
 })();
