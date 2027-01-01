@@ -1,4 +1,4 @@
-// 지도. G.MAPS.town은 우리 동네, G.MAPS.sub은 지하철역, G.MAPS.den은 너구리굴. 빌딩숲과 먹자골목은 level2.js, 옥상과 공장은 level3.js. 단위는 미터, 상자(brush) [x0,y0,z0, x1,y1,z1]로 짓는다.
+// 지도. G.MAPS.town은 우리 동네, G.MAPS.sub은 지하철역. 너구리굴은 level9.js, 빌딩숲과 먹자골목은 level2.js, 옥상과 공장은 level3.js. 단위는 미터, 상자(brush) [x0,y0,z0, x1,y1,z1]로 짓는다.
 // 가운데 광장과 흡연부스, 왼쪽 위 카페 데크, 왼쪽 골목, 오른쪽 주차장과 2층 데크, 아래쪽 큰길.
 (() => {
   'use strict';

@@ -1102,7 +1102,7 @@
   const goAlt = () => { if (!altF || !act || performance.now() < lockUntil) return; act = altF; G.go(); };
   function run() { $('overlay').classList.add('hidden'); document.body.classList.add('play'); I.reset(); I.dyaw = I.dpitch = 0; mode = 'play'; G.playing = true; A.pause(false); }
   function stop(m) { if (m !== 'pause') Gd.clear(); G.playing = false; I.reset(); mode = m; if (document.exitPointerLock) document.exitPointerLock(); }
-  G.pause = () => { if (!G.playing) return; stop('pause'); A.pause(true); overlay('잠깐 멈춤', (G.STAGES[S.stage].special ? '보너스 스테이지<br>' : den && !den.open ? '특별 단계 ' : G.no(S.stage) ? G.no(S.stage) + '단계 ' : '') + G.STAGES[S.stage].name + '<br>' + stats(), '계속하기', run, true); };
+  G.pause = () => { if (!G.playing) return; stop('pause'); A.pause(true); overlay('잠깐 멈춤', (G.STAGES[S.stage].special ? '보너스 스테이지<br>' : G.no(S.stage) ? G.no(S.stage) + '단계 ' : '') + G.STAGES[S.stage].name + '<br>' + stats(), '계속하기', run, true); };
   const fresh = () => Object.assign(S, { air: 100, water: 100, killed: 0, owned: bare(), w: 0, shots: 0, hits: 0, total: 0, bomb: 0, spk: 0, left: WEAPONS.map(() => 0) });
   const stats = got => '끈 담배 <b>' + S.killed + '개</b> · ' + Math.floor(S.total / 60) + '분 ' + Math.floor(S.total % 60) + '초' + (got ? '' : '<br>남은 비둘기 ' + (den ? den.total - den.killed : illegal() + pend.length) + ' · 민원 ' + S.complaints + '/' + MAXC + ' · 침 자국 ' + H.spits.length);
   // 0이 되면 콜록대다 뒤로 넘어간다. 다 넘어간 뒤에 결과를 보여 준다

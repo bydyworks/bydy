@@ -1,4 +1,4 @@
-// 던지는 스프링클러(나오는 횟수는 arms.js spawn): 줍기, 단추와 R 키, 떨어지는 자리, 힘, 맡아 두기. node spk.js [몇 가지만: 정규식]   사진 out/spk_*.png (SHOT=1)
+// 던지는 스프링클러(나오는 횟수는 arms.js spawn): 줍기, 단추와 R 키, 떨어지는 자리, 힘. node spk.js [몇 가지만: 정규식]   사진 out/spk_*.png (SHOT=1)
 const { chromium } = require('playwright'), path = require('path'), ONLY = process.argv[2] && new RegExp(process.argv[2]), D = __dirname + '/out/'; require('fs').mkdirSync(D, { recursive: true });
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let bad = 0; const ok = (n, v, x) => { if (!v) bad++; console.log((v ? 'ok   ' : 'FAIL ') + n, x === undefined ? '' : JSON.stringify(x)); };
