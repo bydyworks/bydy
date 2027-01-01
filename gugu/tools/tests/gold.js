@@ -1,9 +1,11 @@
 // 보너스 단계와 황금 물총: 남은 시간 표시와 째깍 소리, 상 받기, 못 깼을 때 다음 단계로, 저장, 이어 맞히기, 분수, 소화전. node gold.js [가로x세로] [몇 가지만: 정규식]
 const {chromium}=require('playwright'),path=require('path'),fs=require('fs');const D=__dirname+'/out/';fs.mkdirSync(D,{recursive:true});const [W,H]=(process.argv[2]||'832x384').split('x').map(Number),ONLY=process.argv[3]&&new RegExp(process.argv[3]),NAME='gold_'+W+'_';
-(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:W,height:H},hasTouch:W<1000});let bad=0;
+// 파일로 바로 열면 새로 고칠 때 크롬이 가끔 저장값을 잃어서(게임 탓이 아님) 작은 서버로 연다
+const ROOT=path.resolve(__dirname,'../..'),srv=require('http').createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html'));fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':{'.html':'text/html','.js':'text/javascript','.css':'text/css'}[path.extname(f)]||'application/octet-stream'});r.end(d)})});
+(async()=>{await new Promise(r=>srv.listen(0,'127.0.0.1',r));const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:W,height:H},hasTouch:W<1000});let bad=0;
 p.on('pageerror',e=>{bad++;console.log('ERR',e.stack.slice(0,600))});p.on('console',m=>m.type()==='error'&&!/ERR_FILE/.test(m.text())&&console.log('C',m.text().slice(0,500)));
 await p.addInitScript(()=>{window.GUGU_TIER=0;Element.prototype.requestPointerLock=undefined;const real=requestAnimationFrame.bind(window);window.__man=false;window.requestAnimationFrame=f=>{if(window.__man){window.__f=f;return 1}return real(t=>{if(window.__man)window.__f=f;else f(t)})};if(!localStorage.gugu3)localStorage.setItem('gugu3','{"q":1,"snd":false,"tut":false,"tv":2,"op":3}')});
-const open=async()=>{await p.goto('file://'+path.resolve(__dirname,'../..')+'/index.html');await p.waitForFunction(()=>window.GUGU&&GUGU.dbg&&GUGU.dbg.ready,null,{timeout:120000});
+const open=async()=>{await p.goto('http://127.0.0.1:'+srv.address().port+'/');await p.waitForFunction(()=>window.GUGU&&GUGU.dbg&&GUGU.dbg.ready,null,{timeout:120000});
 await p.evaluate(()=>{const G=GUGU,D=G.dbg,S=D.S,P=D.P,I=G.input,rr=D.rd.render;Object.assign(window,{G,D,S,P,I,$:q=>document.querySelector(q)});window.__t=performance.now()+1e5;I.poll=()=>{};
  window.go=(s,each)=>{const k=Math.max(1,Math.round(s*30));for(let i=0;i<k;i++){if(each)each(i/30);D.rd.render=()=>{};if(!window.hurtme)S.air=100;__t+=1000/30;const f=__f;__f=null;f(__t)}D.rd.render=rr};
  window.man=async()=>{window.__man=true;D.run();await new Promise(r=>setTimeout(r,150));I.auto=false;I.f=I.s=0;I.fire=false};
@@ -48,4 +50,4 @@ await chk('번호 키 8로 들고, 총 그림 줄에도 있다',async()=>{await 
 await open();
 await chk('껐다 켜도 남는다: 뒤 단계에서 시작하면 들고 시작',async()=>{const o=JSON.parse(localStorage.gugu3);return[o.gold===true,o]});
 await ev(()=>{localStorage.setItem('gugu3',JSON.stringify({q:1,snd:false,tut:false,tv:2,op:3}))});
-await b.close();console.log(bad?'문제 '+bad:'모두 통과')})().catch(e=>{console.log(e);process.exit(1)});
+await b.close();console.log(bad?'문제 '+bad:'모두 통과');process.exit(bad?1:0)})().catch(e=>{console.log(e);process.exit(1)});
