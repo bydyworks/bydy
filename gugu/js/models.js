@@ -109,7 +109,7 @@
   G.stageModels = (i, step) => { const L = cast(i).filter(n => !has(n)); let k = 0; return L.length ? need(L, () => step && step(++k / L.length)) : null; };
   G.allModels = async () => { for (const i of G.ORDER) await G.stageModels(i); };
   // 새 물총: 나오는 단계에서 처음 연다
-  G.gunModel = async id => { for (const n of [id, ...GUNS[id] || []]) if (!has(n)) { await load(n); if (!G.MODELS[n]) G.MODELS[n] = { ...G.MODELS[n === 'duck' ? 'bird' : n === id ? 'pump' : 'candy'], sub: true }; } };
+  G.gunModel = async id => { let ok = true; for (const n of [id, ...GUNS[id] || []]) if (!has(n)) { if (ok) await load(n); ok = ok && has(n); if (!G.MODELS[n]) G.MODELS[n] = { ...G.MODELS[n === 'duck' ? 'bird' : n === id ? 'pump' : 'candy'], sub: true }; } };
   // 나머지는 차례로 하나씩 받아만 둔다. 푸는 일은 그 단계를 열 때 한다(노는 중에 끊기지 않게)
   G.restModels = async () => { for (const i of G.ORDER) for (const n of cast(i)) if (!has(n) && !D[n]) await fetchM(n); for (const n in GUNS) if (!has(n) && !D[n]) await fetchM(n); };
   G.loadModels = async step => {

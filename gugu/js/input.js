@@ -12,16 +12,16 @@
     I.f = (K.KeyW ? 1 : 0) - (K.KeyS ? 1 : 0) + I.touchF; I.s = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0) + I.touchS;
     // 자동 발사일 때 발사 버튼은 가만히 누르면 쏘고, 밀면 시야만 움직인다
     const now = performance.now(); let btn = now < tapFire; for (const id of fires) { const o = looks.get(id); if (!I.auto || !o || !o.slid && now - o.t0 > HOLD) btn = true; }
-    for (const o of looks.values()) if (o.act && o.act !== 'swap' && !o.did && !o.slid && (o.n = (o.n || 0) + 1) > 3 && now - o.b0 > PRESS) press(o);   // n: 화면이 버벅여도 밀기를 먼저 알아채게
+    for (const o of looks.values()) if (o.act && o.act !== 'swap' && o.act !== 'rack' && !o.did && !o.slid && (o.n = (o.n || 0) + 1) > 3 && now - o.b0 > PRESS) press(o);   // n: 화면이 버벅여도 밀기를 먼저 알아채게
     I.fire = mouseFire || !!K.KeyF || btn;
     I.dyaw += ((K.ArrowLeft ? 1 : 0) - (K.ArrowRight ? 1 : 0) - edge) * 2.4 * dt; I.dpitch += ((K.ArrowUp ? 1 : 0) - (K.ArrowDown ? 1 : 0)) * 1.6 * dt;
   };
   // ----- 터치 -----
   const wrap = $('wrap'), LOOK = 0.007; let tapT = 0, tapFire = 0; const HOLD = 170, PRESS = 140, SLIP = 8;
   // 버튼은 누른 채 가만히 있거나 톡 뗄 때만 눌린다. 그 위에서 손가락을 밀면 시선만 움직인다. 무기는 톡 뗄 때만 바뀐다
-  function press(o) { o.did = true; if (o.act === 'jump') I.jump = true; else if (o.act === 'mop') I.melee = true; else if (o.act === 'bomb') I.bomb = true; else G.nextWeapon(); }
+  function press(o) { o.did = true; if (o.act === 'jump') I.jump = true; else if (o.act === 'mop') I.melee = true; else if (o.act === 'bomb') I.bomb = true; else if (o.act === 'rack') G.setWeapon(o.w); else G.nextWeapon(); }
   function look(t, o, onFire) {
-    if (o.act && !o.slid) { if (Math.hypot(t.clientX - o.x0, t.clientY - o.y0) < SLIP) return; o.slid = true; $(o.act).classList.remove('on'); }
+    if (o.act && !o.slid) { if (Math.hypot(t.clientX - o.x0, t.clientY - o.y0) < SLIP) return; o.slid = true; o.el.classList.remove('on'); }
     if (onFire && I.auto) { if (!o.slid && Math.hypot(t.clientX - o.x0, t.clientY - o.y0) < 6) return; o.slid = true; onFire = false; }
     const now = performance.now(), dx = t.clientX - o.x, dy = t.clientY - o.y, v = Math.hypot(dx, dy) / Math.max(4, now - o.t);
     o.x = t.clientX; o.y = t.clientY; o.t = now; o.moved = (o.moved || 0) + Math.abs(dx) + Math.abs(dy);
@@ -38,7 +38,8 @@
     for (const t of e.changedTouches) {
       const el = t.target.closest ? t.target.closest('button') : null, o = { x: t.clientX, y: t.clientY, t: performance.now(), x0: t.clientX, y0: t.clientY, b0: performance.now() };
       if (el === fire) { fires.add(t.identifier); looks.set(t.identifier, { ...o, fire: true, t0: o.t }); fire.classList.add('on'); }
-      else if (el && (el.id === 'jump' || el.id === 'mop' || el.id === 'swap' || el.id === 'bomb')) { el.classList.add('on'); looks.set(t.identifier, { ...o, act: el.id }); }
+      else if (el && (el.id === 'jump' || el.id === 'mop' || el.id === 'swap' || el.id === 'bomb')) { el.classList.add('on'); looks.set(t.identifier, { ...o, act: el.id, el }); }
+      else if (el && el.dataset.w) looks.set(t.identifier, { ...o, act: 'rack', w: +el.dataset.w, el });
       else if (t.clientX < innerWidth * 0.45 && !move) { move = { id: t.identifier, x: t.clientX, y: t.clientY }; stick.style.left = t.clientX - 58 + 'px'; stick.style.top = t.clientY - 58 + 'px'; stick.style.bottom = 'auto'; }
       else looks.set(t.identifier, o);
     }
@@ -51,13 +52,16 @@
         let dx = t.clientX - move.x, dy = t.clientY - move.y, d = Math.hypot(dx, dy); const RAD = 52;
         if (d > RAD) { move.x += dx * (1 - RAD / d); move.y += dy * (1 - RAD / d); dx *= RAD / d; dy *= RAD / d; d = RAD; stick.style.left = move.x - 58 + 'px'; stick.style.top = move.y - 58 + 'px'; }
         const m = clamp((d / RAD - 0.12) / 0.88, 0, 1) ** 1.2; I.touchS = d ? dx / d * m : 0; I.touchF = d ? -dy / d * m : 0; knob.style.transform = `translate(${dx}px,${dy}px)`;
-      } else { const o = looks.get(t.identifier); if (o) look(t, o, o.fire); }
+      } else {
+        const o = looks.get(t.identifier); if (o && o.act === 'rack' && !o.slid && !move && o.x0 < innerWidth * 0.45 && Math.hypot(t.clientX - o.x0, t.clientY - o.y0) >= SLIP) { looks.delete(t.identifier); move = { id: t.identifier, x: o.x0, y: o.y0 }; stick.style.left = o.x0 - 58 + 'px'; stick.style.top = o.y0 - 58 + 'px'; stick.style.bottom = 'auto'; }   // 왼쪽에 뜬 총 그림 위에서 밀면 걷기다
+        else if (o) look(t, o, o.fire);
+      }
     }
   }, { passive: false });
   const end = e => {
     for (const t of e.changedTouches) {
       if (move && t.identifier === move.id) stickEnd(); if (fires.delete(t.identifier) && !fires.size) fire.classList.remove('on');
-      const o = looks.get(t.identifier); if (o && o.fire && I.auto && !o.slid && performance.now() - o.t0 <= HOLD) tapFire = performance.now() + 90; if (o && o.act) { if (!o.did && !o.slid && e.type === 'touchend' && (o.act !== 'swap' || performance.now() - o.b0 < 500)) press(o); $(o.act).classList.remove('on'); } if (o && !o.fire && !o.act && performance.now() - o.b0 < 230 && (o.moved || 0) < 9) { const n = performance.now(); if (I.free && n - tapT < 280) I.level = true; tapT = n; if (I.auto) tapFire = n + 110; }
+      const o = looks.get(t.identifier); if (o && o.fire && I.auto && !o.slid && performance.now() - o.t0 <= HOLD) tapFire = performance.now() + 90; if (o && o.act) { if (!o.did && !o.slid && e.type === 'touchend' && (o.act !== 'swap' && o.act !== 'rack' || performance.now() - o.b0 < 500)) press(o); o.el.classList.remove('on'); } if (o && !o.fire && !o.act && performance.now() - o.b0 < 230 && (o.moved || 0) < 9) { const n = performance.now(); if (I.free && n - tapT < 280) I.level = true; tapT = n; if (I.auto) tapFire = n + 110; }
       looks.delete(t.identifier);
     }
   };
@@ -68,7 +72,7 @@
     if (!G.playing || I.touch) { lx = e.clientX; ly = e.clientY; return; } const k = (locked() ? 0.0024 : 0.004) * I.sens, dx = locked() ? e.movementX : e.clientX - lx, dy = locked() ? e.movementY : e.clientY - ly; lx = e.clientX; ly = e.clientY;
     I.dyaw -= dx * k; I.dpitch -= dy * k * (I.invert ? -1 : 1); const m = innerWidth * 0.08; edge = locked() ? 0 : e.clientX < m ? -1 : e.clientX > innerWidth - m ? 1 : 0;
   });
-  addEventListener('mousedown', e => { if (G.playing && !I.touch && e.button === 2) I.melee = true; if (G.playing && !I.touch && e.button === 0 && !e.target.closest('.ui')) { mouseFire = true; lx = e.clientX; ly = e.clientY; } });
+  addEventListener('mousedown', e => { if (G.playing && !I.touch && e.button === 2) I.melee = true; if (G.playing && !I.touch && e.button === 0 && !e.target.closest('.ui')) { const g = e.target.closest('[data-w]'); if (g) return G.setWeapon(+g.dataset.w); mouseFire = true; lx = e.clientX; ly = e.clientY; } });
   addEventListener('mouseup', () => { mouseFire = false; }); document.addEventListener('mouseleave', () => { edge = 0; });
   addEventListener('wheel', e => { if (G.playing) G.nextWeapon(e.deltaY < 0 ? -1 : 1); }, { passive: true });
   addEventListener('contextmenu', e => e.preventDefault());

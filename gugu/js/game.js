@@ -77,7 +77,7 @@
     const tough = T.boss || T.mini || e.type === 'x' || T.back; if (tough && (e.st === 'wind' || e.st === 'lunge' || e.st === 'beam')) return;
     e.acc = (e.acc || 0) + d; if (e.st !== 'drop' && e.st !== 'daze' && e.acc > T.hp * (T.boss || T.mini ? 0.09 : 0.2)) { e.acc = 0; if (R() > T.pain && !mop) return; e.st = 'hit'; e.t = 0; e.mv = 0; e.stun = T.boss || T.mini ? 0.18 : 0.3; e.a.play('hit', true); if (R() < 0.6) playE(e, 'pain', 1.2 / e.s); }
   }
-  function daze(e, t) { if (e.hide) Go.find(e); if (e.st === 'zap' && e.own) return; e.st = 'daze'; e.t = 0; e.dz = t; e.mv = 0; e.a.play('hit', true); }
+  function daze(e, t) { if (e.st === 'bub') return void Ar.pop(e); if (e.hide) Go.find(e); if (e.st === 'zap' && e.own) return; e.st = 'daze'; e.t = 0; e.dz = t; e.mv = 0; e.a.play('hit', true); }
   // ---------- 감전 ----------
   // 젖은 전자담배는 합선된다. 젖어 있는 이웃에게 번개가 옮겨붙는다
   const mid = (e, k = 0.6) => [e.x, e.y + e.h * k, e.z];
@@ -89,7 +89,7 @@
   // 곁의 젖은 두 마리까지만 잠깐 굳는다. 이 전기로는 꺼지지 않고, 거기서 또 번지지도 않는다
   function chain(e, n) {
     if (n) return; const a = mid(e), near = o => Math.hypot(o.x - e.x, o.z - e.z);
-    for (const o of E.filter(o => o !== e && !o.legal && !o.hide && o.st !== 'dead' && o.st !== 'drop' && !o.gone && o.zc <= 0 && o.wet >= 0.2 && near(o) < 3 && Math.abs(o.y - e.y) < 1.6).sort((p, q) => near(p) - near(q)).slice(0, 2)) {
+    for (const o of E.filter(o => o !== e && !o.legal && !o.hide && o.st !== 'dead' && o.st !== 'drop' && o.st !== 'bub' && !o.gone && o.zc <= 0 && o.wet >= 0.2 && near(o) < 3 && Math.abs(o.y - e.y) < 1.6).sort((p, q) => near(p) - near(q)).slice(0, 2)) {
       const b = mid(o), l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1; if (W.ray(...a, (b[0] - a[0]) / l, 0, (b[2] - a[2]) / l, l).i >= 0) continue; o.zc = 0.5;
       later(0.14, () => { if (o.st === 'dead' || o.gone || mode !== 'play') return; for (let i = 0; i < 3; i++) FX.arc(...a, ...mid(o), 0.22, 0.16); o.hp = Math.max(Math.min(o.hp, 1), o.hp - 12); o.regen = 0; o.alert = true; if (o.T.boss || o.T.mini) { o.zp = 0.4; o.zc = 2.5; play('zap', 0.6); } else zap(o, 1); });
     }
@@ -215,7 +215,7 @@
     const ld = brainy(e.T) && (e.plan === 'lunge' || R() < 0.6) ? clamp(d / (e.plan === 'lunge' ? 12 : 8), 0, 0.9) * 0.6 : 0, by = Math.atan2(P.x + P.vx * ld - e.x, P.z + P.vz * ld - e.z), D = e.T.boss ? 9 : e.T.helper ? 4 : PR.dmg[S.stage], V = e.T.boss ? 8 : PR.speed[S.stage], at = () => { e.a.mouth(tmp); if (e.low) tmp.y = e.y + 1.3; return tmp.clone(); }, o = { dmg: D, from: e, big: e.T.boss ? 1.7 : 1 };
     if (e.T.still) Cr.blow(e, by); e.st = 'rest'; e.t = 0; if (e.plan !== 'mist') e.hid = 0; const lead = () => [P.x + P.vx * 0.45 + (R() - 0.5), P.z + P.vz * 0.45 + (R() - 0.5)];
     switch (e.plan) {
-      case 'hop': for (let i = 0; i < 2; i++) later(i * 0.26, () => { if (e.st !== 'dead' && e.st !== 'hit' && e.st !== 'zap') { playE(e, 'ring'); H.ring(at(), Math.atan2(P.x - e.x, P.z - e.z), V + 0.5, { ...o, dmg: 5 }); } }); break;
+      case 'hop': for (let i = 0; i < 2; i++) later(i * 0.26, () => { if (e.st !== 'dead' && e.st !== 'hit' && e.st !== 'zap' && e.st !== 'bub') { playE(e, 'ring'); H.ring(at(), Math.atan2(P.x - e.x, P.z - e.z), V + 0.5, { ...o, dmg: 5 }); } }); break;
       case 'fan': { const n = e.T.fan || 3, g = e.T.gap || (e.T.boss || e.T.mini ? 0.23 : 0.13); playE(e, 'ring'); for (let i = 0; i < n; i++) H.ring(at(), by + (i - (n - 1) / 2) * g, V, o); break; }
       case 'burst': playE(e, 'ring'); shake = Math.max(shake, 0.8); for (let k = 0; k < 2; k++) later(k * 0.55, () => { if (e.st === 'dead') return; const q = at(); q.y = P.y + 1.2; for (let i = 0; i < 14; i++) H.ring(q, by + (i + k * 0.5) * 6.283 / 14, 6.5, { ...o, flat: true, hot: true }); }); break;
       case 'stomp': { play('land'); playE(e, 'ring'); shake = Math.max(shake, 1); buzz(60); const q = at(); q.y = P.y + 1.2; for (let i = 0; i < 12; i++) { const a = by + (i + 0.5) * 6.283 / 12; H.ring(q, a, 6.5, { ...o, flat: true, hot: true }); FX.smoke(e.x + Math.sin(a), e.y + 0.2, e.z + Math.cos(a), 2, 0.5); } if (d < e.r + 1.9 && Math.abs(P.y - e.y) < 1.2) H.on.hit(12, e.x, e.z, true); break; }
@@ -223,14 +223,14 @@
       case 'kick': rollKick(e, lead()); break;
       case 'puff': { playE(e, 'ring'); const q = at(); for (let i = 0; i < 9; i++) FX.p(q.x, q.y, q.z, Math.sin(by) * (3 + R() * 3) + R() - 0.5, R() - 0.6, Math.cos(by) * (3 + R() * 3) + R() - 0.5, 0.6, 0.2, 0.8, 0.8, 0.76, 0.6, 1, 0, 1.1, 1.5); if (d < 3.4 && Math.abs(P.y - e.y) < 1.4 && clearTo(e, e.y + 1.2)) H.on.hit(D, e.x, e.z); break; }
       case 'spit': { const q = spitSpot(e, d); if (q) { play('ptui', clamp(1.1 - d / 22, 0.25, 1)); H.glob(at(), q[0], q[1], { from: e, time: 0.45 + Math.hypot(q[0] - e.x, q[1] - e.z) * 0.06 }); } break; }
-      case 'phlegm': for (let i = 0; i < (e.hp < T9(e) ? 2 : 1); i++) later(i * 0.45, () => { if (e.st === 'dead' || e.st === 'hit' || e.st === 'daze' || e.st === 'zap') return; playE(e, 'ptui', 1.4); const [x, z] = lead(); H.glob(at(), x, z, { from: e, big: true, dmg: 10, time: clamp(d / 12, 0.75, 1.5) }); }); break;
+      case 'phlegm': for (let i = 0; i < (e.hp < T9(e) ? 2 : 1); i++) later(i * 0.45, () => { if (['dead', 'hit', 'daze', 'zap', 'bub'].includes(e.st)) return; playE(e, 'ptui', 1.4); const [x, z] = lead(); H.glob(at(), x, z, { from: e, big: true, dmg: 10, time: clamp(d / 12, 0.75, 1.5) }); }); break;
       // 얼굴에 연달아 뱉는 침: 맞으면 화면이 가려진다. 물로 떨어뜨리거나 대걸레로 되받아친다
-      case 'face': for (let i = 0; i < (e.T.mini ? 4 : e.T.mob ? 1 : 3); i++) later(i * 0.24, () => { if (['dead', 'hit', 'daze', 'zap'].includes(e.st) || e.gone) return; playE(e, 'ptui', 1.2); const q = Math.hypot(P.x - e.x, P.z - e.z), t = clamp(q / 13, 0.5, 1.3), k = i % 2 ? 0.8 : 0.2; H.glob(at(), P.x + P.vx * t * k + (R() - 0.5) * 0.7, P.z + P.vz * t * k + (R() - 0.5) * 0.7, { from: e, big: true, sz: 1.3, r: 0.6, dmg: e.T.mini ? 6 : 4, time: t }); }); break;
+      case 'face': for (let i = 0; i < (e.T.mini ? 4 : e.T.mob ? 1 : 3); i++) later(i * 0.24, () => { if (['dead', 'hit', 'daze', 'zap', 'bub'].includes(e.st) || e.gone) return; playE(e, 'ptui', 1.2); const q = Math.hypot(P.x - e.x, P.z - e.z), t = clamp(q / 13, 0.5, 1.3), k = i % 2 ? 0.8 : 0.2; H.glob(at(), P.x + P.vx * t * k + (R() - 0.5) * 0.7, P.z + P.vz * t * k + (R() - 0.5) * 0.7, { from: e, big: true, sz: 1.3, r: 0.6, dmg: e.T.mini ? 6 : 4, time: t }); }); break;
       case 'beam': e.st = 'beam'; play('beam'); break;
       case 'mist': { play('mist'); e.hid = e.T.mini ? 3.2 : 4.2; e.cool = 1.9 + R() * 0.8; e.sd = R() < 0.5 ? 1 : -1; for (let i = 0; i < 26; i++) FX.vapor(e.x + (R() - 0.5) * 1.6 * e.s, e.y + R() * e.h, e.z + (R() - 0.5) * 1.6 * e.s, 2.6, 0.6); if (den && e.T.boss) den.puff = Math.min(0.5, den.puff + 0.34); tell('mist', e.T.vape ? '안개 속 푸른 불빛을 쏘세요' : '연기 속 불빛을 쏘세요'); break; }
       case 'cloud': { playE(e, 'ring'); if (H.clouds.filter(c => c.col === 'pink').length < 2) H.cloud(P.x, P.z, { r: 2.2, life: 5.5, dps: 5, col: 'pink', hp: 16, arm: 0.7 }); const q = at(); for (let i = 0; i < 14; i++) FX.p(q.x, q.y, q.z, Math.sin(by) * (4 + R() * 4), R(), Math.cos(by) * (4 + R() * 4), 0.8, 0.25, 1, 0.8, 0.95, 0.5, 1, -0.4, 0.9, 1); break; }
       case 'butt': play('throw'); H.butt(at(), ...lead(), { from: e, dmg: 8, time: clamp(d / 11, 0.9, 1.35) }); break;
-      case 'butts': for (let i = 0; i < (e.type === 'king' ? 5 : 3); i++) later(i * 0.16, () => { if (e.st === 'dead') return; playE(e, 'throw'); const [x, z] = lead(); H.butt(at(), x + (R() - 0.5) * 3.4, z + (R() - 0.5) * 3.4, { from: e, dmg: 9, time: 1.15 }); }); break;
+      case 'butts': for (let i = 0; i < (e.type === 'king' ? 5 : 3); i++) later(i * 0.16, () => { if (e.st === 'dead' || e.st === 'bub') return; playE(e, 'throw'); const [x, z] = lead(); H.butt(at(), x + (R() - 0.5) * 3.4, z + (R() - 0.5) * 3.4, { from: e, dmg: 9, time: 1.15 }); }); break;
       case 'wall': { playE(e, 'ring'); const dx = Math.sin(by), dz = Math.cos(by), n = e.T.boss ? 7 : 5; for (let i = 0; i < n; i++) { const q = (i - (n - 1) / 2) * 1.45; H.cloud(e.x + dx * 1.8 + dz * q, e.z + dz * 1.8 - dx * q, { y: P.y, r: 0.95, life: 5, dps: 11, col: 'ash', hp: 9, dx: dx * 3, dz: dz * 3, arm: 0.2, tall: 2.4 }); } break; }
       case 'lunge': e.st = 'lunge'; e.dir = by; e.lt = e.T.boss ? Math.min(1.1, d / 12 + 0.25) : 0.6; e.lv = e.T.boss ? 12 : 10; e.a.play(e.a.m.clips.charge ? 'charge' : 'run'); playE(e, 'lunge'); break;
       default: playE(e, 'ring'); H.ring(at(), by, V, o);
@@ -451,7 +451,8 @@
   }
   // 물이 바닥나면 총 끝에서 찔끔찔끔 떨어지기만 한다. 남은 몇 방울까지 새어 나와 통이 텅 빈다
   function dribble() {
-    emptyT = 0.13; S.water = Math.max(0, S.water - 0.7); if (dryT <= 0) { play('empty'); buzz(25); } if (dryT % 3 === 0) play('drip'); dryT++; rec.vz += 0.25;
+    emptyT = 0.13; if (!WEAPONS.some((w, i) => can(i) && !w.can && i !== S.w && S.water >= w.cost)) S.water = Math.max(0, S.water - 0.7);   // 다른 총으로는 아직 쏠 수 있는 물이면 흘려 버리지 않는다
+    if (dryT <= 0) { play('empty'); buzz(25); } if (dryT % 3 === 0) play('drip'); dryT++; rec.vz += 0.25;
     G.tank.leak(guns[S.w], 3);
   }
   // 소화기: 물기둥(FX.jet)에 부풀어 오르는 물거품, 흩날리는 방울, 부딪힌 자리의 물보라를 얹는다
@@ -490,7 +491,7 @@
   G.setWeapon = i => { if (!can(i) || i === S.w || swapT < 0.2) return; take(i); play('swap'); toast(WEAPONS[i].name, 'info', 0.9); rack(); };
   G.nextWeapon = (d = 1) => { const n = WEAPONS.length; if (WEAPONS.filter((_, i) => can(i)).length < 2) return toast('다른 무기는 지도의 노란 점에 있습니다', 'info', 2); let i = S.w; do i = (i + d + n) % n; while (!can(i)); G.setWeapon(i); };
   // 총이 셋보다 많으면 바꿀 때 가진 총을 잠깐 늘어놓는다. 톡 치면 바로 그 총으로 바뀐다
-  let rackT = 0; function rack() { const L = WEAPONS.map((_, i) => i).filter(can); if (L.length < 3) return; rackT = I.touch ? 2.6 : 1.5; $('rack').innerHTML = L.map(i => '<button tabindex="-1" data-w="' + i + '"' + (i === nextW ? ' class="on"' : '') + '><i class="w' + i + '"></i><small>' + (i + 1) + '</small></button>').join(''); show('rack', 'cls', 'ui on'); }
+  let rackT = 0; function rack() { const L = WEAPONS.map((_, i) => i).filter(can); if (L.length < 3) return; rackT = I.touch ? 2.6 : 1.5; if (sayN > 0) sayN = 0.01; const b = i => '<button type="button" tabindex="-1" data-w="' + i + '"' + (i === nextW ? ' class="on"' : '') + '><i class="w' + i + '"></i><small>' + (i + 1) + '</small></button>', h = Math.ceil(L.length / 2); $('rack').innerHTML = '<div>' + L.slice(0, h).map(b).join('') + '</div><div>' + L.slice(h).map(b).join('') + '</div>'; show('rack', 'cls', 'on'); }
   const buzz = p => { try { navigator.vibrate && I.touch && navigator.vibrate(p); } catch (e) { /* 진동 없는 기기 */ } };
 
   // ---------- 아이템 ----------
@@ -877,7 +878,7 @@
     ps.forEach((p, i) => { const m = marks[i], on = p && p.on && p.d > 2.2 && G.playing && (!Cr.on || p.d < 13 && S.water < 70); m.style.opacity = on ? (p === near ? 1 : low ? 0.75 : 0.45) : 0; if (on) { m.style.left = p.x + '%'; m.style.top = Math.max(9, p.y) + '%'; m.style.setProperty('--s', clamp(12 / p.d, 0.6, 1.25)); m.lastChild.textContent = p === near ? Math.round(p.d) + 'm' : ''; m.classList.toggle('low', low && p === near); } });
     const bp = bomb && S.bomb < BOMB.max ? proj(bomb.x, bomb.y + 1.55, bomb.z) : null, bo = bp && bp.on && bp.d > 2 && G.playing; bombM.style.opacity = bo ? 0.9 : 0; if (bo) { bombM.style.left = bp.x + '%'; bombM.style.top = Math.max(9, bp.y) + '%'; bombM.style.setProperty('--s', clamp(11 / bp.d, 0.6, 1.1)); }
     const ng = G.playing && items.find(i => i.a.kids), np = ng && proj(ng.at[0], ng.at[1] + 1.9, ng.at[2]), no = np && np.on && np.d > 2; newM.style.opacity = no ? 1 : 0; if (no) { newM.style.left = np.x + '%'; newM.style.top = Math.max(12, np.y) + '%'; newM.style.setProperty('--s', clamp(9 / np.d, 0.7, 1.1)); const k = 'w' + WEAPONS.findIndex(w => w.id === ng.kind); if (newM.firstChild.className !== k) newM.firstChild.className = k; }
-    if (rackT > 0 && (rackT -= dt) <= 0) show('rack', 'cls', 'ui'); show('press', 'cls', G.playing && WEAPONS[S.w].id === 'cooker' ? Ar.press() > 0.99 ? 'on full' : 'on' : ''); show('press', '--p', (Ar.press() * 100).toFixed(0));
+    if (rackT > 0 && (rackT -= dt) <= 0) show('rack', 'cls', ''); show('press', 'cls', G.playing && WEAPONS[S.w].id === 'cooker' ? Ar.press() > 0.99 ? 'on full' : 'on' : ''); show('press', '--p', (Ar.press() * 100).toFixed(0));
     show('bomb', 'cls', S.bomb ? 'has' : ''); show('bombN', 'text', S.bomb + '');
     for (let i = ps.length; i < marks.length; i++) marks[i].style.opacity = 0;
     show('arrowW', 'cls', 'arrow water ' + (G.playing && low && near && !near.on ? near.right ? 'r' : 'l' : 'hidden'));
@@ -915,7 +916,7 @@
     view(dt); // 총알이 나갈 방향을 먼저 정한다
     if (les && les.op && Op.bare()) { I.fire = false; autoT = 0; cd = 0.3; } const w = WEAPONS[S.w], hand = I.fire, edge = hand && !handWas; handWas = hand; autoT -= dt; if (autoT > 0 && I.touch && I.auto && (!w.can || S.ext > 0)) I.fire = true; cd -= dt; emptyT -= dt; mopT += dt; if (I.melee) { I.melee = false; if (mopT > MOP.cd && swapT >= 0.3) swing(); } if (!mopHit && mopT >= MOP.hit) mop(); lastFire += dt; const p0 = pumpT; pumpT += dt; if (S.w === 0 && p0 < 0.26 && pumpT >= 0.26) { play('rack'); rec.vz -= 1.3; rec.vr -= 1.8; }
     if (swapT < 0.3) { const q = swapT; swapT += dt; if (q < 0.14 && swapT >= 0.14) S.w = nextW; }
-    else if (I.fire && cd <= 0 && mopT > 0.34 && !(w.odd && Ar.wait(w, autoT > 0, edge, lastA))) { if (ammo(w) >= w.cost * 0.9 || w.can && S.ext > 0) fire(w); else if (!w.can && emptyT <= 0) dribble(); }
+    else if (I.fire && cd <= 0 && mopT > 0.34 && !(w.odd && Ar.wait(w, autoT > 0 && !hand, edge, lastA))) { if (ammo(w) >= w.cost * 0.9 || w.can && S.ext > 0) fire(w); else if (!w.can && emptyT <= 0) dribble(); }
     if (S.water > 20) dryT = 0; spin = lerp(spin, I.fire && w.spin && S.water > 1 ? 26 : 0, 1 - Math.exp(-7 * dt));
     // 조준점 색과 감속
     lookT -= raw; if (lookT <= 0) { lookT = 0.06; const a = lastA = assist(w), h = a && !I.free ? null : trace(eye.x, eye.y, eye.z, fwd.x, fwd.y, fwd.z, W.ray(eye.x, eye.y, eye.z, fwd.x, fwd.y, fwd.z, rng(w)).t); aimW = h && !(den && h.t > sight()) ? (h.e.legal ? 'no' : 'yes') : a ? 'yes' : 'none'; lockE = a && a[3]; I.slow = aimW === 'yes' && !a?.[5] ? 0.62 : 1; if (I.touch && I.auto) { autoN = autoAim(w, a) ? autoN + 1 : 0; if (autoN > 1) autoT = 0.14; } show('cross', 'cls', aimW); }
@@ -1002,7 +1003,7 @@
     if (!st.open) spawnLegal(); S.time = 0; quiet = noiseT = smearT = 0; mopT = 9; mopHit = true; ungoo(true); spitG = 4; stuck = false; S.spitN = S.spitC = 0; flowT = 0; found = false; trainReset(); showReset(); Rd.reset(roadC); Cr.reset(crowdC); bombReset(); if (Cr.on) { bombT = 1e9; if (S.owned[2] || S.bomb) S.bag = [S.owned[2], S.ext, S.bomb]; S.owned[2] = false; S.ext = S.bomb = 0; S.w = nextW = S.owned[1] ? 1 : 0; } else if (S.bag) { [S.owned[2], S.ext, S.bomb] = S.bag; S.bag = null; }   // 골목에서는 소화기와 물폭탄을 맡아 두었다가 다음 단계에서 돌려준다
     hydReset(); sayT = 0; $('say').className = ''; if (show) X.mk = 0; else { sayT = st.say ? 1.1 : 0; if (st.den) denStart(st); else if (st.goal) Go.start(goalC, st); else wave(); } if (!S.owned[1]) item('rotary', G.SPOTS.rotary); if (S.owned[2] && !(S.ext > 0)) S.ext = 100; extLast = null; extT = Cr.on ? 1e9 : EXT.first; if (i !== G.ORDER[0] && !S.owned[2] && G.SPOTS.ext) item('ext', G.SPOTS.ext); for (const o of decor) { o.visible = (st.strange || 0) >= o.userData.lv; o.position.y = G.VOID ? -6 : 0; }
     for (const p of props) { if (p.m !== G.MAP) continue; G.lightAt(p.at[0], p.at[1], lit); p.a.u.lit.value.set(lit[0] + 0.1, lit[1] + 0.1, lit[2] + 0.1); if (p.a.u.sunK) p.a.u.sunK.value = G.sunK; if (p.mat) p.mat.color.setRGB(...lit.map(v => Math.min(1.2, v + 0.1))); }
-    Object.assign(P, { x: G.START.x, y: G.START.y, z: G.START.z, yaw: G.START.yaw, pitch: 0, vx: 0, vy: 0, vz: 0, ground: true }); eyeY = P.y; safe = [P.x, P.y, P.z]; if (fresh1 && !S.owned[fresh1]) { const q = ahead(4.6, 0.12); item(WEAPONS[fresh1].id, [q[0], W.floorAt(...q), q[1]]); } waveT = 0; S.water = 100; S.complaints = 0; S.combo = 0; haze = shake = 0; $('load').classList.add('hidden');
+    Object.assign(P, { x: G.START.x, y: G.START.y, z: G.START.z, yaw: G.START.yaw, pitch: 0, vx: 0, vy: 0, vz: 0, ground: true }); eyeY = P.y; safe = [P.x, P.y, P.z]; if (fresh1 && !S.owned[fresh1] && guns[fresh1]) { const q = ahead(4.6, 0.12); item(WEAPONS[fresh1].id, [q[0], W.floorAt(...q), q[1]]); } if (!can(S.w)) S.w = S.owned[1] ? 1 : 0; nextW = S.w; if (!WEAPONS[S.w].can) preW = S.w; else if (!preW || !can(preW)) preW = S.owned[1] ? 1 : 0; waveT = 0; S.water = 100; S.complaints = 0; S.combo = 0; haze = shake = 0; $('load').classList.add('hidden');
   }
   let ready = false, act = null, lockUntil = 0;
   function overlay(title, desc, go, fn, keys) { $('overlay').classList.remove('ko'); $('overlay').classList.toggle('home', mode === 'title'); $('opts').classList.add('hidden'); cardT = 0; show('card', 'cls', ''); $('title').textContent = title; $('desc').innerHTML = desc; $('go').textContent = go; $('ol').classList.toggle('hidden', mode !== 'title'); $('ot').classList.toggle('hidden', mode !== 'title' || startAt !== FIRST); G.toggleMap(false); $('keys').classList.toggle('hidden', !keys); $('overlay').classList.remove('hidden'); act = fn; lockUntil = performance.now() + 700; document.body.classList.remove('play'); }
@@ -1081,7 +1082,7 @@
   async function boot() {
     await document.fonts.load('700 38px Galmuri11', '금연구역구구').catch(() => {}); const pct = p => { $('loadT').textContent = '불러오는 중 ' + Math.round(p * 100) + '%'; $('loadF').className = ''; $('loadF').style.width = p * 100 + '%'; }; pct(0); await Promise.all([G.loadTextures(), G.loadModels(pct)]);
     FX.init(scene); skyM = new THREE.Mesh(new THREE.CylinderGeometry(90, 90, 80, 24, 1, true), new THREE.MeshBasicMaterial({ side: THREE.BackSide, depthWrite: false, fog: false })); skyM.geometry.translate(0, 27, 0); skyM.renderOrder = -10; const top = new THREE.Mesh(new THREE.CircleGeometry(92, 24).rotateX(Math.PI / 2).translate(0, 66, 0), new THREE.MeshBasicMaterial({ color: 0x5f93c4, side: THREE.DoubleSide, depthWrite: false })); skyM.add(top); G.skyTop = top; scene.add(skyM);
-    WEAPONS.forEach((w, i) => { if (w.odd) { guns[i] = null; return; } const a = new G.Actor(w.id, { view: true }); a.mesh.scale.setScalar(w.scale); a.mesh.frustumCulled = false; vs.add(a.mesh); guns.push(a); if (!w.can) a.jug = G.tank.onGun(a, w.id); }); mopA = new G.Actor('mop', { view: true }); mopA.mesh.frustumCulled = false; mopA.mesh.visible = false; vs.add(mopA.mesh); G.tank.drops(vs); H.scene = scene; Ar.init(armsC); $('rack').addEventListener(window.PointerEvent ? 'pointerdown' : 'touchstart', e => { const b = e.target.closest('button'); if (b && G.playing) { e.preventDefault(); e.stopPropagation(); G.setWeapon(+b.dataset.w); } });
+    WEAPONS.forEach((w, i) => { if (w.odd) { guns[i] = null; return; } const a = new G.Actor(w.id, { view: true }); a.mesh.scale.setScalar(w.scale); a.mesh.frustumCulled = false; vs.add(a.mesh); guns.push(a); if (!w.can) a.jug = G.tank.onGun(a, w.id); }); mopA = new G.Actor('mop', { view: true }); mopA.mesh.frustumCulled = false; mopA.mesh.visible = false; vs.add(mopA.mesh); G.tank.drops(vs); H.scene = scene; Ar.init(armsC);
     for (const name in G.MAPS) {
       const g = G.MAPS[name].group = new THREE.Group(); scene.add(g); W.use(name); W.build(g);
       for (const [k, at] of G.PROPS) { const a = new G.Actor(k); a.mesh.position.set(...at); a.mesh.frustumCulled = false; g.add(a.mesh); a.mesh.updateMatrixWorld(); props.push({ a, m: name, at: [at[0] - 1.6, at[2]] }); }

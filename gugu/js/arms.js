@@ -38,6 +38,11 @@
   X.before = s => { const o = G.ORDER, at = o.indexOf(s); return at < 0 ? [] : o.slice(0, at).map(k => X.NEW[k]).filter(Boolean); };
 
   // ---------- 여럿이 함께 쓰는 것 ----------
+  // 던져 놓는 물건은 만들었다 버리지 않고 다시 쓴다. blob: 발밑 그늘의 지름
+  const spare = {}; function take(n, s, blob) { const a = (spare[n] ||= []).pop() || new G.Actor(n); a.mesh.scale.setScalar(s); a.mesh.rotation.set(0, 0, 0); a.mesh.visible = true; a.mesh.userData.blob = blob; c.scene.add(a.mesh); return a; }
+  function give(n, a) { a.mesh.removeFromParent(); spare[n].push(a); }
+  // 얇은 벽 너머로 나가지 않게: 손 앞 몇 걸음까지 비었나
+  const room = (ax, az, l, r) => Math.max(0, Math.min(l, W.ray(P.x, P.y + 0.7, P.z, ax, 0, az, l + r).t - r - 0.05));
   // 물이 터진다: 둘레를 적시고 연기를 지운다
   const ballG = new T3.SphereGeometry(1, 28, 18); let booms = [];
   const domeM = () => new T3.ShaderMaterial({ uniforms: { k: { value: 0 }, sd: { value: R() * 50 }, ...G.shared }, transparent: true, depthWrite: false, side: T3.DoubleSide,
@@ -45,7 +50,7 @@
     fragmentShader: `uniform float k,sd; varying vec3 vN,vO; ${G.GLSL_FOG} float hs(vec3 p){ return fract(sin(dot(p,vec3(41.3,289.1,97.7)))*43758.5); } float ns(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z); }
       void main(){ float n=ns(vO*4.+sd)*.65+ns(vO*9.+sd)*.35, h=k*1.25-.15; if(n<h) discard; float f=1.-abs(dot(normalize(vN),normalize(cameraPosition-vW))), e=1.-smoothstep(0.,.1,n-h); vec3 c=mix(vec3(.25,.7,1.),vec3(.95,1.,1.),clamp(f*.8+e+step(.62,n)*.35,0.,1.)); gl_FragColor=vec4(fogged(c),clamp((.07+f*.5+e*.6)*(1.-k*.5),0.,1.)); }` });
   function boom(x, y, z, r, dmg, knock) {
-    const m = new T3.Mesh(ballG, domeM()); m.position.set(x, y + 0.3, z); c.scene.add(m); booms.push({ m, t: 0, r });
+    const b = booms.reduce((a, b) => b.t > a.t ? b : a); b.t = 0; b.r = r; b.m.position.set(x, y + 0.3, z); b.m.scale.setScalar(0.3); b.m.material.uniforms.k.value = 0; b.m.material.uniforms.sd.value = R() * 50; b.m.visible = true;
     FX.splash(x, y + 0.3, z, 0, 1, 0, 14 + r * 4, 1.6); for (let i = 0; i < 12 * r; i++) { const a = R() * TAU, v = (1.6 + R() * 2.6) * r * 0.9; FX.p(x, y + 0.3, z, Math.sin(a) * v, 2 + R() * 4.5, Math.cos(a) * v, 0.45 + R() * 0.4, 0.07 + R() * 0.07, 0.7, 0.93, 1, 0.95, 0, 13); } FX.wet(x, y + 0.02, z, 0, 1, 0, r * 0.45);
     let n = 0; for (const e of [...c.all()]) { if (!foe(e) || e.st === 'drop') continue; const dx = e.x - x, dz = e.z - z, d = Math.hypot(dx, dz), l = d || 1; if (d - e.r > r || Math.abs(e.y + e.h * 0.5 - y) > 2.6 || d > e.r + 0.6 && !W.sees(x, y + 0.5, z, e.x, e.y + e.h * 0.6, e.z)) continue; n++; e.hid = 0; c.hurt(e, dmg * (1 - 0.35 * Math.min(1, d / r)) * (big(e) ? 0.8 : 1), dx / l, 0, dz / l, knock, e.x - dx / l * e.r, e.y + e.h * 0.55, e.z - dz / l * e.r, false); if (!c.alive()) return n; }
     wash(x, y, z, r); return n;
@@ -71,7 +76,7 @@
   function cooker(w, mz, ax, ay, az, hands) {
     const q = Math.min(press, most()), eye = c.eye, e0 = [eye.x, eye.y, eye.z]; S.water = Math.max(0, S.water - useOf(q)); press = 0; full = false; rest = 0.25; shotQ = q;
     const h = W.ray(...e0, ax, ay, az, w.range), t = h.t, wall = h.i, n = [h.nx, h.ny, h.nz], fl = Math.hypot(ax, az) || 1e-6, wide = 0.1 + 0.16 * q, L = [];
-    for (const e of c.all()) { if (e.st === 'dead' || e.gone) continue; const px = e.x - eye.x, pz = e.z - eye.z, k = (px * ax + pz * az) / (fl * fl), y = eye.y + ay * k; if (k < 0 || k > t + 0.3 || Math.abs(px * az - pz * ax) / fl > e.r * 1.15 + wide || y < e.y - wide || y > e.y + e.h * 1.04 + wide) continue; L.push({ e, k, y }); }
+    for (const e of c.all()) { if (e.st === 'dead' || e.gone) continue; const px = e.x - eye.x, pz = e.z - eye.z, k = (px * ax + pz * az) / (fl * fl), y = eye.y + ay * k; if (k < 0 || k > t + 0.3 || Math.abs(px * az - pz * ax) / fl > e.r * 1.15 + (e.legal ? 0 : wide) || y < e.y - (e.legal ? 0 : wide) || y > e.y + e.h * 1.04 + (e.legal ? 0 : wide)) continue; L.push({ e, k, y }); }
     L.sort((a, b) => a.k - b.k); let p = 1, got = 0, crit = false; const dmg = 24 + 126 * q ** 1.3;
     c.play('cooker', q); c.buzz(q > 0.9 ? [30, 15, 70] : 20); c.shake(0.2 + 0.75 * q); c.recoil(0.28 * q, 0.34 * q, 0.06 * q); if (!G.VOID && P.ground) { P.vx -= ax * 4.5 * q; P.vz -= az * 4.5 * q; }
     const b = beams.find(o => o.t > 1) || beams[0]; b.t = 0; b.q = 0.35 + 0.65 * q; b.o.position.copy(mz); tmp.set(eye.x + ax * t, eye.y + ay * t, eye.z + az * t); b.u.len.value = Math.max(0.5, tmp.distanceTo(mz)); b.o.lookAt(tmp); b.o.visible = true;
@@ -92,8 +97,8 @@
   // 태엽 오리가 걸어가 비둘기를 찾는다. 숨은 놈도 찾아낸다
   let ducks = [], duckUp = 1, lastDuck = 9; const MAXD = 3, WIND = 9; X.ducks = () => ducks;
   function launch(ax, az) {
-    const a = new G.Actor('duck'), d = { a, x: P.x + ax * 0.95, y: P.y + 0.7, z: P.z + az * 0.95, vx: ax * 6 + P.vx * 0.5, vz: az * 6 + P.vz * 0.5, vy: 2.4, r: 0.17, h: 0.36, t: 0, dir: Math.atan2(ax, az), ground: false, tg: null, think: 0, side: 0, sd: R() < 0.5 ? 1 : -1, f: null, q: 0.4, squash: 0 }; if (W.overlap(d.x, d.y, d.z, d.r, d.h) >= 0) { d.x = P.x; d.z = P.z; }
-    a.mesh.scale.setScalar(2.9); c.scene.add(a.mesh); ducks.push(d); duckUp = 0; lastDuck = 0; c.play('tub'); c.buzz(25);
+    const l = room(ax, az, 0.95, 0.17), d = { a: take('duck', 2.9, 0.55), x: P.x + ax * l, y: P.y + 0.7, z: P.z + az * l, vx: ax * 6 + P.vx * 0.5, vz: az * 6 + P.vz * 0.5, vy: 2.4, r: 0.17, h: 0.36, t: 0, dir: Math.atan2(ax, az), ground: false, tg: null, think: 0, side: 0, sd: R() < 0.5 ? 1 : -1, f: null, q: 0.4, squash: 0 }; if (W.overlap(d.x, d.y, d.z, d.r, d.h) >= 0) { d.x = P.x; d.z = P.z; }
+    ducks.push(d); duckUp = 0; lastDuck = 0; c.play('tub'); c.buzz(25);
   }
   function aimDuck(d) { let b = null, bs = 1e9; for (const e of c.all()) { if (!foe(e) || e.st === 'drop' || Math.abs(e.y - d.y) > 4.5) continue; const l = flat(e, d); if (l > 26) continue; const s = l + (ducks.some(o => o !== d && o.tg === e) && e.hp < 120 ? 7 : 0) - (e.hide ? 2 : 0) + (e.st === 'bub' ? 5 : 0) - (e === d.tg ? 1.5 : 0); if (s < bs) { bs = s; b = e; } } d.tg = b; }
   function stepDucks(dt) {
@@ -113,7 +118,7 @@
       if (d.y < -3) { d.gone = true; continue; } const hit = d.t > 0.12 && c.all().find(o => foe(o) && o.st !== 'drop' && flat(o, d) < o.r + 0.42 && d.y > o.y - 0.7 && d.y < o.y + o.h);
       if (hit || d.t > WIND) { d.gone = true; c.at(d.x, d.z, 'quack', 1); c.at(d.x, d.z, 'boom2'); c.pop(tmp.set(d.x, d.y + 1, d.z), '꽥!', true); if (flat(P, d) < 6) c.shake(0.45); const n = boom(d.x, d.y, d.z, 2.4, 90, 6); if (!c.alive()) break; if (n > 2) c.toast('오리가 ' + n + '마리를 적셨다!', 'good', 1.3); }
     }
-    for (const d of ducks) if (d.gone) d.a.free(); ducks = ducks.filter(d => !d.gone);
+    for (const d of ducks) if (d.gone) give('duck', d.a); ducks = ducks.filter(d => !d.gone);
   }
 
   // ---------- 스프링클러총 ----------
@@ -126,11 +131,11 @@
       vertexShader: `uniform float len,time; varying vec3 vW; varying float vD,vS,vT; void main(){ float t=position.x,l=t*len,s=position.y,a=mod(position.z,2.)*3.14159-.085*l, w=.045+.1*t; vec3 f=vec3(sin(a),0.,cos(a)),r=vec3(f.z,0.,-f.x); vec3 p=f*l+vec3(0.,.42+.46*l-.108*l*l,0.); p+=(position.z>1.5?vec3(0.,1.,0.):r)*s*w; p.y+=.05*t*sin(l*5.-time*34.); vS=s; vT=t; vec4 q=modelMatrix*vec4(p,1.); vW=q.xyz; vec4 e=viewMatrix*q; vD=-e.z; gl_Position=projectionMatrix*e; }`,
       fragmentShader: `uniform float k,time; varying float vS,vT; ${G.GLSL_FOG} float hs(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); } void main(){ float y=vT*17.-time*22., i=floor(y), f=fract(y), q=floor(vS*1.5+9.), n=mix(hs(vec2(q,i)),hs(vec2(q,i+1.)),f*f*(3.-2.*f)), s=1.-abs(vS); vec3 c=mix(vec3(.26,.72,1.),vec3(.97,1.,1.),smoothstep(.3,.6,n*.7+s*.35)); float a=smoothstep(0.,.55,s)*(1.-smoothstep(.55,1.,vT)*.75)*mix(1.,smoothstep(.25,.6,n),vT*.8)*k; gl_FragColor=vec4(fogged(c),clamp(a,0.,1.)); }` })); armM.frustumCulled = false; armM.renderOrder = 7; armM.visible = false; c.scene.add(armM);
   }
-  function spOff() { if (sp) { sp.a.free(); sp.h.free(); sp = null; } if (armM) armM.visible = false; }
+  function spOff() { if (sp) { give('sprink', sp.a); give('sprinkh', sp.h); sp = null; } if (armM) armM.visible = false; }
   function plant(ax, az, a) {
     // 겨눈 비둘기의 코앞, 아무도 없으면 몇 걸음 앞
-    const t0 = W.ray(P.x, P.y + 0.9, P.z, ax, 0, az, 9).t, e = a && a[3]; let l = Math.min(t0 - 0.5, e ? Math.max(1.6, flat(e, P) - 1.4) : 5.5), x = P.x, z = P.z, y = P.y; for (; l > 0.5; l -= 0.5) { x = P.x + ax * l; z = P.z + az * l; y = W.floorAt(x, z, P.y + 1.3); if (y > -5 && W.overlap(x, y + 0.03, z, 0.25, 0.5) < 0) break; } if (l <= 0.5) { x = P.x + ax * 0.5; z = P.z + az * 0.5; y = P.y; }
-    spOff(); const b = new G.Actor('sprink'), h = new G.Actor('sprinkh'); for (const o of [b, h]) { o.mesh.scale.setScalar(5); c.scene.add(o.mesh); } sp = { a: b, h, st: 'fly', t: 0, T: clamp(l / 15, 0.2, 0.5), x0: P.x + ax * 0.6, y0: P.y + 1.2, z0: P.z + az * 0.6, x, y, z, an: Math.atan2(-ax, -az), k: 0, tk: 0, n: 0, fall: 0 }; c.play('spring'); c.buzz(30);
+    const t0 = W.ray(P.x, P.y + 0.9, P.z, ax, 0, az, 9).t, e = a && a[3]; let l = Math.min(t0 - 0.5, e ? Math.max(1.6, flat(e, P) - 1.4) : 5.5), x = P.x, z = P.z, y = P.y; for (; l > 0.5; l -= 0.5) { x = P.x + ax * l; z = P.z + az * l; y = W.floorAt(x, z, P.y + 1.3); if (y > -5 && W.overlap(x, y + 0.03, z, 0.25, 0.5) < 0) break; } if (l <= 0.5) { x = P.x; z = P.z; y = W.floorAt(x, z, P.y + 0.3); if (y < -5) { S.water = Math.min(100, S.water + 18); return; } }
+    spOff(); const b = take('sprink', 5, 0.8), h = take('sprinkh', 5, 0); sp = { a: b, h, st: 'fly', t: 0, T: clamp(l / 15, 0.2, 0.5), x0: P.x + ax * 0.6, y0: P.y + 1.2, z0: P.z + az * 0.6, x, y, z, an: Math.atan2(-ax, -az), k: 0, tk: 0, n: 0, fall: 0 }; c.play('spring'); c.buzz(30);
   }
   function stepSpring(dt) {
     if (!sp) return; const s = sp, mb = s.a.mesh, mh = s.h.mesh; s.t += dt; G.lightAt(s.x, s.z, lit); for (const o of [s.a, s.h]) { o.u.lit.value.set(lit[0] + 0.25, lit[1] + 0.25, lit[2] + 0.25); o.step(dt); }
@@ -161,7 +166,7 @@
   }
   const need = e => clamp(Math.ceil(e.T.hp / 21), 3, 12);
   function blow(mz, ax, ay, az, a) {
-    const v = 12 + R() * 2, s = 0.13; bubs.push({ x: mz.x + ax * 0.25, y: mz.y + 0.06, z: mz.z + az * 0.25, vx: ax * v + (R() - 0.5) * s * v + P.vx * 0.4, vy: ay * v + (R() - 0.4) * s * v * 0.6, vz: az * v + (R() - 0.5) * s * v + P.vz * 0.4, r: 0.09 + R() * 0.09, t: 0, T: 1.35 + R() * 0.4, to: a && a[3], w: R() * 9 }); c.play('bubble');
+    const v = 12 + R() * 2, s = 0.13, e = c.eye, q = [mz.x + ax * 0.25, mz.y + 0.06, mz.z + az * 0.25], d = q.map((k, i) => k - [e.x, e.y, e.z][i]), l = Math.hypot(...d), k = Math.max(0, Math.min(l, W.ray(e.x, e.y, e.z, d[0] / l, d[1] / l, d[2] / l, l + 0.1).t - 0.1)) / l; bubs.push({ x: e.x + d[0] * k, y: e.y + d[1] * k, z: e.z + d[2] * k, vx: ax * v + (R() - 0.5) * s * v + P.vx * 0.4, vy: ay * v + (R() - 0.4) * s * v * 0.6, vz: az * v + (R() - 0.5) * s * v + P.vz * 0.4, r: 0.09 + R() * 0.09, t: 0, T: 1.35 + R() * 0.4, to: a && a[3], w: R() * 9 }); c.play('bubble');
   }
   function burst(x, y, z, r) { for (let i = 0; i < 4 + r * 14; i++) { const a = R() * TAU, b = R() * 2 - 1, k = Math.sqrt(1 - b * b), h = R(); FX.p(x + Math.sin(a) * k * r, y + b * r, z + Math.cos(a) * k * r, Math.sin(a) * k * 2.5, b * 2.5 + 0.5, Math.cos(a) * k * 2.5, 0.25 + R() * 0.2, 0.03 + r * 0.03, h < 0.4 ? 1 : 0.6, h < 0.4 ? 0.75 : 0.95, 1, 0.9, 0, 5); } }
   function touch(e, b) {
@@ -170,9 +175,9 @@
   }
   function wrap(e) { e.soap = 0; Object.assign(e, { st: 'bub', t: 0, mv: 0, hid: 0, by: e.y, vx: 0, vz: 0, vy: 2, bd: 1, bw: R() * 9, stun: 0 }); e.a.play('run', true); c.at(e.x, e.z, 'bubin'); c.pop(tmp.set(e.x, e.y + e.h + 0.5, e.z), '쏙!', false); }
   const ballR = e => Math.max(0.62, e.h * 0.56), ballY = e => e.y + e.h * 0.5;
-  // 갇힌 비둘기: 떠올라 버둥거리며 나에게서 멀리 떠내려간다. 오래 두면 빠져나온다
+  // 갇힌 비둘기: 떠올라 버둥거리며 조금씩 밀려난다(같은 높이의 바닥 위에서만). 오래 두면 빠져나온다
   X.float = (e, dt) => {
-    e.t += dt; e.bd = Math.max(0, e.bd - dt * 4); const top = e.by + 0.95 + Math.sin(e.t * 2 + e.bw) * 0.14, dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz) || 1, k = Math.min(1, dt * 2.5); e.vy += ((top - e.y) * 3.2 - e.vy) * Math.min(1, dt * 7); e.vx += (dx / d * 1.1 - e.vx) * k; e.vz += (dz / d * 1.1 - e.vz) * k; W.move(e, dt); e.ground = false; e.x = clamp(e.x, 1.3, G.SIZE[0] - 1.3); e.z = clamp(e.z, 1.3, G.SIZE[1] - 1.3); e.yaw += dt * 1.5; e.a.play('run');
+    e.bd = Math.max(0, e.bd - dt * 4); const top = e.by + 0.95 + Math.sin(e.t * 2 + e.bw) * 0.14, dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz) || 1, k = Math.min(1, dt * 2.5), fl = W.floorAt(e.x + dx / d * 0.9, e.z + dz / d * 0.9, e.by + 1), go = Math.abs(fl - e.by) < 1 ? 0.5 : 0; e.vy += ((top - e.y) * 3.2 - e.vy) * Math.min(1, dt * 7); e.vx += (dx / d * go - e.vx) * k; e.vz += (dz / d * go - e.vz) * k; W.move(e, dt); e.ground = false; e.x = clamp(e.x, 1.3, G.SIZE[0] - 1.3); e.z = clamp(e.z, 1.3, G.SIZE[1] - 1.3); e.yaw += dt * 1.5; e.a.play('run');
     if (d < e.r + 0.95 && Math.abs(e.y - P.y) < 1.6 && e.t > 0.3) return X.pop(e); if (e.t > HOLD) { e.st = 'daze'; e.t = 0; e.dz = 0.5; burst(e.x, ballY(e), e.z, ballR(e)); c.at(e.x, e.z, 'bubpop', 0.8); c.pop(tmp.set(e.x, e.y + e.h + 0.4, e.z), '빠져나왔다!', false); }
   };
   // 물이든 대걸레든 손이든 건드리면 터진다. 줄줄이 터질수록 세진다
@@ -185,7 +190,7 @@
     if (chainT > 0) chainT -= dt; let i = 0; const put = (x, y, z, r) => { if (i < BN) ballI.setMatrixAt(i++, m4.compose(tmp.set(x, y, z), q4.identity(), tmp2.set(r, r, r))); };
     for (const b of bubs) {
       b.t += dt; const k = Math.exp(-1.25 * dt); b.vx *= k; b.vz *= k; b.vy = b.vy * k + 0.25 * dt; const e = b.to; if (e && foe(e)) { const x = e.x - b.x, y = e.y + e.h * 0.55 - b.y, z = e.z - b.z, d = Math.hypot(x, y, z) || 1, v = Math.hypot(b.vx, b.vy, b.vz), s = Math.min(1, dt * 2.6); if (d < 5) { b.vx += (x / d * v - b.vx) * s; b.vy += (y / d * v - b.vy) * s; b.vz += (z / d * v - b.vz) * s; } }
-      b.x += (b.vx + Math.sin(b.t * 9 + b.w) * 0.25) * dt; b.y += (b.vy + Math.sin(b.t * 7 + b.w) * 0.2) * dt; b.z += b.vz * dt; if (b.t > b.T || W.overlap(b.x, b.y - 0.04, b.z, 0.05, 0.08) >= 0) { b.gone = true; burst(b.x, b.y, b.z, b.r); continue; }
+      const mx = (b.vx + Math.sin(b.t * 9 + b.w) * 0.25) * dt, my = (b.vy + Math.sin(b.t * 7 + b.w) * 0.2) * dt, mz = b.vz * dt, ml = Math.hypot(mx, my, mz) || 1e-6, far = W.ray(b.x, b.y, b.z, mx / ml, my / ml, mz / ml, ml), f = far.i >= 0 ? Math.max(0, far.t - 0.03) / ml : 1; b.x += mx * f; b.y += my * f; b.z += mz * f; if (b.t > b.T || far.i >= 0 || W.overlap(b.x, b.y - 0.04, b.z, 0.05, 0.08) >= 0) { b.gone = true; burst(b.x, b.y, b.z, b.r); continue; }
       for (const r of [...H.rings, ...H.butts, ...H.globs]) if (!r.back && !r.dead && near(r.m.position, b.x, b.y, b.z, 0.42 * (r.big > 1 ? r.big : 1) + b.r)) { r.dead = b.gone = true; c.at(b.x, b.z, 'bubpop', 1.3); break; } if (b.gone) { burst(b.x, b.y, b.z, b.r); continue; }
       const o = b.t > 0.04 && c.all().find(o => foe(o) && flat(o, b) < (o.st === 'bub' ? ballR(o) : o.r) + b.r + 0.12 && b.y > o.y - 0.3 && b.y < o.y + o.h + 0.25); if (o) { touch(o, b); if (!c.alive()) return; continue; } put(b.x, b.y, b.z, b.r * Math.min(1, 0.4 + b.t * 6));
     } bubs = bubs.filter(b => !b.gone);
@@ -194,15 +199,16 @@
   }
 
   // ---------- 게임과 잇기 ----------
-  X.init = ctx => { c = ctx; P = c.P; S = c.S; beamInit(); armInit(); bubInit(); };
+  X.init = ctx => { c = ctx; P = c.P; S = c.S; beamInit(); armInit(); bubInit(); for (let i = 0; i < 4; i++) { const m = new T3.Mesh(ballG, domeM()); m.visible = false; m.renderOrder = 8; c.scene.add(m); booms.push({ m, t: 9 + i, r: 1 }); } };
   X.fire = (w, mz, lock) => { const f = c.fwd; let [x, y, z] = lock || [f.x, f.y, f.z]; if (w.id === 'cooker') return cooker(w, mz, x, y, z); S.water = Math.max(0, S.water - w.cost); if (w.id === 'bubble') return blow(mz, x, y, z, lock); const l = Math.hypot(x, z) || 1; if (w.id === 'tub') launch(x / l, z / l); else plant(x / l, z / l, lock); };
   // 지금 쏘지 말고 기다려야 하나. edge: 방금 누른 것
   X.wait = (w, auto, edge, lock) => {
     if (w.id === 'tub') return ducks.length >= MAXD; if (w.id !== 'cooker' || S.water < w.cost * 0.9) return false; let n = edge ? 0.1 : 1;
-    if (auto) { const e = lock && lock[3]; n = Math.min(n, !e ? 0.2 : lock[4] < 5 ? e.st === 'lunge' || e.st === 'wind' ? 0.35 : 0.6 : 1); } return press < Math.min(n, most()) - 0.001;
+    if (auto) { if (!lock) return true; const e = lock[3]; n = Math.min(n, !e ? 0.2 : lock[4] < 5 ? e.st === 'lunge' || e.st === 'wind' ? 0.35 : 0.6 : 1); } return press < Math.min(n, most()) - 0.001;
   };
   // 저절로 쏘기. true/false면 그대로 따르고, undefined면 보통 총처럼 정한다
   X.auto = (w, a) => {
+    if (w.cost > 5 && S.water < w.cost * 0.9 && S.water > 6) return false;
     if (w.id === 'tub') { if (lastDuck < 1.5) return false; let n = 0, ok = !!(a && a[3] && a[4] < w.far); for (const e of c.all()) if (foe(e) && e.st !== 'drop' && flat(e, P) < (e.hide ? 13 : 20)) { n++; if (e.hide) ok = true; } return ok && n > ducks.length; }
     if (w.id === 'spring') { const e = a && a[3]; if (!e || a[4] > w.far) return false; return !(sp && (sp.st === 'fly' || sp.st === 'on' && sp.t < LIFE - 1 && flat(e, sp) < REACH + 1.5)); }
     if (w.id === 'cooker' && a && (a[5] || !a[3] && a[4] > 5)) return false; if (w.id === 'bubble' && a && a[5]) return false;
@@ -211,9 +217,9 @@
   X.skip = (w, e) => w.id === 'bubble' && e.st === 'bub' ? e.t < 1.1 ? 9 : 0.35 : 0;
   X.step = dt => {
     stepCooker(dt, c.W[S.w].id === 'cooker' && c.ready()); stepDucks(dt); if (!c.alive()) return; stepSpring(dt); if (!c.alive()) return; stepBubs(dt);
-    for (const b of booms) { b.t += dt; const k = Math.min(1, b.t / 0.34); b.m.scale.setScalar(0.3 + (1 - (1 - k) ** 2) * b.r * 0.95); b.m.material.uniforms.k.value = k; if (k >= 1) { b.m.removeFromParent(); b.m.material.dispose(); b.gone = true; } } booms = booms.filter(b => !b.gone);
+    for (const b of booms) if (b.m.visible) { b.t += dt; const k = Math.min(1, b.t / 0.34); b.m.scale.setScalar(0.3 + (1 - (1 - k) ** 2) * b.r * 0.95); b.m.material.uniforms.k.value = k; if (k >= 1) b.m.visible = false; }
   };
-  X.clear = () => { for (const d of ducks) d.a.free(); ducks = []; spOff(); bubs = []; if (ballI) ballI.count = 0; for (const b of booms) b.m.removeFromParent(); booms = []; for (const b of beams) { b.t = 9; b.o.visible = false; } press = 0; full = false; rest = 0; duckUp = 1; lastDuck = 9; chainT = 0; };
+  X.clear = () => { for (const d of ducks) give('duck', d.a); ducks = []; spOff(); bubs = []; if (ballI) ballI.count = 0; for (const b of booms) b.m.visible = false; for (const b of beams) { b.t = 9; b.o.visible = false; } press = 0; full = false; rest = 0; duckUp = 1; lastDuck = 9; chainT = 0; };
   // 손에 든 총의 움직임
   let wandV = 0, wand = 0;
   X.view = (g, w, dt, since) => {
