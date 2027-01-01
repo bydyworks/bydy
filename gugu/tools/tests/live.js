@@ -8,8 +8,8 @@ p.on('response',async r=>{n++;if(r.status()>=400)errs.push(r.status()+' '+r.url(
 const t0=Date.now();const r=await p.goto(url,{timeout:60000});chk('주소',[r.status(),p.url()],r.status()===200);
 await p.waitForFunction(()=>window.GUGU&&GUGU.dbg&&GUGU.dbg.ready,null,{timeout:120000});first=by;chk('첫 화면까지',{초:(Date.now()-t0)/1000|0,MB:+(first/1e6).toFixed(1),파일:n},true);
 const v0=await p.evaluate(()=>[getComputedStyle(document.querySelector('#dark')).display,innerWidth,innerHeight]);chk('처음 온 사람: 검은 화면',v0,v0[0]==='grid');
-// 시험판(스몸비 골목)은 공개 주소에서 단추도 순서도 없어야 한다
-const t0v=await p.evaluate(()=>{const o=GUGU.ORDER.map(k=>GUGU.STAGES[k].name);return[GUGU.PUB,!!document.querySelector('#smoB,#smoD'),/스몸비/.test(document.body.innerText),o]});chk('시험판 안 보임',t0v,t0v[0]&&!t0v[1]&&!t0v[2]&&t0v[3].length===9&&!t0v[3].includes('스몸비 골목'));
+// 보너스 단계(스몸비 골목)는 빌딩숲 다음에 나오고, 시험용 단추는 공개 주소에 없어야 한다
+const t0v=await p.evaluate(()=>{const o=GUGU.ORDER.map(k=>GUGU.STAGES[k].name);return[GUGU.PUB,!!document.querySelector('#smoB,#smoD'),/스몸비/.test(document.body.innerText),o]});chk('보너스 단계는 있고 시험용 단추는 없다',t0v,t0v[0]&&!t0v[1]&&!t0v[2]&&t0v[3].length===10&&t0v[3][5]==='스몸비 골목');
 const hit=q=>pc?p.click(q,{timeout:60000}):p.locator(q).tap({timeout:60000});await hit('#dark');await p.waitForFunction(()=>GUGU.open.at==='lift',null,{timeout:60000});await p.waitForTimeout(1500);
 const fs=await p.evaluate(()=>[!!document.fullscreenElement,!!document.pointerLockElement,innerWidth,innerHeight]);chk(pc?'마우스 잡힘':'전체 화면',fs,pc?fs[1]:fs[0]);
 await p.screenshot({path:D+'live_'+name+'_1.png',timeout:90000});if(pc)await p.keyboard.press('KeyN');else await hit('#learnX');

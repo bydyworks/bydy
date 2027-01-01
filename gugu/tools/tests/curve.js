@@ -1,7 +1,7 @@
 // 난이도 곡선 재기: 사람처럼 피하는 로봇 셋(익숙한, 보통, 처음)이 하루 순서대로 모든 단계를 해 보고, 단계마다 얼마나 아팠는지 잰다
 // node curve.js            세 로봇이 단계마다 4판씩
 // ST=8,7 SK=mid K=8 node curve.js   단계 배열 번호, 로봇, 판 수를 골라서. JOBS=동시에 돌릴 수(기본 4). JSON=파일 이름이면 결과를 적는다
-// GUN=3~6 이면 새 물총(3 압력솥, 4 오리, 5 스프링클러, 6 비눗방울)을 처음부터 들고 그 총만 쓴다(소화기는 그대로). 없으면 회전 물총을 쓰고, 그 단계에 놓인 새 물총을 주우면 그때부터 그 총을 쓴다
+// GUN=3~6 이면 새 물총(3 압력솥, 4 오리, 5 스프링클러, 6 비눗방울, 7 황금 물총)을 처음부터 들고 그 총만 쓴다(소화기는 그대로). 없으면 회전 물총을 쓰고, 그 단계에 놓인 새 물총을 주우면 그때부터 그 총을 쓴다
 // 아픔: 한 판에 잃은 체력(100이면 한 번 쓰러질 만큼). 중간에 안 쓰러지고 끝까지 재서, 못 깨는 단계도 얼마나 모자란지 보인다
 const fs=require('fs'),path=require('path'),{fork}=require('child_process');
 const ORDER=[8,7,1,10,0,2,9,3,4],NAME={8:'단지 앞',7:'역 가는 길',1:'지하철역',10:'사무실',0:'빌딩숲',2:'먹자골목',9:'퇴근길',3:'옥상',4:'공장'},SKILL={
@@ -22,7 +22,7 @@ if(!process.send){
     for(let h=0;h<Q.length;h++){const c=Q[h],ci=c%GW,cj=c/GW|0;if(c===s)break;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const i=ci+a,j=cj+b;if(i<0||j<0||i>=GW||j>=GH)continue;const n=j*GW+i;if(dist[n]>=0||H[n]===null)continue;if((H[c]??H[n])-H[n]>.45)continue;dist[n]=dist[c]+1;Q.push(n)}}
     let c=s;if(dist[c]<0){let bd=1e9;for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){const n=c+a+b*GW;if(n>=0&&n<GW*GH&&dist[n]>=0&&H[n]-D.P.y<.5&&a*a+b*b<bd){bd=a*a+b*b;c=n}}if(bd===1e9)return null}
     for(let k=0;k<3;k++){let nb=c;for(const n of[c+1,c-1,c+GW,c-GW])if(n>=0&&n<GW*GH&&dist[n]>=0&&dist[n]<dist[nb])nb=n;c=nb}return[(c%GW+.5)*N,((c/GW|0)+.5)*N]};
-   window.sim=async({gun,stage,max=420,rt,turn,err,dodge,sp,mop,near,still})=>{const S=D.S,P=D.P,I=G.input,DT=1/30,R=Math.random,first=stage===G.ORDER[0];Object.assign(S,{air:100,water:100,killed:0,owned:[true,!first,false],w:first?0:1,ext:0,bomb:0,shots:0,hits:0,total:0,bag:null});window.__man=false;await D.loadStage(stage);window.__man=true;mk();if(gun){S.owned[gun]=true;G.setWeapon(gun)}D.run();I.poll=()=>{};I.touch=true;I.auto=true;I.free=false;
+   window.sim=async({gun,stage,max=420,rt,turn,err,dodge,sp,mop,near,still})=>{const S=D.S,P=D.P,I=G.input,DT=1/30,R=Math.random,first=stage===G.ORDER[0];Object.assign(S,{air:100,water:100,killed:0,owned:[true,!first,false],w:first?0:1,ext:0,bomb:0,shots:0,hits:0,total:0,bag:null});window.__man=false;await D.loadStage(stage);window.__man=true;mk();if(gun){if(gun===7)await G.gold.load();S.owned[gun]=true;G.setWeapon(gun)}D.run();I.poll=()=>{};I.touch=true;I.auto=true;I.free=false;
     const r={t:0,dmg:0,hits:0,kills:0,by:{}},cl=(v,a,b)=>Math.min(b,Math.max(a,v));let tg=null,hold=0,jx=0,jt=0,side=1,sideT=0,wp=null,wt=0,lt=0,lx=0,lz=0,un=0,ua=0,thirst=false,air=100;
     // 눈치채는 시간: 저마다 조금 늦게 본다. 못 보고 지나치는 것도 있다
     const saw=(o,t,x,z)=>{if(o._n===undefined){if(x!==undefined){const a=x-P.x,b=z-P.z,d=Math.hypot(a,b)||1;if(d>2&&(-Math.sin(P.yaw)*a-Math.cos(P.yaw)*b)/d<.68)return false}o._n=t+rt*(.7+R()*.6);o._m=R()<dodge}return o._m&&t>=o._n};

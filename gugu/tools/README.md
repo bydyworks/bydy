@@ -64,6 +64,8 @@
 - `node tools/tests/loading.js` 느린 인터넷, 파일 실패, 3D를 못 켜는 기기에서도 '불러오는 중'에 갇히지 않나
 - `node tools/tests/boss.js` 단계마다 보스가 나오고, 공격하고, 지면 단계가 끝나나. 소화기 줍기와 버리기
 - `node tools/tests/brain.js [단계 번호...]` 보스가 피하고 이어 치고 빈틈을 보이나, 전자담배 침이 얼굴에 붙나, 감전이 죽이지는 않나
+- `node tools/tests/gold.js [가로x세로] [몇 가지만: 정규식]` 보너스 단계와 황금 물총: 왼쪽 위 시계와 째깍, 상 받기, 못 깼을 때 다음 단계로, 저장, 이어 맞히기, 분수, 소화전
+- `python3 tools/goldgun.py` 황금 물총 모양 굽기(bpy가 든 파이썬). 보기는 `node tools/gunsheet.js gold 1400`
 - `node tools/tests/smombie.js [가로x세로] [화질] [pic]` 스몸비 골목: 사람이 뭉치지 않고 내 쪽으로 걸어와 막나, 비둘기가 멈춰 서서 뿜나, 나란히 선 둘을 꺼야 지나가나, 뛰기만 해서는 못 지나가나, 빠르기가 다른 로봇이 시간 안에 되나. 몇 가지만 다시: `ONLY='물을|보통'`
 - `node tools/tests/school.js` 큰 공: 물, 대걸레, 몸, 스탠드, 보스가 찬 공, 지도 밖으로 안 나가나
 - `bash tools/tests/bots.sh "ST=1"` 자동 플레이로 난이도 재기
