@@ -212,7 +212,7 @@
   function actorShadow() {
     const r = 11; v.set(0, 0, -1).applyQuaternion(cam.quaternion); v.y = 0; v.normalize().multiplyScalar(7.5).add(cam.position); v.y = 1; dc.up.set(0, 0, -1); dc.position.copy(v).addScaledVector(u.sunD.value, 30); dc.lookAt(v); dc.left = dc.bottom = -r; dc.right = dc.top = r; dc.near = 1; dc.far = 60; dc.updateProjectionMatrix(); dc.updateMatrixWorld();
     const px = 2 * r / dyRT.width; v2.set(0, 0, 0).applyMatrix4(dc.matrixWorldInverse); v.set(v2.x - Math.round(v2.x / px) * px, v2.y - Math.round(v2.y / px) * px, 0).applyQuaternion(dc.quaternion); dc.position.add(v); dc.updateMatrixWorld();
-    casters.length = 0; for (const o of scene.children) if (o.visible && o.userData.act && Math.hypot(o.position.x - cam.position.x, o.position.z - cam.position.z) < 22) casters.push(o);
+    casters.length = 0; for (const o of scene.children) if (o.visible && o.userData.act && Math.hypot(o.position.x - cam.position.x, o.position.z - cam.position.z) < 22) o.traverseVisible(q => { if (q.userData.act) casters.push(q); });   // 새 물총에 달린 조각도 그림자 옷으로 갈아입힌다
     const vis = scene.children.map(o => o.visible); for (const o of scene.children) o.visible = false; for (const o of casters) { o.visible = true; o.userData.mat = o.material; o.material = o.userData.act.dmat(); }
     rd.setRenderTarget(dyRT); rd.clear(); rd.render(scene, dc); for (const o of casters) o.material = o.userData.mat; scene.children.forEach((o, i) => o.visible = vis[i]);
     u.dyM.value.multiplyMatrices(half, dc.projectionMatrix).multiply(dc.matrixWorldInverse);

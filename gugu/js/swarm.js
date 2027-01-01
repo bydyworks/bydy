@@ -79,7 +79,7 @@
   X.best = () => best;
   X.still = () => { if (arc) arc.visible = false; };   // 단계가 끝나면 허공에 물살이 멈춰 있지 않게
   // 소화기를 들었으면 대걸레를 누르고 있어도 소화기가 나간다: 앞쪽 가까이에 떼가 있을 때만(없으면 대걸레)
-  X.ahead = () => { const P = c.P, sn = -Math.sin(P.yaw), cs = -Math.cos(P.yaw); return X.on && c.foes().some(e => { const x = e.x - P.x, z = e.z - P.z, d = Math.hypot(x, z); return d < 10.5 && (x * sn + z * cs) / (d || 1) > Math.cos(RULE.can); }); };
+  X.ahead = () => { if (!X.on) return false; const P = c.P, sn = -Math.sin(P.yaw), cs = -Math.cos(P.yaw); return c.foes().some(e => { const x = e.x - P.x, z = e.z - P.z, d = Math.hypot(x, z); return d < 10.5 && (x * sn + z * cs) / (d || 1) > Math.cos(RULE.can); }); };
   // 방 안쪽을 벗어나지 않는다(열린 문 뒤의 복도로는 못 들어간다)
   X.keep = P => { const [a, b, x, z] = D.in, r = P.r + 0.02; if (P.x < a + r) { P.x = a + r; P.vx = Math.max(0, P.vx); } else if (P.x > x - r) { P.x = x - r; P.vx = Math.min(0, P.vx); } if (P.z < b + r) { P.z = b + r; P.vz = Math.max(0, P.vz); } else if (P.z > z - r) { P.z = z - r; P.vz = Math.min(0, P.vz); } };
   // 누구를 내보낼까: 둘에 하나는 걸어오고 하나는 뛰어온다. 가끔 멀리서 꽁초를 던지는 놈과 덩치

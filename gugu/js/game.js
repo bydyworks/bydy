@@ -1084,6 +1084,15 @@
     if (Math.hypot(P.x - home.at[0], P.z - home.at[2]) < 2.2) { home.t = 0.01; Op.homeward(P); play('win'); say('다녀왔습니다!'); $('word').textContent = '집 도착!'; $('word').className = 'on'; for (let i = 0; i < 6; i++) { const x = 25 + R() * 10; bird(x, 0.3, 30 + R() * 4, R() * 6.3); } }
   }
   function setSky(k) { G.skyTop.material.color.set(G.SKY[k][0]); if (skyM.material.map) skyM.material.map.dispose(); const t = new THREE.CanvasTexture(G.skyCanvas(k)); t.magFilter = THREE.NearestFilter; t.wrapS = THREE.RepeatWrapping; t.repeat.x = 2; t.colorSpace = THREE.NoColorSpace; skyM.material.map = t; skyM.material.needsUpdate = true; }
+  // 너구리굴은 쉴 틈이 없어서, 도중에 처음 나오는 것(소화기, 빛기둥, 물폭탄, 물줄기)을 불러오는 화면 뒤에서 한 번 그려 둔다. 안 그러면 처음 나오는 순간 멈칫한다
+  function warm() {
+    const off = [], x = P.x - Math.sin(P.yaw) * 3, z = P.z - Math.cos(P.yaw) * 3, at = [x, W.floorAt(x, z), z]; let it = null;
+    try {
+      item('ext', at); it = items.pop(); beacon(it.a, at); bombRise([x, z]); view(0); FX.jet(true, eye, fwd, 5, 1); for (const r of [scene, vs]) r.traverseVisible(o => { if (o.frustumCulled) { o.frustumCulled = false; off.push(o); } });
+      if (!(G.gfx.on && G.gfx.render(vs, vc, true))) { rd.clear(); rd.render(scene, cam); rd.clearDepth(); rd.render(vs, vc); }
+    } catch (e) { G.shaderErrors.push('warm ' + e); }
+    for (const o of off) o.frustumCulled = true; if (it) it.a.free(); bombOff(); FX.jet(false, eye, fwd, 5, 9);
+  }
   async function loadStage(i, show) {
     mode = 'load'; S.stage = i; S.wave = 0; S.air = 100; S.bomb = Math.min(S.bomb, BOMB.max); const st = G.STAGES[i]; $('load').classList.remove('hidden'); $('loadT').textContent = st.name + ' 준비 중'; clearAll(); Go.off(); den = null; home = null; $('den').classList.add('hidden'); $('combo').className = ''; W.use(st.map || 'town'); mapInit(); A.room(st.air || st.map); G.shared.gain.value = 1; G.shared.fogM.value = 0.9;
     const bar = p => { $('loadF').className = ''; $('loadF').style.width = p * 100 + '%'; }, more = G.stageModels(i, bar); if (more) { bar(0); await more; }
@@ -1094,7 +1103,7 @@
     if (!st.open) spawnLegal(); S.time = 0; quiet = noiseT = smearT = 0; mopT = 9; mopHit = true; ungoo(true); spitG = 4; stuck = false; S.spitN = S.spitC = 0; flowT = 0; found = false; trainReset(); showReset(); Rd.reset(roadC); Sw.reset(st.special ? swarmC : null); bombReset(); spkReset(); dropReset(show ? null : G.DROPS[i]);
     hydReset(); sayT = 0; $('say').className = ''; if (show) X.mk = 0; else { sayT = st.say ? 1.1 : 0; if (st.den) denStart(st); else if (st.goal) Go.start(goalC, st); else wave(); } for (const o of decor) { o.visible = (st.strange || 0) >= o.userData.lv; o.position.y = G.VOID ? -6 : 0; }
     for (const p of props) { if (p.m !== G.MAP) continue; G.lightAt(p.at[0], p.at[1], lit); p.a.u.lit.value.set(lit[0] + 0.1, lit[1] + 0.1, lit[2] + 0.1); if (p.a.u.sunK) p.a.u.sunK.value = G.sunK; if (p.mat) p.mat.color.setRGB(...lit.map(v => Math.min(1.2, v + 0.1))); }
-    Object.assign(P, { x: G.START.x, y: G.START.y, z: G.START.z, yaw: G.START.yaw, pitch: 0, vx: 0, vy: 0, vz: 0, ground: true }); eyeY = P.y; safe = [P.x, P.y, P.z]; if (!show && i === G.ORDER[1]) { if (opt.sw) S.w = 1; else { S.w = 0; tip = { t: 0, ok: 0 }; } } if (!can(S.w)) S.w = [GAT, 1].find(can) ?? 0; nextW = S.w; if (!WEAPONS[S.w].can) preW = S.w; else if (!preW || !can(preW)) preW = baseGun(); baseW = single(WEAPONS[S.w]) ? baseGun() : S.w; waveT = 0; S.water = 100; S.complaints = 0; S.combo = 0; haze = shake = 0;  if (!show && i === G.ORDER[1] && !tip) card(WEAPONS[1].name, (I.touch && I.auto ? '맞추고' : '누르고') + ' 있으면 잇달아 나간다'); $('load').classList.add('hidden');
+    Object.assign(P, { x: G.START.x, y: G.START.y, z: G.START.z, yaw: G.START.yaw, pitch: 0, vx: 0, vy: 0, vz: 0, ground: true }); eyeY = P.y; safe = [P.x, P.y, P.z]; if (!show && i === G.ORDER[1]) { if (opt.sw) S.w = 1; else { S.w = 0; tip = { t: 0, ok: 0 }; } } if (!can(S.w)) S.w = [GAT, 1].find(can) ?? 0; nextW = S.w; if (!WEAPONS[S.w].can) preW = S.w; else if (!preW || !can(preW)) preW = baseGun(); baseW = single(WEAPONS[S.w]) ? baseGun() : S.w; waveT = 0; S.water = 100; S.complaints = 0; S.combo = 0; haze = shake = 0;  if (!show && i === G.ORDER[1] && !tip) card(WEAPONS[1].name, (I.touch && I.auto ? '맞추고' : '누르고') + ' 있으면 잇달아 나간다'); if (Sw.on) warm(); $('load').classList.add('hidden');
   }
   let ready = false, act = null, lockUntil = 0;
   let altF = null;
