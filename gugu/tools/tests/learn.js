@@ -2,7 +2,7 @@
 // node learn.js                네 가지 모두(가로, 세로, PC, 건너뛰기)와 꾹 누르기 둘
 // node learn.js L|P|K|S|H|W    하나만. DSF=2 사진 크게, TIER=4 화질 칸(0이 가장 고움, 5가 예전 화면)
 // L: 처음 온 사람이 오프닝부터(걷기와 쏘기는 오프닝에서). P, K: 오프닝을 건너뛰고 다섯 걸음 모두. S: 튜토리얼도 건너뛰기, 다시 열면 안 나오나, 설정에서 켜면 나오나
-// H(세로 손가락, 발사 수동), W(PC): 문이 열리기 전부터 앞으로를 꾹 누른 채 오프닝을 지난다. 멈추지 않나, 발사 단추가 보이나, 제목 뒤에도 계속 걸어지나
+// H(세로 손가락, 발사 수동), W(PC): 문이 열리기 전부터 앞으로를 꾹 누른 채 오프닝을 지난다. 멈추지 않나, 발사 단추가 보이나, 제목 뒤에도 누르고 있던 것이 먹나
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const D = __dirname + '/out/'; fs.mkdirSync(D, { recursive: true });
 const root = path.resolve(__dirname, '../..'), only = process.argv[2]; let bad = 0;
@@ -45,7 +45,7 @@ const ID = ['move', 'aim', 'gun', 'swap', 'fill'];
       await hit('#go'); await till(v => v.op === 'walk'); await down(); let v = await till(v => v.op === 'aim'); await up(); v = await till(v => v.learn === 'aim'); await wait(300); await shot('aim'); const box = q => p.evaluate(q => { const r = document.querySelector(q).getBoundingClientRect(); return r.width ? [r.left, r.top, r.right, r.bottom].map(Math.round) : null; }, q), f = await box('#fire'), a = await box('#hand');
       chk(k + ' 뛰어가 주워도 쏘기 걸음이 나온다', [v.op, v.learn, v.seen], v.op === 'aim' && v.seen); if (!pc) chk(k + ' 수동이면 발사 단추가 보이고 손 그림에 안 가린다', [f, a], f && a && a[3] <= f[1]);
       for (let i = 0; i < 20 && (v = await st()).op === 'aim' && v.foes.length; i++) { await face(...v.foes[0], 0.03); if (pc) { await p.mouse.down(); await wait(400); await p.mouse.up(); } else { await touch('touchStart', [[2, (f[0] + f[2]) / 2, (f[1] + f[3]) / 2]]); await wait(400); await touch('touchEnd', []); } }
-      await till(v => v.op === 'title'); await down(); v = await till(v => v.learn === 'gun'); await wait(1500); const e = await st(); await up(); chk(k + ' 제목 뒤에도 누르고 있던 쪽으로 걸어진다', Math.hypot(e.x - v.x, e.z - v.z), Math.hypot(e.x - v.x, e.z - v.z) > 0.5 || e.learn !== 'gun'); return c.close();
+      await till(v => v.op === 'title'); await down(); v = await till(v => v.learn === 'gun'); await wait(1500); const e = await st(), f1 = await p.evaluate(() => GUGU.input.f); await up(); await wait(200); const f0 = await p.evaluate(() => GUGU.input.f); chk(k + ' 제목 뒤에도 누르고 있던 글쇠나 손가락이 먹고, 떼면 멈춘다', [f1, f0, [v.x, v.z, e.x, e.z].map(n => +n.toFixed(1)), e.learn], f1 > 0.5 && !f0); return c.close();
     }
     await shot('0'); if (k === 'L') { await hit('#dark'); } else { chk(k + ' 제목과 부제', await p.evaluate(() => ['#title', '#sub', '#copy'].map(q => { const e = document.querySelector(q), r = e.getBoundingClientRect(); return [e.textContent, r.width > 20 && r.bottom <= innerHeight]; })), true); await hit('#go'); await till(v => v.op === 'lift'); await wait(700); if (k === 'S') await p.evaluate(() => { const q = document.querySelector('#learnX'); q.click(); q.click(); }); else await hit('#learnX'); await till(v => !v.op); }
     if (k === 'S') {
