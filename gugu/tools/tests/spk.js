@@ -1,4 +1,4 @@
-// 던지는 스프링클러: 나오는 단계, 줍기, 단추와 R 키, 떨어지는 자리, 힘, 맡아 두기. node spk.js [몇 가지만: 정규식]   사진 out/spk_*.png (SHOT=1)
+// 던지는 스프링클러(나오는 횟수는 arms.js spawn): 줍기, 단추와 R 키, 떨어지는 자리, 힘, 맡아 두기. node spk.js [몇 가지만: 정규식]   사진 out/spk_*.png (SHOT=1)
 const { chromium } = require('playwright'), path = require('path'), ONLY = process.argv[2] && new RegExp(process.argv[2]), D = __dirname + '/out/'; require('fs').mkdirSync(D, { recursive: true });
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let bad = 0; const ok = (n, v, x) => { if (!v) bad++; console.log((v ? 'ok   ' : 'FAIL ') + n, x === undefined ? '' : JSON.stringify(x)); };
@@ -17,11 +17,8 @@ const { chromium } = require('playwright'), path = require('path'), ONLY = proce
     }); return [p, c];
   };
   const [p] = await open(true), R = async (n, f, a) => { if (ONLY && !ONLY.test(n)) return; try { const v = await p.evaluate(f, a); ok(n, v[0], v.slice(1)); } catch (e) { ok(n, false, e.message.slice(0, 400)); } };
-  await R('먹자골목에서 처음 나와 그 뒤 모든 단계에 나온다. 앞 단계와 보너스에는 없다', async () => {
-    const out = [], from = G.ORDER.indexOf(2); let good = true; for (const s of G.ORDER) { S.owned = S.owned.map((_, i) => i < 2); S.spk = 0; await GO(s); const first = D.spk && Math.hypot(D.spk.x - P.x, D.spk.z - P.z); let n = 0, last = D.spk; if (last) n++; for (let i = 0; i < 40; i++) { STEP(30); for (const e of G.enemies()) if (!e.legal) { e.cool = 99; } if (D.mode !== 'play') D.run(); if (D.spk && D.spk !== last) { last = D.spk; n++; } } const want = G.ORDER.indexOf(s) >= from && !G.STAGES[s].special; good = good && (want ? n > 0 : n === 0) && (s === 2 ? first < 7 : !first); out.push([G.STAGES[s].name, n, first && +first.toFixed(1)]); } return [good, out];
-  });
-  await R('주우면 들고, 두 개까지. 주운 지 25초쯤 뒤 다른 자리에 또 나온다', async () => {
-    S.spk = 0; await GO(2); EMPTY(); PUT('n', 2, 2, { st: 'daze', dz: 1e9 }); const a = [D.spk.x, D.spk.z], r = []; AT(...a); STEP(2); r.push(S.spk, !!D.spk, document.querySelector('#toast').textContent, document.querySelector('#spk').className); let t = WAIT(() => D.spk); const q = D.spk; r.push(+t.toFixed(0), Math.hypot(q.x - a[0], q.z - a[1]) > 3); AT(q.x, q.z); STEP(2); r.push(S.spk); STEP(1500, 33); r.push(!!D.spk);
+  await R('주우면 들고, 두 개까지. 주우면 정해진 시간 뒤 다른 자리에 또 나온다', async () => {
+    S.spk = 0; G.DROPS[2].spk = 25; await GO(2); EMPTY(); PUT('n', 2, 2, { st: 'daze', dz: 1e9 }); WAIT(() => D.spk); const a = [D.spk.x, D.spk.z], r = []; AT(...a); STEP(2); r.push(S.spk, !!D.spk, document.querySelector('#toast').textContent, document.querySelector('#spk').className); let t = WAIT(() => D.spk); const q = D.spk; r.push(+t.toFixed(0), Math.hypot(q.x - a[0], q.z - a[1]) > 3); AT(q.x, q.z); STEP(2); r.push(S.spk); STEP(1500, 33); r.push(!!D.spk);
     return [r[0] === 1 && !r[1] && /초록색 버튼/.test(r[2]) && r[3] === 'has' && r[4] >= 23 && r[4] <= 28 && r[5] && r[6] === 2 && !r[7], r];
   });
   await R('겨눈 비둘기 코앞에 떨어져 8초쯤 돌고 사라진다', async () => {

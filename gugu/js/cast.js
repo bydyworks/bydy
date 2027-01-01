@@ -92,13 +92,13 @@
     8: { over: 1, hurt: 0.4, wake: 16, sight: 16, quiet: 1.6, fly: 3, dmg: 6, spit: 6 },   // 단지 앞
     7: { over: 0, hurt: 0.36, wake: 18, sight: 18, quiet: 0.9, fly: 4, dmg: 7, spit: 4 },   // 역 가는 길
     1: { over: 3, hurt: 0.25, wake: 18, sight: 18, quiet: 0.8, fly: 4, dmg: 7, spit: 3.8 },   // 지하철역
-    10: { over: 3, hurt: 0.6, wake: 18, sight: 18, quiet: 0.9, fly: 4, dmg: 7, spit: 3.8 },   // 사무실
+    10: { over: 3, hurt: 0.54, wake: 18, sight: 18, quiet: 0.9, fly: 4, dmg: 7, spit: 3.8 },   // 사무실
     0: { over: 2, hurt: 0.19, wake: 18, sight: 18, quiet: 0.7, fly: 4, dmg: 8, spit: 3.8 },   // 빌딩숲
     2: { over: 4, hurt: 0.32, wake: 22, sight: 18, quiet: 1.2, fly: 3, dmg: 6, spit: 3.6 },   // 먹자골목
-    9: { over: 3, hurt: 0.4, wake: 20, sight: 20, quiet: 1, fly: 4, dmg: 6, spit: 3.6 },   // 퇴근길
-    3: { over: 5, hurt: 0.155, wake: 20, sight: 17, quiet: 1.2, fly: 3, dmg: 6, spit: 3.4 },   // 옥상
-    4: { over: 6, hurt: 0.12, wake: 22, sight: 18, quiet: 1.2, fly: 4, dmg: 6, spit: 3.4 },   // 공장
-    5: { over: 0, hurt: 0.85, wake: 30, sight: 30, quiet: 1e9, fly: 0, dmg: 5, spit: 1e9, cap: 8, speed: 6.4, pace: 0.6 },   // 너구리굴(보너스): 날아오지도 뱉지도 않고, 아래 오르막도 따르지 않는다
+    9: { over: 3, hurt: 0.58, wake: 20, sight: 20, quiet: 1, fly: 4, dmg: 6, spit: 3.6 },   // 퇴근길
+    3: { over: 5, hurt: 0.195, wake: 20, sight: 17, quiet: 1.2, fly: 3, dmg: 6, spit: 3.4 },   // 옥상
+    4: { over: 6, hurt: 0.145, wake: 22, sight: 18, quiet: 1.2, fly: 4, dmg: 6, spit: 3.4 },   // 공장
+    5: { over: 0, hurt: 0.6, wake: 30, sight: 30, quiet: 1e9, fly: 0, dmg: 5, spit: 1e9, cap: 8, speed: 6.4, pace: 0.6 },   // 너구리굴(보너스): 날아오지도 뱉지도 않고, 아래 오르막도 따르지 않는다
     6: { over: 3, hurt: 0.9, wake: 20, sight: 20, quiet: 1, fly: 4, dmg: 7, spit: 3.8, cap: 5, speed: 7.6, pace: 0.7 },   // 학교는 순서표에서 뺀 단계
   };
   // 오르막(DY 결정: 첫 단계는 더 쉽게, 깰수록 어렵게): 순서표의 첫 단계 값에서 마지막 단계 값까지 고르게 오른다. 순서를 바꾸거나 단계를 끼워도 저절로 맞는다
@@ -107,6 +107,10 @@
   G.PRESS = { crowd: [9, 18] };   // crowd: 빌딩숲에 한꺼번에 나와 있는 직장인 수(처음, 가장 많을 때)
   { const N = Math.max(...G.ORDER.map(G.no)) - 1; for (const i in PRESS) { const n = G.ORDER.includes(+i) && G.no(+i), k = n ? (n - 1) / N : 0.5, row = { hp: 1, boss: 1, wind: 1, ...PRESS[i] }; for (const q in CLIMB) if (n || row[q] === undefined) row[q] = CLIMB[q][0] + (CLIMB[q][1] - CLIMB[q][0]) * k; row.cap = Math.round(row.cap); for (const q in row) (G.PRESS[q] ??= [])[i] = row[q]; } }
   // 그 단계의 세기로 맞춘 캐릭터. 흡연구역 사람은 그대로다
+  // 맵에서 줍는 것: 단계마다 몇 초에 하나꼴로 나오나. 네 가지 모두 1단계부터 나오고, 셀수록 드물고, 뒤로 갈수록 잦다(DY 결정 2027-01-02)
+  // 차례: 압력솥, 비눗방울, 오리, 소화기, 물폭탄, 스프링클러. 보너스 단계는 여기서 정하지 않는다(소화기와 물폭탄이 처치한 수에 맞춰 나온다: swarm.js)
+  const EARLY = [100, 100, 160, 280, 45, 140], HALF = [75, 75, 100, 180, 30, 65], LATE = [60, 60, 60, 60, 22, 32], LAST = [50, 50, 50, 50, 18, 26];
+  G.DROPS = G.STAGES.map((s, i) => { const n = G.no(i), r = n > 8 ? LAST : n > 6 ? LATE : n > 3 ? HALF : n ? EARLY : null; return r && { 3: r[0], 5: r[1], 4: r[2], 2: r[3], bomb: r[4], spk: r[5] }; });   // 숫자 이름은 무기 번호
   const tuned = {}; G.typeOf = (k, i) => { const T = G.TYPES[k], P = G.PRESS, big = T.boss || T.mini; return T.legal || !P.hp[i] ? T : tuned[k + i] ??= Object.assign(Object.create(T), { hp: Math.round(T.hp * (big ? P.boss : P.hp)[i]), wind: T.wind * P.wind[i] }); };
   G.STORY = {
     end: [['st5', '다녀왔습니다! 공기 좋다. …근데 저 비둘기, 뭘 물고 있지?']],

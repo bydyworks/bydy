@@ -1,12 +1,11 @@
 // 새 물총 셋과 던지는 스프링클러. 힘이 아니라 쓰는 행동이 서로 다르다
 // 압력솥 물대포(기다렸다 한 방), 오리 욕조총(풀어 놓기), 비눗방울총(가두고 톡). 스프링클러는 총이 아니라 물폭탄처럼 던지는 물건이다(2027-01-02 DY 요청, 줍기와 단추는 game.js)
-// 단계마다 정해진 총이 시작 자리 앞에 처음 놓이고(NEW), 그 뒤로는 모든 단계에서 계속 나온다(game.js의 stepOdds). 무기 번호는 game.js WEAPONS의 3부터다
-// SPK: 던지는 스프링클러가 처음 나오는 단계(먹자골목)
+// 모두 1단계부터 맵에 나오고, 얼마나 자주 나오는지는 단계마다 다르다(cast.js의 G.DROPS, game.js의 stepOdds). 무기 번호는 game.js WEAPONS의 3부터다
 // 모두 일회용이다: 소화전에서 채우지 못하고, 제 통(S.left[번호], 100이면 가득)을 다 쓰면 버린다
 (() => {
   'use strict';
   const G = window.GUGU, FX = G.fx, W = G.world, H = G.haz, T3 = THREE, V3 = T3.Vector3, R = Math.random, TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t;
-  const X = G.arms = { NEW: { 7: 3, 10: 4, 3: 5 }, SPK: 2 }; let c = null, P = null, S = null;
+  const X = G.arms = {}; let c = null, P = null, S = null;
   // cost: 한 번에 쓰는 양(100이 한 통), far: 저절로 쏘는 거리, line: 처음 주웠을 때 한 줄, scrap: 이보다 적게 남으면 못 쏘고 버린다, tag: 남은 발 수 옆의 짧은 이름, side: 오른쪽 어깨에 멘다(pos의 x를 쓴다. tall은 세로 화면의 자리)
   X.LIST = [
     { id: 'cooker', name: '압력솥 물대포', line: '기다릴수록 세진다', tag: '압력솥', odd: true, cost: 12.5, scrap: 5, cd: 0.3, dmg: 150, n: 1, spread: 0, range: 42, far: 34, knock: 12, kick: [0.05, 0.05, 0.01], pos: [0.3, -0.23, -0.52], tall: [0.14, -0.24, -0.6], side: true, yaw: 0.2, tilt: 0.06, scale: 0.8 },
@@ -39,8 +38,6 @@
   X.light = a => { for (const k in a.kids) { const u = a.kids[k].u; u.lit.value.copy(a.u.lit.value); u.sunK.value = a.u.sunK.value; u.flash.value.copy(a.u.flash.value); } };
   // 쓸 총만 그때 연다
   X.load = L => Promise.all(L.filter(i => c.W[i].odd && !c.guns[i]).map(async i => { const w = c.W[i]; await G.gunModel(w.id); if (c.guns[i]) return; const a = X.dress(new G.Actor(w.id, { view: true }), w.id); a.mesh.scale.setScalar(w.scale); a.mesh.frustumCulled = false; a.mesh.visible = false; c.vs.add(a.mesh); c.guns[i] = a; }));
-  // 이 단계까지 나온 총
-  X.upto = s => { const o = G.ORDER; return o.slice(0, o.indexOf(s) + 1).map(k => X.NEW[k]).filter(Boolean); };
 
   // ---------- 여럿이 함께 쓰는 것 ----------
   // 던져 놓는 물건은 만들었다 버리지 않고 다시 쓴다. blob: 발밑 그늘의 지름
