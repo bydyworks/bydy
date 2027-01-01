@@ -44,7 +44,7 @@
   // ---------- 비둘기 ----------
   const later = (t, fn) => jobs.push({ t, fn }), vary = (a, b) => 1 + (R() * 2 - 1) * a + (b || 0);
   function spawn(zone, type, drop) {
-    const T = TYPES[type], z = G.ZONES[zone], used = E.map(e => e.home), spots = z.filter(q => !used.some(u => Math.hypot(u[0] - q[0], u[1] - q[1]) < 1)), q = (spots.length ? spots : z)[R() * (spots.length || z.length) | 0];
+    const T = G.typeOf(type, S.stage), z = G.ZONES[zone], used = E.map(e => e.home), spots = z.filter(q => !used.some(u => Math.hypot(u[0] - q[0], u[1] - q[1]) < 1)), q = (spots.length ? spots : z)[R() * (spots.length || z.length) | 0];
     // 같은 캐릭터라도 키, 덩치, 머리, 배가 조금씩 다르다
     const k = T.boss ? 0 : 1, sh = T.shape, s = T.s * vary(0.07 * k), wd = sh[0] * vary(0.09 * k), hh = sh[1] * vary(0.05 * k), hd = sh[2] * vary(0.09 * k), be = sh[3] + R() * 0.14 * k;
     const y = zone === 'booth' ? 0.62 : W.floorAt(q[0], q[1]), e = { x: q[0], y: y + (drop ? 15 + R() * 5 : 0), z: q[1], vx: 0, vy: 0, vz: 0, r: 0.34 * Math.min(1.7, s * wd), h: 1.8 * s * hh * (1 + (hd - 1) * 0.18), s, T, type, hp: T.hp, home: q, st: drop ? 'drop' : 'smoke', t: R() * 3, dir: R() * 6.3, yaw: R() * 6.3, cool: 1 + R() * 2.4, alert: false, flash: 0, wet: 0, spT: 2 + R() * 9, puff: R(), stun: 0, sog: 0, zc: 0, zp: 0, hid: 0, gh: 0, vn: R() * 2 | 0, regen: 0, phase: 0, side: 0, sd: 1 };
@@ -212,7 +212,7 @@
   const T9 = e => e.T.hp * 0.5;
   function strike(e, d) {
     if (e.T.still && e.z > P.z + 0.6) { e.st = 'rest'; e.t = 0; return; }   // 뿜으려던 사이에 지나쳤으면 등 뒤에서는 쏘지 않는다
-    const ld = brainy(e.T) && (e.plan === 'lunge' || R() < 0.6) ? clamp(d / (e.plan === 'lunge' ? 12 : 8), 0, 0.9) * 0.6 : 0, by = Math.atan2(P.x + P.vx * ld - e.x, P.z + P.vz * ld - e.z), D = e.T.boss ? 9 : e.T.helper ? 4 : PR.dmg[S.stage], V = e.T.boss ? 8 : PR.speed[S.stage], at = () => { e.a.mouth(tmp); if (e.low) tmp.y = e.y + 1.3; return tmp.clone(); }, o = { dmg: D, from: e, big: e.T.boss ? 1.7 : 1 };
+    const ld = brainy(e.T) && (e.plan === 'lunge' || R() < 0.6) ? clamp(d / (e.plan === 'lunge' ? 12 : 8), 0, 0.9) * 0.6 : 0, by = Math.atan2(P.x + P.vx * ld - e.x, P.z + P.vz * ld - e.z), D = e.T.boss ? 9 : e.T.helper ? 4 : PR.dmg[S.stage], V = PR.speed[S.stage] + (e.T.boss ? 0.5 : 0), at = () => { e.a.mouth(tmp); if (e.low) tmp.y = e.y + 1.3; return tmp.clone(); }, o = { dmg: D, from: e, big: e.T.boss ? 1.7 : 1 };
     if (e.T.still) Cr.blow(e, by); e.st = 'rest'; e.t = 0; if (e.plan !== 'mist') e.hid = 0; const lead = () => [P.x + P.vx * 0.45 + (R() - 0.5), P.z + P.vz * 0.45 + (R() - 0.5)];
     switch (e.plan) {
       case 'hop': for (let i = 0; i < 2; i++) later(i * 0.26, () => { if (e.st !== 'dead' && e.st !== 'hit' && e.st !== 'zap' && e.st !== 'bub') { playE(e, 'ring'); H.ring(at(), Math.atan2(P.x - e.x, P.z - e.z), V + 0.5, { ...o, dmg: 5 }); } }); break;

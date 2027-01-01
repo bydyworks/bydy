@@ -66,4 +66,5 @@
 - `node tools/tests/smombie.js [가로x세로] [화질] [pic]` 스몸비 골목: 사람이 뭉치지 않고 내 쪽으로 걸어와 막나, 비둘기가 멈춰 서서 뿜나, 나란히 선 둘을 꺼야 지나가나, 뛰기만 해서는 못 지나가나, 빠르기가 다른 로봇이 시간 안에 되나. 몇 가지만 다시: `ONLY='물을|보통'`
 - `node tools/tests/school.js` 큰 공: 물, 대걸레, 몸, 스탠드, 보스가 찬 공, 지도 밖으로 안 나가나
 - `bash tools/tests/bots.sh "ST=1"` 자동 플레이로 난이도 재기
+- `node tools/tests/curve.js` 단계별 난이도를 한 줄로 견주기: 사람처럼 늦게 반응하고 빗나가는 로봇 셋(빠른, 보통, 느린)이 단계마다 체력을 얼마나 잃는지. 단계와 판 수는 `ST=8,7 SK=slow K=6`, 다른 폴더의 게임은 `ROOT=<폴더>`
 - `node tools/icons.js && python3 tools/icons.py` 무기 버튼 그림을 3D 무기에서 다시 찍기
