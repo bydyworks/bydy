@@ -128,7 +128,8 @@
   // 나아가는 단계(js/road.js)가 쓰는 것들
   const Rd = G.road, roadC = { P, S, late: () => finish('late'), shed: z => { for (const e of E) if (!e.legal && !e.T.boss && e.st !== 'dead' && e.z > z) { FX.feathers(e.x, e.y + 1, e.z, 0, 0, 6); e.a.free(); e.gone = true; } E = E.filter(e => !e.gone); }, left: () => illegal() + pend.length, toast: (...a) => toast(...a), hint: t => hint(t), breath: v => H.on.breath(v), next: name => { for (const h of hyd) if (!Rd.inside(h.at[2])) h.on = h.run = false; hydT = []; hydLast = null; hydRise(); hydRise(); nextWave(); toast(name, 'info', 2); } };
   // 너구리굴의 떼(js/swarm.js)가 쓰는 것들
-  const swarmC = { P, S, foes: () => E.filter(e => !e.legal && e.st !== 'dead' && !e.gone), mob: (k, x, z) => mobAt(k, x, z), hurt: (...a) => hurt(...a), toast: (...a) => toast(...a), pop: (x, y, z, s) => pop(tmp.set(x, y, z), s, true), cheer: s => pop(tmp.copy(eye).addScaledVector(fwd, 2.2), s, true), shake: v => { shake = Math.max(shake, v); }, buzz: p => buzz(p), nudge: b => nudge(b) };
+  const swarmC = { P, S, foes: () => E.filter(e => !e.legal && e.st !== 'dead' && !e.gone), mob: (k, x, z) => mobAt(k, x, z), hurt: (...a) => hurt(...a), toast: (...a) => toast(...a), pop: (x, y, z, s) => pop(tmp.set(x, y, z), s, true), cheer: s => pop(tmp.copy(eye).addScaledVector(fwd, 2.2), s, true), shake: v => { shake = Math.max(shake, v); }, buzz: p => buzz(p), nudge: b => nudge(b),
+    ext: () => items.find(i => i.kind === 'ext' && !i.gone), bomb: () => bomb, drop: (k, x, z) => { const y = W.floorAt(x, z); if (k === 'bomb') { bombOff(); bombRise([x, z]); } else { for (const i of items) if (i.kind === 'ext') { i.a.free(); i.gone = true; } items = items.filter(i => !i.gone); const at = [x, y, z]; item('ext', at); beacon(items[items.length - 1].a, at); } FX.splash(x, y + 0.6, z, 0, 1, 0, 14, 1.2); play('drop'); } };
   function bird(x, y, z, d) { const b = { a: new G.Actor('bird'), x, y, z, d, t: 0 }; b.a.mesh.scale.setScalar(1.3); scene.add(b.a.mesh); birds.push(b); }
   function poof(e) {
     FX.feathers(e.x, e.y + 0.7 * e.s, e.z, 0, 0, (Sw.on ? 9 : 24) * e.s | 0, Sw.on ? 3 : 10); playE(e, 'wings'); const n = chief(e.T) ? 8 : den ? birds.length < 6 ? 1 : 0 : e.s > 1.15 ? 2 : 1;
@@ -726,7 +727,7 @@
 
   // ---------- 물폭탄 ----------
   // 맵에 하나씩 나타난다. 주우면 얼마 뒤 떨어진 다른 자리에 다시 생기고, 두 개까지 든다. 던지면 터지며 둘레를 모두 적신다
-  const BOMB = { max: 2, first: 12, regen: 22, r: 4.6, dmg: 170, v: 14 }; let bomb = null, bombT = 0, bombLast = null, bombG = null, flying = [], blasts = [];
+  const BOMB = { max: 2, first: 12, regen: 22, r: 4.6, dmg: 170, v: 14 }; let bomb = null, bombT = 0, bombLast = null, bombG = null, flying = [], blasts = []; const bombMax = () => Sw.on ? Sw.rule.bombs : BOMB.max, bombR = () => Sw.on ? Sw.rule.blast : BOMB.r;   // 너구리굴에서는 더 많이 들고, 더 크게 터진다
   function bombMesh() {
     if (!bombG) { const m = c => G.fogMat(new THREE.MeshBasicMaterial({ color: c })); bombG = [[new THREE.IcosahedronGeometry(0.27, 1), m(0x9a5cff)], [new THREE.SphereGeometry(0.085, 6, 5).translate(-0.1, 0.13, 0.2), m(0xf2e6ff)], [new THREE.ConeGeometry(0.1, 0.16, 7).translate(0, 0.31, 0), m(0x6a2fd0)]]; }
     const g = new THREE.Group(); for (const q of bombG) g.add(new THREE.Mesh(...q)); return g;
@@ -744,29 +745,29 @@
     let best = null, bs = 1e9; for (const e of E) if (!e.legal && e.st !== 'dead' && !(den && dist(e) > sight())) { const x = e.x - P.x, z = e.z - P.z, d = Math.hypot(x, z) || 0.1, c = (x * sn + z * cs) / d; if (d > 18 || c < 0.86 || !W.sees(P.x, P.y + 1.5, P.z, e.x, e.y + e.h * 0.6, e.z)) continue; const k = d + (1 - c) * 60; if (k < bs) { bs = k; best = e; } } return best;
   }
   function throwBomb() {
-    if (!S.bomb || mopT < 0.3) return; S.bomb--; const sn = -Math.sin(P.yaw), cs = -Math.cos(P.yaw), best = aimFoe(sn, cs);
+    if (!S.bomb || mopT < 0.3 && !Sw.on) return; S.bomb--; const sn = -Math.sin(P.yaw), cs = -Math.cos(P.yaw), best = aimFoe(sn, cs);
     const tx = best ? best.x : P.x + sn * 9, tz = best ? best.z : P.z + cs * 9, ty = best ? best.y + 0.3 : P.y, x = P.x + sn * 0.5, y = P.y + 1.5, z = P.z + cs * 0.5, T = clamp(Math.hypot(tx - x, tz - z) / BOMB.v, 0.3, 1.3), g = bombMesh(); g.position.set(x, y, z); scene.add(g);
     flying.push({ g, x, y, z, vx: (tx - x) / T, vz: (tz - z) / T, vy: (ty - y) / T + 7 * T, t: 0 }); play('throw'); rec.vr += 0.9; buzz(20);
   }
   function blast(b) {
-    b.g.removeFromParent(); b.dead = true; const { x, y, z } = b; play('bomb'); rollNear(x, z, BOMB.r, 9); if (den) den.blow = 3; shake = Math.max(shake, 0.9); buzz([50, 20, 90]); slowT = Math.max(slowT, 0.06);
+    b.g.removeFromParent(); b.dead = true; const { x, y, z } = b; play('bomb'); rollNear(x, z, bombR(), 9); if (den) den.blow = 3; shake = Math.max(shake, 0.9); buzz([50, 20, 90]); slowT = Math.max(slowT, 0.06);
     const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), new THREE.MeshBasicMaterial({ color: 0x8fe4ff, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.set(x, y, z); scene.add(m); blasts.push({ m, t: 0 }); FX.splash(x, y + 0.3, z, 0, 1, 0, 26, 2);
     for (let i = 0; i < 46; i++) { const a = R() * 6.283, v = 4 + R() * 7; FX.p(x, y + 0.3, z, Math.sin(a) * v, 2 + R() * 6, Math.cos(a) * v, 0.6 + R() * 0.5, 0.09 + R() * 0.08, 0.7, 0.93, 1, 0.95, 0, 13); }
-    let n = 0; for (const e of [...E]) { if (e.legal || e.st === 'dead' || e.gone) continue; const dx = e.x - x, dz = e.z - z, d = Math.hypot(dx, dz), h = e.y + e.h * 0.5 - y; if (d - e.r > BOMB.r || Math.abs(h) > 3.4 || !W.sees(x, y + 0.5, z, e.x, e.y + e.h * 0.6, e.z)) continue; n++; e.hid = 0; const l = d || 1; hurt(e, BOMB.dmg * (1 - 0.4 * Math.min(1, d / BOMB.r)), dx / l, 0, dz / l, 10, e.x, e.y + e.h * 0.6, e.z, false); if (mode !== 'play') return; }
-    const near = q => Math.hypot(q.x - x, q.z - z) < BOMB.r && Math.abs(q.y - y) < 3; for (const q of [...H.rings, ...H.butts, ...H.globs]) if (near(q.m.position)) { q.dead = true; } for (const c of H.clouds) if (near(c)) c.hp = 0; for (const c of H.spits) if (near(c)) c.hp = 0; if (n > 1) toast('물폭탄! ' + n + '마리 흠뻑', 'good', 1.4);
+    let n = 0; for (const e of [...E]) { if (e.legal || e.st === 'dead' || e.gone) continue; const dx = e.x - x, dz = e.z - z, d = Math.hypot(dx, dz), h = e.y + e.h * 0.5 - y; if (d - e.r > bombR() || Math.abs(h) > 3.4 || !W.sees(x, y + 0.5, z, e.x, e.y + e.h * 0.6, e.z)) continue; n++; e.hid = 0; const l = d || 1; hurt(e, BOMB.dmg * (1 - 0.4 * Math.min(1, d / bombR())), dx / l, 0, dz / l, 10, e.x, e.y + e.h * 0.6, e.z, false); if (mode !== 'play') return; }
+    const near = q => Math.hypot(q.x - x, q.z - z) < bombR() && Math.abs(q.y - y) < 3; for (const q of [...H.rings, ...H.butts, ...H.globs]) if (near(q.m.position)) { q.dead = true; } for (const c of H.clouds) if (near(c)) c.hp = 0; for (const c of H.spits) if (near(c)) c.hp = 0; if (Sw.on) slowT = Math.max(slowT, Sw.hits(n)); else if (n > 1) toast('물폭탄! ' + n + '마리 흠뻑', 'good', 1.4);
   }
   function stepBomb(dt) {
     if (I.bomb) { I.bomb = false; throwBomb(); }
-    if (!bomb && !les && S.bomb < BOMB.max && (bombT -= dt) <= 0) { bombRise(); if (bomb && S.time > 1) tell('bomb0', '보라색 물폭탄이 나타났다! 주우면 던질 수 있습니다'); }
+    if (!bomb && !les && S.bomb < bombMax() && (bombT -= dt) <= 0) { bombRise(); if (bomb && S.time > 1) tell('bomb0', '보라색 물폭탄이 나타났다! 주우면 던질 수 있습니다'); }
     if (bomb) {
       bomb.g.rotation.y += dt * 2; bomb.g.position.y = bomb.y + 0.8 + Math.sin(S.time * 3) * 0.09; bomb.ring.scale.setScalar(1 + Math.sin(S.time * 4) * 0.12);
-      if (S.bomb < BOMB.max && Math.hypot(P.x - bomb.x, P.z - bomb.z) < 1.2 && Math.abs(P.y - bomb.y) < 1.4) { bombOff(); S.bomb = Math.min(BOMB.max, S.bomb + 1); bombT = BOMB.regen; play('pick'); if (told.bomb) toast('물폭탄 ' + S.bomb + '개', 'good', 1.2); else { told.bomb = true; toast('물폭탄! ' + (I.touch ? '보라색 버튼을' : 'G를') + ' 누르면 던진다', 'good', 3.2); nudge('bomb'); } }
+      if (S.bomb < bombMax() && Math.hypot(P.x - bomb.x, P.z - bomb.z) < 1.2 && Math.abs(P.y - bomb.y) < 1.4) { bombOff(); S.bomb = Math.min(bombMax(), S.bomb + 1); bombT = BOMB.regen; play('pick'); if (told.bomb) toast('물폭탄 ' + S.bomb + '개', 'good', 1.2); else { told.bomb = true; toast('물폭탄! ' + (I.touch ? '보라색 버튼을' : 'G를') + ' 누르면 던진다', 'good', 3.2); nudge('bomb'); } }
     }
     for (const b of flying) {
       b.t += dt; const n = Math.ceil(dt * 60) || 1; for (let i = 0; i < n && !b.dead; i++) { const q = dt / n; b.vy -= 14 * q; b.x += b.vx * q; b.y += b.vy * q; b.z += b.vz * q; if (W.overlap(b.x, b.y - 0.15, b.z, 0.12, 0.3) >= 0 || b.t > 0.1 && E.some(e => !e.legal && e.st !== 'dead' && Math.hypot(e.x - b.x, e.z - b.z) < e.r + 0.25 && b.y > e.y - 0.1 && b.y < e.y + e.h)) { b.x -= b.vx * q; b.y = b.y - b.vy * q; b.z -= b.vz * q; blast(b); } else if (b.y < -6 || b.t > 4) { b.dead = true; b.g.removeFromParent(); } }
       if (mode !== 'play') return; b.g.position.set(b.x, b.y, b.z); b.g.rotation.x += dt * 9; if (!b.dead && R() < 0.6) FX.p(b.x, b.y, b.z, 0, 0, 0, 0.3, 0.06, 0.75, 0.9, 1, 0.8, 0, 6);
     } flying = flying.filter(b => !b.dead);
-    for (const b of blasts) { b.t += dt; const k = Math.min(1, b.t / 0.32); b.m.scale.setScalar(0.4 + (1 - (1 - k) ** 2) * BOMB.r); b.m.material.opacity = 0.55 * (1 - k); if (k >= 1) { b.m.removeFromParent(); b.m.geometry.dispose(); b.m.material.dispose(); b.dead = true; } } blasts = blasts.filter(b => !b.dead);
+    for (const b of blasts) { b.t += dt; const k = Math.min(1, b.t / 0.32); b.m.scale.setScalar(0.4 + (1 - (1 - k) ** 2) * bombR()); b.m.material.opacity = 0.55 * (1 - k); if (k >= 1) { b.m.removeFromParent(); b.m.geometry.dispose(); b.m.material.dispose(); b.dead = true; } } blasts = blasts.filter(b => !b.dead);
   }
 
   // ---------- 던지는 스프링클러 ----------
@@ -911,7 +912,7 @@
   }
   function denKill(e) {
     if (den.end) return; if (!den.open && e.T.boss) return denEnd(); if (den.open && den.boss) { if (!e || !e.T.boss) return; denEnd(); for (const o of E) if (o !== e && !o.legal && o.st !== 'dead') later(0.2 + R() * 0.8, () => { if (o.st !== 'dead' && !o.gone && den) kill(o, 0, 0, 3, false, false, true); }); return; }
-    den.killed++; den.best = Math.max(den.best, S.combo); if (Sw.on) Sw.kill(); if (!den.open && den.killed % 25 === 0 && den.killed < den.total) { const f = fans.find(o => !o.on); if (f) { f.on = true; den.fan = f; den.suck = 3; f.lamp.material.color.set(0x4dff7a); play('fan'); shake = Math.max(shake, 0.6); } }
+    den.killed++; den.best = Math.max(den.best, S.combo); if (Sw.on) Sw.kill(e); if (!den.open && den.killed % 25 === 0 && den.killed < den.total) { const f = fans.find(o => !o.on); if (f) { f.on = true; den.fan = f; den.suck = 3; f.lamp.material.color.set(0x4dff7a); play('fan'); shake = Math.max(shake, 0.6); } }
     if (den.open ? den.killed >= den.total : !den.boss && den.killed >= Sw.rule.boss) { den.boss = 1; if (den.open) toast('…점심시간이 끝났나?', 'info', 1.6); later(den.open ? 2.6 : 0.5, denBoss); }
   }
   function denEnd() {
@@ -923,7 +924,7 @@
     const m = den.smoke, want = (0.01 + 0.37 * m ** 1.6) * (den.blow > 0 ? 0.4 : 1); den.fogD += (want - den.fogD) * (dt ? 1 - Math.exp(-2.5 * dt) : 1); den.vis = Math.min(30, 1.9 / den.fogD); G.shared.fogD.value = den.fogD; G.shared.fogM.value = 0.9 + 0.09 * m; G.shared.gain.value = lerp(1.3, 0.62, m); G.shared.fogC.value.copy(fogB).lerp(fogA, Math.min(1, m * 1.3)); for (const r of rays) r.material.opacity = (1 - m) ** 3 * 0.2;
   }
   function stepDen(dt) {
-    const m = den.smoke; den.t -= dt; if (!den.open) { denLook(dt); Sw.step(dt, den); if (den.end && den.killed < den.total && den.t <= 0) { den.t = 0.03; den.killed++; } } else if (den.made < den.total && den.t <= 0 && illegal() < Math.min(PR.crowd[1], PR.crowd[0] + den.killed / 6)) { den.t = 0.8; mob(); }
+    const m = den.smoke; den.t -= dt; if (!den.open) { bombT = extT = oddT = 1e9; denLook(dt); Sw.step(dt, den); if (den.end && den.killed < den.total && den.t <= 0) { den.t = 0.03; den.killed++; } } else if (den.made < den.total && den.t <= 0 && illegal() < Math.min(PR.crowd[1], PR.crowd[0] + den.killed / 6)) { den.t = 0.8; mob(); }
     // 횡단보도에 초록불이 켜질 때마다 큰길에서 한 떼가 건너온다
     if (den.open && !den.boss && den.made < den.total && (den.green -= dt) < 0) { den.green = 13; play('chime'); toast('초록불! 떼로 건너온다', 'bad', 1.6); for (let i = 0; i < 6 && den.made < den.total && illegal() < PR.crowd[1] + 3; i++) mob(false, 'street'); }
     for (const f of fans) { f.v = lerp(f.v, f.on ? 16 : 0, 1 - Math.exp(-1.2 * dt)); f.r.rotation.z -= f.v * dt; }
@@ -958,7 +959,7 @@
   function hud(dt) {
     let near = null; const ps = hyd.map(({ on, at: h }) => { if (!on) return null; const p = proj(h[0], h[1] + 1.75, h[2]); if (!near || p.d < near.d) near = p; return p; }), low = S.water < LOW;
     ps.forEach((p, i) => { const m = marks[i], on = p && p.on && p.d > 2.2 && G.playing; m.style.opacity = on ? (p === near ? 1 : low ? 0.75 : 0.45) : 0; if (on) { m.style.left = p.x + '%'; m.style.top = Math.max(9, p.y) + '%'; m.style.setProperty('--s', clamp(12 / p.d, 0.6, 1.25)); m.lastChild.textContent = p === near ? Math.round(p.d) + 'm' : ''; m.classList.toggle('low', low && p === near); } });
-    for (const [m, q, o] of [[bombM, S.bomb < BOMB.max && bomb, 1.55], [spkM, S.spk < SPK.max && spk, 1.75]]) { const p = q && proj(q.x, q.y + o, q.z), on = p && p.on && p.d > 2 && G.playing; m.style.opacity = on ? 0.9 : 0; if (on) { m.style.left = p.x + '%'; m.style.top = Math.max(9, p.y) + '%'; m.style.setProperty('--s', clamp(11 / p.d, 0.6, 1.1)); } }
+    for (const [m, q, o] of [[bombM, S.bomb < bombMax() && bomb, 1.55], [spkM, S.spk < SPK.max && spk, 1.75]]) { const p = q && proj(q.x, q.y + o, q.z), on = p && p.on && p.d > 2 && G.playing; m.style.opacity = on ? 0.9 : 0; if (on) { m.style.left = p.x + '%'; m.style.top = Math.max(9, p.y) + '%'; m.style.setProperty('--s', clamp(11 / p.d, 0.6, 1.1)); } }
     let ng = null, np = null; if (G.playing) for (const i of items) { if (!i.a.kids) continue; const k = WEAPONS.findIndex(w => w.id === i.kind), p = proj(i.at[0], i.at[1] + 1.9, i.at[2]); if (p.on && !(S.owned[k] && S.left[k] > 95) && (!np || p.d < np.d)) { ng = i; np = p; } } const no = np && np.d > 2; newM.style.opacity = no ? 1 : 0; if (no) { newM.style.left = np.x + '%'; newM.style.top = Math.max(12, np.y) + '%'; newM.style.setProperty('--s', clamp(9 / np.d, 0.7, 1.1)); const k = 'w' + WEAPONS.findIndex(w => w.id === ng.kind); if (newM.firstChild.className !== k) newM.firstChild.className = k; }
     if (nudgeT > 0 && (nudgeT -= dt) <= 0) delete document.body.dataset.nudge;
     if (rackT > 0 && (rackT -= dt) <= 0) show('rack', 'cls', ''); const pr = Ar.press(); show('press', 'cls', G.playing && WEAPONS[S.w].id === 'cooker' ? 'on' + (pr > 0.99 ? ' full' : '') : ''); show('press', '--p', (pr * 100).toFixed(0));
@@ -1010,7 +1011,7 @@
     stepBirds(dt);
     H.step(dt); coughT -= dt; breathT -= dt; haze = Math.max(0, haze - dt * 0.9); if (mode !== 'play') return;
     Ar.step(dt); Gd.step(dt, S.w === GAT && I.fire && S.water >= Gd.W.cost * 0.9); if (mode !== 'play') return; stepItems(dt); stepCans(dt); stepSpit(dt); S.comboT -= dt; if (S.comboT <= 0) S.combo = 0;
-    if (G.TRAIN) stepTrain(dt); stepShow(dt); stepRolls(dt); if (mode !== 'play') return; stepBomb(dt); if (mode !== 'play') return; stepSpk(dt); if (G.SECRET && !found && P.x > G.SECRET.x0 && P.x < G.SECRET.x1 && P.z > G.SECRET.z0 && P.z < G.SECRET.z1) { found = true; S.bomb = Math.max(S.bomb, BOMB.max); play('pick'); toast('숨은 방 발견! 물폭탄 ' + S.bomb + '개', 'good', 2.4); }
+    if (G.TRAIN) stepTrain(dt); stepShow(dt); stepRolls(dt); if (mode !== 'play') return; stepBomb(dt); if (mode !== 'play') return; stepSpk(dt); if (G.SECRET && !found && P.x > G.SECRET.x0 && P.x < G.SECRET.x1 && P.z > G.SECRET.z0 && P.z < G.SECRET.z1) { found = true; S.bomb = Math.max(S.bomb, bombMax()); play('pick'); toast('숨은 방 발견! 물폭탄 ' + S.bomb + '개', 'good', 2.4); }
     if (les) stepLearn(dt, raw); stepTip(dt); stepUp(dt); if (den) stepDen(dt); if (S.air <= 0 && !X.on) return finish('air');
     const st = G.STAGES[S.stage], last = st.waves.length - 1; if (les && !les.op) { X.air(dt, 1); X.haze(P); } if (!les) { X.air(dt, st.fin ? -1 : den ? den.boss ? 1 : 0.55 + 0.45 * den.killed / den.total : S.wave >= last ? 1 : 0.55 + 0.35 * S.wave / Math.max(1, last)); X.haze(P); if (sayT > 0 && (sayT -= dt) <= 0) say(st.say); } if (sayN > 0 && (sayN -= dt) <= 0) $('say').className = ''; if (Rd.on) Rd.step(dt, !!les); if (X.on) { S.air = Math.max(1, S.air); X.step(raw); return; } if (st.fin) return stepHome(dt); if (S.air <= 0) return finish('air');
     if (Go.on) return Go.step(dt);

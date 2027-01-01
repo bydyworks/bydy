@@ -5,9 +5,9 @@
   const G = window.GUGU, T3 = THREE, FX = G.fx, W = G.world, R = Math.random, TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), $ = id => document.getElementById(id);
   // 이 방의 대걸레. cos: 얼마나 옆까지 닿나(-1은 한 바퀴), cd: 다음에 휘두르기까지, time: 화면에서 휘두르는 시간
   const MOP = { dmg: 125, range: 3.3, cos: -0.15, knock: 12, hit: 0.09, cd: 0.36, time: 0.34, reach: 4 }, SPIN = { dmg: 190, range: 4.2, cos: -1, knock: 15, hit: 0.1, cd: 0.52, time: 0.44, reach: 4.4, spin: true };
-  // OPEN: 몇 마리를 끄면 몇 번째 문이 터지나. boss: 두목이 나오는 때. cap: 한꺼번에 나와 있는 수(처음, 가장 많을 때). gap: 나오는 사이(초). pow: 물폭탄 하나가 차는 수
-  const RULE = { first: 14, open: [0, 25, 50, 75], boss: 80, cap: [20, 26], gap: 0.24, rush: 0.11, pow: 16, bowl: 40 };
-  const X = G.swarm = { on: false, rule: RULE, mopC: MOP, n: 0, bowls: 0, swings: 0, pow: 0 }; let c = null, D = null, doors = [], arc = null, t = 0, lastSwing = 9, gz = '', told = false, best = 0, tip = 0;
+  // OPEN: 몇 마리를 끄면 몇 번째 문이 터지나. boss: 두목이 나오는 때. cap: 한꺼번에 나와 있는 수(처음, 가장 많을 때). gap: 나오는 사이(초). pow: 물폭탄 하나가 차는 수. drop: 몇 마리 끌 때마다 소화기나 물폭탄이 떨어지나. bombs: 이 방에서 들 수 있는 물폭탄 수, blast: 터지는 반지름
+  const RULE = { first: 14, open: [0, 25, 50, 75], boss: 80, cap: [20, 26], gap: 0.24, rush: 0.11, pow: 16, bowl: 40, drop: 8, bombs: 4, blast: 5.8 };
+  const X = G.swarm = { on: false, rule: RULE, n: 0, bowls: 0, swings: 0, pow: 0 }; let c = null, D = null, doors = [], arc = null, t = 0, lastSwing = 9, gz = '', told = false, best = 0, tip = 0;
 
   // ---------- 문 ----------
   function paintDoor() {
@@ -30,7 +30,7 @@
     if (d.st === 'knock') {
       const n0 = d.t / 0.3 | 0; d.t += dt; if ((d.t / 0.3 | 0) !== n0 || d.t === dt) { G.audio.at(d.x, d.z, 'bonk', 1.1); dust(d, 4, 1.5); c.shake(0.25); } const k = Math.sin(d.t * 46) * 0.05 * Math.exp(-((d.t % 0.3) * 9)); d.a = Math.abs(k); d.g.position.y = 0; set(d);
       if (d.t > 0.95) { d.st = 'open'; d.t = 0; d.v = 26; d.out = d.n; W.door(d.k, false); G.audio.at(d.x, d.z, 'burst2', 1.2); G.audio.at(d.x, d.z, 'clang', 0.8); dust(d, 26, 9); c.shake(0.85); c.buzz([50, 20, 70]); c.pop(d.x + d.dx * 0.4, 2, d.z + d.dz * 0.4, '쾅!'); }
-    } else if (d.st === 'open') { d.t += dt; const s = Math.min(dt, 0.033); d.v += (-(d.a - 1.75) * 120 - d.v * 9) * s; d.a = Math.max(0, d.a + d.v * s); if (d.a > 1.95) { d.a = 1.95; d.v *= -0.4; } set(d); }
+    } else if (d.st === 'open') { d.t += dt; const s = Math.min(dt, 0.033); d.v += (-(d.a - 2.86) * 90 - d.v * 9) * s; d.a = Math.max(0, d.a + d.v * s); if (d.a > 2.98) { d.a = 2.98; d.v *= -0.35; } set(d); }
   }
   function knock(i, n) { const d = doors[i]; if (!d || d.st !== 'shut') return; d.st = 'knock'; d.t = 0; d.n = n; }
 
@@ -61,13 +61,17 @@
     if (e.t > 0.45 || e.bn > 1 || e.bg > 1) return; const v = Math.hypot(e.vx, e.vz); if (v < 4.5) return;
     for (const o of c.foes()) { const dx = o.x - e.x, dz = o.z - e.z, d = Math.hypot(dx, dz); if (d > e.r + o.r + 0.4 || Math.abs(o.y - e.y) > 1.5 || o.T.boss || o.st === 'drop') continue; e.bn++; o.bg = e.bg + 1; X.bowls++; c.hurt(o, RULE.bowl, e.vx / v, 0, e.vz / v, 8, o.x, o.y + 1, o.z, false, false, true); e.vx *= 0.75; e.vz *= 0.75; G.audio.at(o.x, o.z, 'bonk', 0.7); if (o.st !== 'dead') { o.st = 'hit'; o.t = 0; o.stun = 0.45; } if (e.bn > 1) return; }
   };
-  // 많이 끌수록 물폭탄이 찬다
-  X.kill = () => { X.pow = Math.min(1, X.pow + 1 / RULE.pow); fillPow(); };
-  function fillPow() { if (X.pow < 0.999 || c.S.bomb > 1) return; X.pow = 0; c.S.bomb++; G.audio.play('pick'); c.toast(told ? '물폭탄!' : '물폭탄이 찼다! ' + (G.input.touch ? '보라색 버튼' : 'G'), 'good', told ? 1 : 2.6); if (!told) c.nudge('bomb'); told = true; }
+  // 많이 끌수록 물폭탄이 찬다. 그리고 꺼진 자리에 소화기와 물폭탄이 번갈아 떨어진다(2027-01-02 DY: "소화기랑 물폭탄 자주 나오게, 싹쓸이하는 쾌감")
+  X.kill = e => { X.pow = Math.min(1, X.pow + 1 / RULE.pow); fillPow(); if (++X.due >= RULE.drop && e && !e.T.boss) drop(e); };
+  function drop(e) {
+    const P = c.P, ext = !c.S.owned[2], far = q => !q || Math.hypot(q[0] - P.x, q[1] - P.z) > 5, E = c.ext(), B = c.bomb(), ok = { ext: ext && far(E && [E.at[0], E.at[2]]), bomb: c.S.bomb < RULE.bombs && far(B && [B.x, B.z]) }, k = ok[X.turnD] ? X.turnD : ok.ext ? 'ext' : ok.bomb ? 'bomb' : ''; if (!k) return;
+    const [x0, z0, x1, z1] = D.in; for (const q of [1, 0.8, 0.6, 0.4, 0.2, 0]) { const x = clamp(P.x + (e.x - P.x) * q, x0 + 0.8, x1 - 0.8), z = clamp(P.z + (e.z - P.z) * q, z0 + 0.8, z1 - 0.8); if (W.floorAt(x, z) > 0.1 || W.overlap(x, 0.05, z, 0.45, 1.2) >= 0) continue; X.due = 0; X.turnD = k === 'ext' ? 'bomb' : 'ext'; X.drops++; return c.drop(k, x, z); }
+  }
+  function fillPow() { if (X.pow < 0.999 || c.S.bomb >= RULE.bombs) return; X.pow = 0; c.S.bomb++; G.audio.play('pick'); c.toast(told ? '물폭탄!' : '물폭탄이 찼다! ' + (G.input.touch ? '보라색 버튼' : 'G'), 'good', told ? 1 : 2.6); if (!told) c.nudge('bomb'); told = true; }
 
   // ---------- 떼 ----------
   X.reset = (ctx) => {
-    c = ctx; D = G.SWARM; X.on = !!D; G.input.mash = X.on; if (arc) arc.visible = false; $('bomb').classList.remove('gauge'); if (!X.on) { X.mopC = null; return; } if (!doors.length) build(); X.mopC = MOP; X.n = X.bowls = X.swings = X.pow = 0; t = 0; lastSwing = 9; best = tip = 0; gz = ''; told = false;
+    c = ctx; D = G.SWARM; X.on = !!D; G.input.mash = X.on; if (arc) arc.visible = false; $('bomb').classList.remove('gauge'); if (!X.on) { X.mopC = null; return; } if (!doors.length) build(); X.mopC = MOP; X.n = X.bowls = X.swings = X.pow = X.drops = 0; X.due = RULE.drop - 5; X.turnD = 'ext'; t = 0; lastSwing = 9; best = tip = 0; gz = ''; told = false;
     for (const d of doors) { d.st = 'shut'; d.t = d.a = d.v = d.out = 0; set(d); W.door(d.k, true); } X.next = 0; X.cool = 0; X.turn = 0;
   };
   X.best = () => best;
