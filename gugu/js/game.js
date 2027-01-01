@@ -43,7 +43,7 @@
   // ---------- 비둘기 ----------
   const later = (t, fn) => jobs.push({ t, fn }), vary = (a, b) => 1 + (R() * 2 - 1) * a + (b || 0);
   function spawn(zone, type, drop) {
-    const T = TYPES[type], z = G.ZONES[zone], used = E.map(e => e.home), spots = z.filter(q => !used.some(u => Math.hypot(u[0] - q[0], u[1] - q[1]) < 1)), q = (spots.length ? spots : z)[R() * (spots.length || z.length) | 0];
+    const T = G.typeOf(type, S.stage), z = G.ZONES[zone], used = E.map(e => e.home), spots = z.filter(q => !used.some(u => Math.hypot(u[0] - q[0], u[1] - q[1]) < 1)), q = (spots.length ? spots : z)[R() * (spots.length || z.length) | 0];
     // 같은 캐릭터라도 키, 덩치, 머리, 배가 조금씩 다르다
     const k = T.boss ? 0 : 1, sh = T.shape, s = T.s * vary(0.07 * k), wd = sh[0] * vary(0.09 * k), hh = sh[1] * vary(0.05 * k), hd = sh[2] * vary(0.09 * k), be = sh[3] + R() * 0.14 * k;
     const y = zone === 'booth' ? 0.62 : W.floorAt(q[0], q[1]), e = { x: q[0], y: y + (drop ? 15 + R() * 5 : 0), z: q[1], vx: 0, vy: 0, vz: 0, r: 0.34 * Math.min(1.7, s * wd), h: 1.8 * s * hh * (1 + (hd - 1) * 0.18), s, T, type, hp: T.hp, home: q, st: drop ? 'drop' : 'smoke', t: R() * 3, dir: R() * 6.3, yaw: R() * 6.3, cool: 1 + R() * 2.4, alert: false, flash: 0, wet: 0, spT: 2 + R() * 9, puff: R(), stun: 0, sog: 0, zc: 0, zp: 0, hid: 0, gh: 0, vn: R() * 2 | 0, regen: 0, phase: 0, side: 0, sd: 1 };
@@ -209,7 +209,7 @@
   const T9 = e => e.T.hp * 0.5;
   function strike(e, d) {
     if (e.T.still && e.z > P.z + 0.6) { e.st = 'rest'; e.t = 0; return; }   // 뿜으려던 사이에 지나쳤으면 등 뒤에서는 쏘지 않는다
-    const ld = brainy(e.T) && (e.plan === 'lunge' || R() < 0.6) ? clamp(d / (e.plan === 'lunge' ? 12 : 8), 0, 0.9) * 0.6 : 0, by = Math.atan2(P.x + P.vx * ld - e.x, P.z + P.vz * ld - e.z), D = e.T.boss ? 9 : e.T.helper ? 4 : PR.dmg[S.stage], V = e.T.boss ? 8 : PR.speed[S.stage], at = () => { e.a.mouth(tmp); if (e.low) tmp.y = e.y + 1.3; return tmp.clone(); }, o = { dmg: D, from: e, big: e.T.boss ? 1.7 : 1 };
+    const ld = brainy(e.T) && (e.plan === 'lunge' || R() < 0.6) ? clamp(d / (e.plan === 'lunge' ? 12 : 8), 0, 0.9) * 0.6 : 0, by = Math.atan2(P.x + P.vx * ld - e.x, P.z + P.vz * ld - e.z), D = e.T.boss ? 9 : e.T.helper ? 4 : PR.dmg[S.stage], V = PR.speed[S.stage] + (e.T.boss ? 0.5 : 0), at = () => { e.a.mouth(tmp); if (e.low) tmp.y = e.y + 1.3; return tmp.clone(); }, o = { dmg: D, from: e, big: e.T.boss ? 1.7 : 1 };
     if (e.T.still) Cr.blow(e, by); e.st = 'rest'; e.t = 0; if (e.plan !== 'mist') e.hid = 0; const lead = () => [P.x + P.vx * 0.45 + (R() - 0.5), P.z + P.vz * 0.45 + (R() - 0.5)];
     switch (e.plan) {
       case 'hop': for (let i = 0; i < 2; i++) later(i * 0.26, () => { if (e.st !== 'dead' && e.st !== 'hit' && e.st !== 'zap') { playE(e, 'ring'); H.ring(at(), Math.atan2(P.x - e.x, P.z - e.z), V + 0.5, { ...o, dmg: 5 }); } }); break;
@@ -1095,7 +1095,7 @@
     }
   }
   function weird() { if (!(G.tick & 3) && X.mk > -0.2) for (const o of decor) if (o.visible && R() < 0.35) { const t = o.userData.top; FX.p(t.x, t.y + o.position.y, t.z, 1 + R(), 2 + R(), R() - 0.5, 4, o.userData.r * 1.6, 0.45, 0.42, 0.4, 0.55, 1, 0, 1.6); } if (S.stage === 4 && mode === 'play' && R() < 0.35) FX.p(P.x + (R() - 0.5) * 22, P.y + R() * 5, P.z + (R() - 0.5) * 22, R() - 0.5, 0.7 + R(), R() - 0.5, 2.4, 0.05, 1, 0.45, 0.1, 0.9, 0, -0.1); }
-  G.dbg = { S, P, loadStage, stageGo, run, spawn, kill, fire, WEAPONS, finish, get mode() { return mode; }, get rings() { return H.rings; }, H, hurt, begin, swing, story, get pend() { return pend; }, get den() { return den; }, get les() { return les; }, get bomb() { return bomb; }, get flying() { return flying; }, bombRise, startLearn, get train() { return train; }, get show() { return { fount, mics }; }, get hyd() { return hyd; }, guns, tell: () => told, mob, denBoss, get boss() { return boss; }, get rolls() { return rolls; }, get dead() { return S.air <= 0; }, get ready() { return ready; }, nextWave, rd, cam };
+  G.dbg = { S, P, loadStage, stageGo, run, spawn, kill, fire, WEAPONS, finish, get mode() { return mode; }, get rings() { return H.rings; }, H, hurt, begin, swing, story, get pend() { return pend; }, get den() { return den; }, get les() { return les; }, get bomb() { return bomb; }, get items() { return items; }, get flying() { return flying; }, bombRise, startLearn, get train() { return train; }, get show() { return { fount, mics }; }, get hyd() { return hyd; }, guns, tell: () => told, mob, denBoss, get boss() { return boss; }, get rolls() { return rolls; }, get dead() { return S.air <= 0; }, get ready() { return ready; }, nextWave, rd, cam };
   requestAnimationFrame(t => { last = t; frame(t); });
   boot().catch(e => { G.fail('불러오지 못했습니다'); console.error(e); });
 })();
