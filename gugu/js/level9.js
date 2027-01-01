@@ -50,7 +50,7 @@
   G.TABLES = []; G.PROPS = []; G.TREES = []; G.LAMPS = []; G.CARS = []; G.LEGAL = []; G.BRUSHES = B; G.SIZE = [W, D]; G.CAM = [CX, CZ, 6.4, 4.4, 2.3, CZ]; G.FLOW = true; G.START = { x: CX, y: 0, z: 17.4, yaw: 0 };
   G.RAYS = WIN.map(x => [x + 1.05, 2.9, Z0 + 0.1]); G.FANS = [[11.9, 2.72, Z0 + 0.06, 0], [X1 - 0.06, 2.6, 15.2, -Math.PI / 2], [X0 + 0.06, 2.6, 9.2, Math.PI / 2], [20.4, 2.72, Z1 - 0.06, Math.PI]];
   G.HYDRANTS = [[4.9, 0, 9.4], [27.1, 0, 9.6], [4.9, 0, 15], [27.1, 0, 14.6], [13.9, 0, 5], [18.6, 0, 5], [12.6, 0, 19], [19.4, 0, 19]];
-  G.SPOTS = { rifle: [CX, 0, 14.6], ext: [13, 0, 12], candy: [] };
+  G.SPOTS = { ext: [13, 0, 12], candy: [] };
   const clear = (x, z) => !B.some(b => !b.ghost && !b.door && b.max[1] > 0.1 && b.min[1] < 1.8 && x + 0.6 > b.min[0] && x - 0.6 < b.max[0] && z + 0.6 > b.min[2] && z - 0.6 < b.max[2]), den = []; for (let x = 5; x <= 27; x += 2.2) for (let z = 5; z <= 19; z += 1.75) if (clear(x, z)) den.push([x, z]);
   G.ZONES = { den };
   // 문마다: 번호, 문 앞 자리, 안쪽을 보는 쪽(dx, dz), 복도 안에서 나오는 자리들

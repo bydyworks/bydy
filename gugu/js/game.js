@@ -467,24 +467,28 @@
     for (let i = 0; i < 2; i++) FX.p(m.x, m.y, m.z, ax * 3 + (R() - 0.5) * 2, ay * 3 + (R() - 0.3) * 2, az * 3 + (R() - 0.5) * 2, 0.2, 0.1, 0.9, 0.98, 1, 0.4, 1, 0, 1.6);
   }
   // 다 쓴 일회용은 던져 버린다. 소화기는 쓰던 총으로, 새 물총은 기본 물총으로 돌아간다
-  let cans = [], extT = 0, extLast = null; const EXT = { first: 20, regen: 32 };
+  let cans = [];
   function dropCan(i = 2) {
-    const w = WEAPONS[i]; S.owned[i] = false; S.left[i] = 0; if (w.can) extT = EXT.regen; S.w = nextW = w.can && can(preW) ? preW : baseGun(); swapT = 0.15; I.fire = false; autoT = 0; cd = 0.35; const a = new G.Actor(w.id); a.mesh.scale.setScalar(1.1); if (w.odd) rack(); a.mesh.position.copy(eye).addScaledVector(fwd, 0.7).addScaledVector(up, -0.3); scene.add(a.mesh); cans.push({ a, vx: right.x * 3.2 + fwd.x * 3, vy: 3.4, vz: right.z * 3.2 + fwd.z * 3, t: 0, n: 0 });
+    const w = WEAPONS[i]; S.owned[i] = false; S.left[i] = 0; S.w = nextW = w.can && can(preW) ? preW : baseGun(); swapT = 0.15; I.fire = false; autoT = 0; cd = 0.35; const a = new G.Actor(w.id); a.mesh.scale.setScalar(1.1); if (w.odd) rack(); a.mesh.position.copy(eye).addScaledVector(fwd, 0.7).addScaledVector(up, -0.3); scene.add(a.mesh); cans.push({ a, vx: right.x * 3.2 + fwd.x * 3, vy: 3.4, vz: right.z * 3.2 + fwd.z * 3, t: 0, n: 0 });
     play('throw'); toast(w.can ? '소화기를 다 뿜었다!' : '다 썼다! ' + (S.w === GAT ? '기관총' : '기본 물총') + '으로', 'info', 1.4);
   }
   function stepCans(dt) {
     for (const c of cans) { const p = c.a.mesh.position; c.t += dt; c.vy -= 14 * dt; p.x += c.vx * dt; p.y += c.vy * dt; p.z += c.vz * dt; c.a.mesh.rotation.x += dt * 9 * (c.n ? 0.4 : 1); c.a.mesh.rotation.z += dt * 5 * (c.n ? 0.3 : 1); const f = W.floorAt(p.x, p.z, p.y + 0.6) + 0.12; if (p.y < f && c.vy < 0 && f > -5) { p.y = f; c.vy *= -0.4; c.vx *= 0.5; c.vz *= 0.5; if (c.n++ < 2) play('clang'); } G.lightAt(p.x, p.z, lit); c.a.u.lit.value.set(lit[0] + 0.25, lit[1] + 0.25, lit[2] + 0.25); if (c.t > 2.4) { c.a.free(); c.gone = true; } } cans = cans.filter(c => !c.gone);
-    if (!les && !S.owned[2] && !items.some(i => i.kind === 'ext') && (extT -= dt) <= 0) { const q = freeSpot(extLast); if (!q) extT = 1; else { extLast = q; item('ext', [q[0], W.floorAt(q[0], q[1]), q[1]]); extT = EXT.regen; tell('ext0', '빨간 소화기가 나타났다! 한 통이지만 아주 세다'); } }
     stepOdds(dt);
   }
-  // 새 물총은 처음 나온 단계부터 계속 나온다(DY). 지금까지 나온 종류가 번갈아, 하나 집으면 얼마 뒤 다른 자리에 또 나타난다
-  const ODD = { max: 2, first: 3, regen: 12 }; let oddL = [], oddQ = [], oddT = 0, oddLast = null;
+  // 맵에서 줍는 일회용(새 물총 셋과 소화기)은 종류마다 따로 센다. 몇 초에 하나꼴인지는 단계마다 다르다(cast.js의 G.DROPS). 단계가 시작되고 곧 하나는 꼭 나오고, 한꺼번에 둘까지 놓인다
+  const ODD = { max: 2, first: 7, gap: 5 }; let oddQ = [], oddT = 0, oddLast = null, drop = null;
+  function dropReset(D) {
+    drop = D; oddT = 0; oddLast = null; oddQ = D ? [3, 5, 4, 2].map(i => ({ i, t: 8 + D[i] * R() })) : []; if (D) oddQ.reduce((a, b) => b.t < a.t ? b : a).t = ODD.first;
+    bombT = D ? D.bomb * 0.4 : 1e9; spkT = D ? 5 + D.spk * R() : 1e9;
+  }
   // 지하철역에서는 열차가 서 있으면 못 건너가니 선로 이쪽에만 놓는다
   function stepOdds(dt) {
-    if (les || !oddL.length) return; if (Rd.on) items = items.filter(i => !i.a.kids || Rd.inside(i.at[2]) || i.at[2] < P.z || (i.a.free(), false));   // 연기 벽이 지나간 것은 앞쪽에 다시 나온다
-    const live = items.filter(i => i.a.kids); if (live.length >= Math.min(ODD.max, oddL.length) || (oddT -= dt) > 0) return; oddT = ODD.regen;
-    if (!oddQ.length) oddQ = oddL.slice().sort(() => R() - 0.5); const ok = i => !live.some(q => q.kind === WEAPONS[i].id), k = Math.max(0, oddQ.findIndex(i => ok(i) && !S.owned[i])), i = oddQ.splice(k, 1)[0]; if (!ok(i)) return void (oddT = 0);
-    let q = null; for (let n = 0; n < 6; n++) { const t = freeSpot(oddLast); if (t && !(G.MAP === 'sub' && t[1] < G.TRAIN.edge) && !items.some(o => Math.hypot(o.at[0] - t[0], o.at[2] - t[1]) < 2.5)) q = q && facingAt(q) >= facingAt(t) ? q : t; } if (!q) return void (oddT = 1); oddLast = q; item(WEAPONS[i].id, [q[0], W.floorAt(...q), q[1]]); A.at(q[0], q[1], 'pick');
+    if (les || tip || !drop) return; if (Rd.on) items = items.filter(i => Rd.inside(i.at[2]) || i.at[2] < P.z || (i.a.free(), oddQ.find(q => WEAPONS[q.i].id === i.kind).t = 0, false));   // 연기 벽이 지나간 것은 앞쪽에 다시 나온다
+    oddT -= dt; const free = oddQ.filter(q => guns[q.i] && !S.owned[q.i] && !items.some(i => i.kind === WEAPONS[q.i].id)); for (const q of free) q.t -= dt;
+    if (items.length >= ODD.max || oddT > 0 || !free.length) return; const n = free.reduce((a, b) => b.t < a.t ? b : a); if (n.t > 0) return;
+    let q = null; for (let k = 0; k < 6; k++) { const t = freeSpot(oddLast); if (t && !(G.MAP === 'sub' && t[1] < G.TRAIN.edge) && !items.some(o => Math.hypot(o.at[0] - t[0], o.at[2] - t[1]) < 2.5)) q = q && facingAt(q) >= facingAt(t) ? q : t; } if (!q) return void (oddT = 1);
+    oddLast = q; oddT = ODD.gap; n.t = drop[n.i] * (0.7 + R() * 0.6); item(WEAPONS[n.i].id, [q[0], W.floorAt(...q), q[1]]); A.at(q[0], q[1], 'pick'); if (n.i === 2) tell('ext0', '빨간 소화기가 나타났다! 한 통이지만 아주 세다');
   }
   const facingAt = q => { const x = q[0] - P.x, z = q[1] - P.z; return (-Math.sin(P.yaw) * x - Math.cos(P.yaw) * z) / (Math.hypot(x, z) || 1); };   // 보고 있는 쪽이면 1
   let flashV = 0, hitKind = '';
@@ -726,7 +730,7 @@
 
   // ---------- 물폭탄 ----------
   // 맵에 하나씩 나타난다. 주우면 얼마 뒤 떨어진 다른 자리에 다시 생기고, 두 개까지 든다. 던지면 터지며 둘레를 모두 적신다
-  const BOMB = { max: 2, first: 12, regen: 22, r: 4.6, dmg: 170, v: 14 }; let bomb = null, bombT = 0, bombLast = null, bombG = null, flying = [], blasts = [];
+  const BOMB = { max: 2, r: 4.6, dmg: 170, v: 14 }; let bomb = null, bombT = 0, bombLast = null, bombG = null, flying = [], blasts = [];
   function bombMesh() {
     if (!bombG) { const m = c => G.fogMat(new THREE.MeshBasicMaterial({ color: c })); bombG = [[new THREE.IcosahedronGeometry(0.27, 1), m(0x9a5cff)], [new THREE.SphereGeometry(0.085, 6, 5).translate(-0.1, 0.13, 0.2), m(0xf2e6ff)], [new THREE.ConeGeometry(0.1, 0.16, 7).translate(0, 0.31, 0), m(0x6a2fd0)]]; }
     const g = new THREE.Group(); for (const q of bombG) g.add(new THREE.Mesh(...q)); return g;
@@ -738,7 +742,7 @@
     bombLast = at; const g = bombMesh(), ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.68, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xc9a2ff, transparent: true, opacity: 0.85, depthWrite: false })), y = W.floorAt(at[0], at[1]); g.position.set(at[0], y + 0.8, at[1]); ring.position.set(at[0], y + 0.05, at[1]); scene.add(g, ring); bomb = { g, ring, x: at[0], y, z: at[1] };
   }
   function bombOff() { if (bomb) { bomb.g.removeFromParent(); bomb.ring.removeFromParent(); bomb = null; } }
-  function bombReset() { bombOff(); for (const b of flying) b.g.removeFromParent(); for (const b of blasts) b.m.removeFromParent(); flying = []; blasts = []; bombT = BOMB.first; bombLast = null; I.bomb = false; }
+  function bombReset() { bombOff(); for (const b of flying) b.g.removeFromParent(); for (const b of blasts) b.m.removeFromParent(); flying = []; blasts = []; bombLast = null; I.bomb = false; }
   // 던질 때 노리는 비둘기: 보는 쪽에서 가깝고 가운데에 있는 놈
   function aimFoe(sn, cs) {
     let best = null, bs = 1e9; for (const e of E) if (!e.legal && e.st !== 'dead' && !(den && dist(e) > sight())) { const x = e.x - P.x, z = e.z - P.z, d = Math.hypot(x, z) || 0.1, c = (x * sn + z * cs) / d; if (d > 18 || c < 0.86 || !W.sees(P.x, P.y + 1.5, P.z, e.x, e.y + e.h * 0.6, e.z)) continue; const k = d + (1 - c) * 60; if (k < bs) { bs = k; best = e; } } return best;
@@ -760,7 +764,7 @@
     if (!bomb && !les && S.bomb < BOMB.max && (bombT -= dt) <= 0) { bombRise(); if (bomb && S.time > 1) tell('bomb0', '보라색 물폭탄이 나타났다! 주우면 던질 수 있습니다'); }
     if (bomb) {
       bomb.g.rotation.y += dt * 2; bomb.g.position.y = bomb.y + 0.8 + Math.sin(S.time * 3) * 0.09; bomb.ring.scale.setScalar(1 + Math.sin(S.time * 4) * 0.12);
-      if (S.bomb < BOMB.max && Math.hypot(P.x - bomb.x, P.z - bomb.z) < 1.2 && Math.abs(P.y - bomb.y) < 1.4) { bombOff(); S.bomb = Math.min(BOMB.max, S.bomb + 1); bombT = BOMB.regen; play('pick'); if (told.bomb) toast('물폭탄 ' + S.bomb + '개', 'good', 1.2); else { told.bomb = true; toast('물폭탄! ' + (I.touch ? '보라색 버튼을' : 'G를') + ' 누르면 던진다', 'good', 3.2); nudge('bomb'); } }
+      if (S.bomb < BOMB.max && Math.hypot(P.x - bomb.x, P.z - bomb.z) < 1.2 && Math.abs(P.y - bomb.y) < 1.4) { bombOff(); S.bomb = Math.min(BOMB.max, S.bomb + 1); bombT = drop ? drop.bomb : 1e9; play('pick'); if (told.bomb) toast('물폭탄 ' + S.bomb + '개', 'good', 1.2); else { told.bomb = true; toast('물폭탄! ' + (I.touch ? '보라색 버튼을' : 'G를') + ' 누르면 던진다', 'good', 3.2); nudge('bomb'); } }
     }
     for (const b of flying) {
       b.t += dt; const n = Math.ceil(dt * 60) || 1; for (let i = 0; i < n && !b.dead; i++) { const q = dt / n; b.vy -= 14 * q; b.x += b.vx * q; b.y += b.vy * q; b.z += b.vz * q; if (W.overlap(b.x, b.y - 0.15, b.z, 0.12, 0.3) >= 0 || b.t > 0.1 && E.some(e => !e.legal && e.st !== 'dead' && Math.hypot(e.x - b.x, e.z - b.z) < e.r + 0.25 && b.y > e.y - 0.1 && b.y < e.y + e.h)) { b.x -= b.vx * q; b.y = b.y - b.vy * q; b.z -= b.vz * q; blast(b); } else if (b.y < -6 || b.t > 4) { b.dead = true; b.g.removeFromParent(); } }
@@ -771,19 +775,19 @@
 
   // ---------- 던지는 스프링클러 ----------
   // 물폭탄처럼 맵에 하나씩 나타나 줍고 던진다(2027-01-02 DY 요청). 먹자골목에서 처음 나오고 그 뒤 모든 단계에 나온다. 떨어진 뒤의 움직임은 arms.js
-  const SPK = { max: 2, first: 8, regen: 25 }; let spk = null, spkOn = false, spkT = 0, spkLast = null; const spkRG = new THREE.RingGeometry(0.5, 0.68, 20).rotateX(-Math.PI / 2), spkRM = new THREE.MeshBasicMaterial({ color: 0x7be07a, transparent: true, opacity: 0.85, depthWrite: false });
+  const SPK = { max: 2 }; let spk = null, spkOn = false, spkT = 0, spkLast = null; const spkRG = new THREE.RingGeometry(0.5, 0.68, 20).rotateX(-Math.PI / 2), spkRM = new THREE.MeshBasicMaterial({ color: 0x7be07a, transparent: true, opacity: 0.85, depthWrite: false });
   function spkRise(at) {
     if (!at && !(at = freeSpot(spkLast))) return void (spkT = 1);
     spkLast = at; const ring = new THREE.Mesh(spkRG, spkRM), y = W.floorAt(at[0], at[1]); ring.position.set(at[0], y + 0.05, at[1]); scene.add(ring); spk = { a: Ar.spkProp(), ring, x: at[0], y, z: at[1], t: 0 };
   }
   function spkOff() { if (spk) { spk.a.free(); spk.ring.removeFromParent(); spk = null; } }
-  function spkReset(on) { spkOff(); spkOn = on; spkT = SPK.first; spkLast = null; I.spk = false; }
+  function spkReset() { spkOff(); spkLast = null; I.spk = false; }
   function throwSpk() { const sn = -Math.sin(P.yaw), cs = -Math.cos(P.yaw); if (!S.spk || mopT < 0.3 || !Ar.cast(sn, cs, aimFoe(sn, cs))) return; S.spk--; rec.vr += 0.9; }
   function stepSpk(dt) {
     if (I.spk) { I.spk = false; throwSpk(); } if (spk && Rd.on && !Rd.inside(spk.z) && spk.z > P.z) { spkOff(); spkT = 0; }   // 연기 벽이 지나간 것은 앞쪽에 다시 나온다
     if (!spk && spkOn && !les && S.spk < SPK.max && (spkT -= dt) <= 0) { spkRise(); if (spk) tell('spk0', '초록색 스프링클러가 나타났다! 주우면 던질 수 있습니다'); } if (!spk) return;
     spk.t += dt; G.lightAt(spk.x, spk.z, lit); spk.a.set(spk.x, spk.y + 0.5 + Math.sin(S.time * 3) * 0.08, spk.z, spk.t * 4, lit); spk.ring.scale.setScalar(1 + Math.sin(S.time * 4) * 0.12);
-    if (S.spk < SPK.max && Math.hypot(P.x - spk.x, P.z - spk.z) < 1.2 && Math.abs(P.y - spk.y) < 1.4) { spkOff(); S.spk++; spkT = SPK.regen; play('pick'); if (told.spk) toast('스프링클러 ' + S.spk + '개', 'good', 1.2); else { told.spk = true; toast('스프링클러! ' + (I.touch ? '초록색 버튼을' : 'R을') + ' 누르면 던진다', 'good', 3.2); nudge('spk'); } }
+    if (S.spk < SPK.max && Math.hypot(P.x - spk.x, P.z - spk.z) < 1.2 && Math.abs(P.y - spk.y) < 1.4) { spkOff(); S.spk++; spkT = drop ? drop.spk : 1e9; play('pick'); if (told.spk) toast('스프링클러 ' + S.spk + '개', 'good', 1.2); else { told.spk = true; toast('스프링클러! ' + (I.touch ? '초록색 버튼을' : 'R을') + ' 누르면 던진다', 'good', 3.2); nudge('spk'); } }
   }
 
   // ---------- 튜토리얼 ----------
@@ -881,7 +885,7 @@
   function endLearn() {
     const tale = les.tale; learnOff(); noFoe(); H.clear(); opt.tut = false; opt.tv = TV; keep(); $('ot').textContent = '튜토리얼 끔'; taught = true;
     Object.assign(S, { air: 100, water: 100, time: 0, total: 0, killed: 0, shots: 0, hits: 0, combo: 0 }); quiet = 0; fount.on = 0; fount.t = 7; for (const j of fount.jets) j.visible = false; if (hydT.length || hyd.some(h => h.on)) hydFillUp(); else hydStart();
-    bombReset(); extT = EXT.first; wave(true); play('wave'); card('이제 진짜다!', '연기를 피해라. 깎인 숫자는 다시 차지 않는다'); if (tale) later(0.7, () => say(tale));
+    bombReset(); dropReset(G.DROPS[FIRST]); wave(true); play('wave'); card('이제 진짜다!', '연기를 피해라. 깎인 숫자는 다시 차지 않는다'); if (tale) later(0.7, () => say(tale));
   }
   // 오프닝을 건너뛴 손가락이 한 번 더 닿아 튜토리얼까지 넘겨 버리지 않게 잠깐 막는다
   G.skipLearn = () => { if (tip && G.playing) return tipOff(); if (!les || !G.playing) return; if (les.op) Op.end(true); else if (performance.now() - les.t0 > 600) endLearn(); };
@@ -1073,7 +1077,7 @@
     for (const q of items) q.a.free(); items = []; hydOff(); Object.assign(P, { x: 30, z: 7.6, y: 0, yaw: Math.PI }); eyeY = P.y; X.mk = -1; X.bow(P, 0.34); A.bright(true); home = { at: doors, t: 0, b: 0, all: 0 }; ready2(); toast('맑아진 집 앞', 'good', 2.4);
   }
   function stepHome(dt) {
-    X.mk = -1; bombT = extT = 1e9; spkOn = false; oddL = []; if (!home) return; home.all += dt; if ((home.b -= dt) < 0 && birds.length < 12) { home.b = 0.5 + R() * 0.7; const a = P.yaw + Math.PI + (R() - 0.5) * 1.6, d = 6 + R() * 12, x = clamp(P.x + Math.sin(a) * d, 2, 50), z = clamp(P.z + Math.cos(a) * d, 2, 40); bird(x, W.floorAt(x, z) + 0.2, z, a + R() - 0.5); if (R() < 0.3) play('wings'); }
+    X.mk = -1; dropReset(null); if (!home) return; home.all += dt; if ((home.b -= dt) < 0 && birds.length < 12) { home.b = 0.5 + R() * 0.7; const a = P.yaw + Math.PI + (R() - 0.5) * 1.6, d = 6 + R() * 12, x = clamp(P.x + Math.sin(a) * d, 2, 50), z = clamp(P.z + Math.cos(a) * d, 2, 40); bird(x, W.floorAt(x, z) + 0.2, z, a + R() - 0.5); if (R() < 0.3) play('wings'); }
     if (home.t) { Op.homeStep(P, dt); if ((home.t += dt) > 5) { home = null; Op.homeEnd(); $('word').className = ''; Object.assign(P, { x: 30, z: 40.4, yaw: 0, pitch: 0 }); view(0); finish('clear'); } return; }
     if (Math.hypot(P.x - home.at[0], P.z - home.at[2]) < 2.2) { home.t = 0.01; Op.homeward(P); play('win'); say('다녀왔습니다!'); $('word').textContent = '집 도착!'; $('word').className = 'on'; for (let i = 0; i < 6; i++) { const x = 25 + R() * 10; bird(x, 0.3, 30 + R() * 4, R() * 6.3); } }
   }
@@ -1081,15 +1085,14 @@
   async function loadStage(i, show) {
     mode = 'load'; S.stage = i; S.wave = 0; S.air = 100; const st = G.STAGES[i]; $('load').classList.remove('hidden'); $('loadT').textContent = st.name + ' 준비 중'; clearAll(); Go.off(); den = null; home = null; $('den').classList.add('hidden'); $('combo').className = ''; W.use(st.map || 'town'); mapInit(); A.room(st.air || st.map); G.shared.gain.value = 1; G.shared.fogM.value = 0.9;
     const bar = p => { $('loadF').className = ''; $('loadF').style.width = p * 100 + '%'; }, more = G.stageModels(i, bar); if (more) { bar(0); await more; }
-    // 이 단계까지 나온 새 물총의 모양을 연다. 이번에 처음 나오는 총은 시작 자리 앞에 놓는다
     for (const k of ONE) if (!(S.left[k] > 0)) S.owned[k] = false;   // 마지막 한 발을 쏘자마자 단계가 끝났으면 여기서 버린다
-    const spkIn = !show && !st.special && G.ORDER.indexOf(i) >= G.ORDER.indexOf(Ar.SPK);   // 던지는 스프링클러가 나오는 단계인가
-    const fresh1 = show ? 0 : Ar.NEW[i]; oddL = show ? [] : Ar.upto(i); oddQ = []; oddLast = null; oddT = fresh1 ? ODD.regen : ODD.first; if (!show) { await Ar.load([...S.owned.keys()].filter(k => S.owned[k]).concat(oddL)); { const m = MAIN(i), up = m === GAT && st.special && !S.owned[GAT]; S.owned[1] = m === 1 || up; S.owned[GAT] = m === GAT && !up; upT = up ? 0.6 : 0; if (m === GAT) await Gd.load(); } if (spkIn || S.spk) await Ar.spkLoad(); }
+    // 줍는 것의 모양은 첫 단계에서만 기다리지 않고 뒤에서 연다(첫 시작이 늦어지지 않게). 다 열린 것부터 나온다
+    if (!show) { const all = Promise.all([Ar.load([3, 4, 5]), Ar.spkLoad().then(() => { spkOn = true; })]); if (i !== G.ORDER[0]) await all; { const m = MAIN(i), up = m === GAT && st.special && !S.owned[GAT]; S.owned[1] = m === 1 || up; S.owned[GAT] = m === GAT && !up; upT = up ? 0.6 : 0; if (m === GAT) await Gd.load(); } }
     if (G.gfx.want === undefined) G.gfx.start(opt.q); const art = G.gfx.ready(st.map); await W.bake(st, bar); await art; G.shared.fogC.value.set(st.fog); G.shared.fogD.value = st.dens; setSky(st.sky); X.reset(st); G.sky = skyM; G.gfx.enter(st);
-    if (!st.open) spawnLegal(); S.time = 0; quiet = noiseT = smearT = 0; mopT = 9; mopHit = true; ungoo(true); spitG = 4; stuck = false; S.spitN = S.spitC = 0; flowT = 0; found = false; trainReset(); showReset(); Rd.reset(roadC); Sw.reset(st.special ? swarmC : null); bombReset(); spkReset(spkIn); if (Sw.on) bombT = 1e9; 
-    hydReset(); sayT = 0; $('say').className = ''; if (show) X.mk = 0; else { sayT = st.say ? 1.1 : 0; if (st.den) denStart(st); else if (st.goal) Go.start(goalC, st); else wave(); } extLast = null; extT = EXT.first; if (i !== G.ORDER[0] && !S.owned[2] && G.SPOTS.ext) item('ext', G.SPOTS.ext); for (const o of decor) { o.visible = (st.strange || 0) >= o.userData.lv; o.position.y = G.VOID ? -6 : 0; }
+    if (!st.open) spawnLegal(); S.time = 0; quiet = noiseT = smearT = 0; mopT = 9; mopHit = true; ungoo(true); spitG = 4; stuck = false; S.spitN = S.spitC = 0; flowT = 0; found = false; trainReset(); showReset(); Rd.reset(roadC); Sw.reset(st.special ? swarmC : null); bombReset(); spkReset(); dropReset(show ? null : G.DROPS[i]);
+    hydReset(); sayT = 0; $('say').className = ''; if (show) X.mk = 0; else { sayT = st.say ? 1.1 : 0; if (st.den) denStart(st); else if (st.goal) Go.start(goalC, st); else wave(); } for (const o of decor) { o.visible = (st.strange || 0) >= o.userData.lv; o.position.y = G.VOID ? -6 : 0; }
     for (const p of props) { if (p.m !== G.MAP) continue; G.lightAt(p.at[0], p.at[1], lit); p.a.u.lit.value.set(lit[0] + 0.1, lit[1] + 0.1, lit[2] + 0.1); if (p.a.u.sunK) p.a.u.sunK.value = G.sunK; if (p.mat) p.mat.color.setRGB(...lit.map(v => Math.min(1.2, v + 0.1))); }
-    Object.assign(P, { x: G.START.x, y: G.START.y, z: G.START.z, yaw: G.START.yaw, pitch: 0, vx: 0, vy: 0, vz: 0, ground: true }); eyeY = P.y; safe = [P.x, P.y, P.z]; if (fresh1 && guns[fresh1]) { const q = ahead(4.6, 0.12); item(WEAPONS[fresh1].id, [q[0], W.floorAt(...q), q[1]]); } if (i === Ar.SPK && spkIn && S.spk < SPK.max) spkRise(ahead(4.6, 0.12)); if (!show && i === G.ORDER[1]) { if (opt.sw) S.w = 1; else { S.w = 0; tip = { t: 0, ok: 0 }; } } if (!can(S.w)) S.w = [GAT, 1].find(can) ?? 0; nextW = S.w; if (!WEAPONS[S.w].can) preW = S.w; else if (!preW || !can(preW)) preW = baseGun(); baseW = single(WEAPONS[S.w]) ? baseGun() : S.w; waveT = 0; S.water = 100; S.complaints = 0; S.combo = 0; haze = shake = 0;  if (!show && i === G.ORDER[1] && !tip) card(WEAPONS[1].name, '누르고 있으면 잇달아 나간다'); $('load').classList.add('hidden');
+    Object.assign(P, { x: G.START.x, y: G.START.y, z: G.START.z, yaw: G.START.yaw, pitch: 0, vx: 0, vy: 0, vz: 0, ground: true }); eyeY = P.y; safe = [P.x, P.y, P.z]; if (!show && i === G.ORDER[1]) { if (opt.sw) S.w = 1; else { S.w = 0; tip = { t: 0, ok: 0 }; } } if (!can(S.w)) S.w = [GAT, 1].find(can) ?? 0; nextW = S.w; if (!WEAPONS[S.w].can) preW = S.w; else if (!preW || !can(preW)) preW = baseGun(); baseW = single(WEAPONS[S.w]) ? baseGun() : S.w; waveT = 0; S.water = 100; S.complaints = 0; S.combo = 0; haze = shake = 0;  if (!show && i === G.ORDER[1] && !tip) card(WEAPONS[1].name, '누르고 있으면 잇달아 나간다'); $('load').classList.add('hidden');
   }
   let ready = false, act = null, lockUntil = 0;
   let altF = null;
@@ -1164,12 +1167,12 @@
   // 처음 온 사람에게는 검은 화면부터
   function black() { mode = 'title'; $('overlay').classList.add('hidden'); act = openGo; lockUntil = performance.now() + 400; Op.black(); }
   function openGo() {
-    fresh(); noFoe(); for (const q of items) q.a.free(); items = []; hydOff(); bombOff(); spkReset(false); les = { i: -1, op: true, go: null, wait: 0, teach: lesson(), to: -1, idle: 9, mute: 0 }; Op.start(openC); eyeY = P.y; ready2();
+    fresh(); noFoe(); for (const q of items) q.a.free(); items = []; hydOff(); bombOff(); spkReset(); les = { i: -1, op: true, go: null, wait: 0, teach: lesson(), to: -1, idle: 9, mute: 0 }; Op.start(openC); eyeY = P.y; ready2();
   }
   $('dark').addEventListener('click', () => G.go());
   // 오프닝이 끝난 그 자리에서 1단계가 시작된다
   function stageGo(skip) {
-    const from = les && les.to > 0 ? les.to : 0; opt.op = 3; keep(); learnOff(); noFoe(); H.clear(); fresh(); Object.assign(S, { time: 0, complaints: 0, combo: 0, wave: 0, spitN: 0, spitC: 0 }); quiet = noiseT = waveT = 0; eyeY = P.y; hydStart(); bombReset(); spkReset(false); extT = EXT.first; sayT = 0; $('say').className = ''; const more = '뭐야, 한 마리가 아니었어?';
+    const from = les && les.to > 0 ? les.to : 0; opt.op = 3; keep(); learnOff(); noFoe(); H.clear(); fresh(); Object.assign(S, { time: 0, complaints: 0, combo: 0, wave: 0, spitN: 0, spitC: 0 }); quiet = noiseT = waveT = 0; eyeY = P.y; hydStart(); bombReset(); spkReset(); dropReset(G.DROPS[FIRST]); sayT = 0; $('say').className = ''; const more = '뭐야, 한 마리가 아니었어?';
     if (skip) I.reset(); if (lesson()) return startLearn(from, skip ? G.STAGES[FIRST].say : more); if (skip) say(G.STAGES[FIRST].say); wave(true); play('wave'); if (!skip) later(0.7, () => say(more));
   }
   async function boot() {
@@ -1201,7 +1204,7 @@
     }
   }
   function weird() { if (!(G.tick & 3) && X.mk > -0.2) for (const o of decor) if (o.visible && R() < 0.35) { const t = o.userData.top; FX.p(t.x, t.y + o.position.y, t.z, 1 + R(), 2 + R(), R() - 0.5, 4, o.userData.r * 1.6, 0.45, 0.42, 0.4, 0.55, 1, 0, 1.6); } if (S.stage === 4 && mode === 'play' && R() < 0.35) FX.p(P.x + (R() - 0.5) * 22, P.y + R() * 5, P.z + (R() - 0.5) * 22, R() - 0.5, 0.7 + R(), R() - 0.5, 2.4, 0.05, 1, 0.45, 0.1, 0.9, 0, -0.1); }
-  G.dbg = { S, P, loadStage, stageGo, run, spawn, kill, fire, WEAPONS, finish, get mode() { return mode; }, get rings() { return H.rings; }, H, hurt, begin, swing, story, get pend() { return pend; }, get den() { return den; }, get les() { return les; }, get bomb() { return bomb; }, get spk() { return spk; }, spkRise, openGo, get flying() { return flying; }, bombRise, startLearn, get train() { return train; }, get show() { return { fount }; }, get hyd() { return hyd; }, guns, Ar, get items() { return items; }, tell: () => told, mob, denBoss, get boss() { return boss; }, get rolls() { return rolls; }, get dead() { return S.air <= 0; }, get ready() { return ready; }, nextWave, rd, cam, vc };
+  G.dbg = { S, P, loadStage, stageGo, run, spawn, kill, fire, WEAPONS, item, finish, get mode() { return mode; }, get rings() { return H.rings; }, H, hurt, begin, swing, story, get pend() { return pend; }, get den() { return den; }, get les() { return les; }, get bomb() { return bomb; }, get spk() { return spk; }, spkRise, openGo, get flying() { return flying; }, bombRise, startLearn, get train() { return train; }, get show() { return { fount }; }, get hyd() { return hyd; }, guns, Ar, get items() { return items; }, tell: () => told, mob, denBoss, get boss() { return boss; }, get rolls() { return rolls; }, get dead() { return S.air <= 0; }, get ready() { return ready; }, nextWave, rd, cam, vc };
   requestAnimationFrame(t => { last = t; frame(t); });
   boot().catch(e => { G.fail('불러오지 못했습니다'); console.error(e); });
 })();
