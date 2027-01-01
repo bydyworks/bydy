@@ -9,7 +9,7 @@
   I.reset = () => { for (const k in K) K[k] = false; mouseFire = false; edge = 0; move = null; looks.clear(); fires.clear(); I.jump = false; I.melee = false; I.bomb = false; I.touchF = I.touchS = 0; for (const b of ['fire', 'jump', 'mop', 'swap', 'bomb']) $(b).classList.remove('on'); knob.style.transform = ''; stick.style.cssText = ''; };
   I.touchF = I.touchS = 0; I.shot = () => { tapFire = 0; };
   // 화면 돌리기 표시(#pad): 손가락을 미는 동안 가운데 동그라미가 그쪽으로 쏠렸다가 돌아온다. 누르는 단추가 아니라 미는 자리라서, 오른쪽 어디를 밀어도 똑같이 움직인다
-  function padStep(dt) { const k = Math.exp(-7 * dt), v = looks.size ? 'on' : ''; px *= k; py *= k; if (Math.abs(px) < 0.3) px = 0; if (Math.abs(py) < 0.3) py = 0; const q = px.toFixed(1) + 'px,' + py.toFixed(1) + 'px'; if (q !== pw) { pw = q; dot.style.transform = 'translate(' + q + ')'; } if (pad.className !== v) pad.className = v; }
+  function padStep(dt) { const k = Math.exp(-7 * dt), v = [...looks.values()].some(o => o.slid || !o.act && (!o.fire || o.moved >= 4)) ? 'on' : ''; px *= k; py *= k; if (Math.abs(px) < 0.3) px = 0; if (Math.abs(py) < 0.3) py = 0; const q = px.toFixed(1) + 'px,' + py.toFixed(1) + 'px'; if (q !== pw) { pw = q; dot.style.transform = 'translate(' + q + ')'; } if (pad.className !== v) pad.className = v; }
   I.poll = dt => {
     padStep(dt);
     I.f = (K.KeyW ? 1 : 0) - (K.KeyS ? 1 : 0) + I.touchF; I.s = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0) + I.touchS;

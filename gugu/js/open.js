@@ -4,7 +4,7 @@
   'use strict';
   const G = window.GUGU, T3 = THREE, FX = G.fx, A = G.audio, I = G.input, R = Math.random, $ = id => document.getElementById(id);
   const X = G.open = { at: '' }; let c = null, t = 0, room = null, cab = null, doors = [], gates = [], shown = '', dim = [], gun = null, foe = null, moved = 0, tm = [];
-  const OUT = 37.4, LB = 41, EXIT = 38.4, CZ = 1.2, IN = 39.9, FOE = [29.2, 30.9], GUN = [30.3, 34.6];   // 엘리베이터 문, 공동현관, 칸 안 자리, 현관 앞에 서는 자리
+  const OUT = 37.4, LB = 41, EXIT = 38.4, CZ = 1.2, IN = 39.9, FOE = [29.2, 30.9], GUN = [30.3, 34.6], SPOT = [[23.5, 30.2], [30, 27.5], [35.2, 28.9]], MID = [28.5, 29.6];   // 엘리베이터 문, 공동현관, 칸 안 자리, 현관 앞에 서는 자리, 튜토리얼에서 비둘기가 달아나는 세 자리(현관 앞 어디에서든 보인다)와 거쳐 가는 곳
   const help = s => { if (c && c.teach()) s = ''; if ($('opH').textContent !== s) $('opH').textContent = s; $('opH').className = s ? 'on' : ''; };
   const go = s => { X.at = s; t = 0; document.body.dataset.op = s; };
 
@@ -65,7 +65,8 @@
   X.bare = () => X.at !== 'look' && X.at !== 'aim' && X.at !== 'title';
   X.arrow = () => X.at === 'gun' && t > 1 ? [GUN[0], 0, GUN[1]] : null;
   // 튜토리얼이 쓰는 것: 첫 비둘기, 화면 돌리기가 끝나 쏘기로. 조준점 바로 앞에 서 있으면 겨눌 틈 없이 맞으니 옆으로 비킨다
-  X.foe = () => foe; X.aim = () => { if (X.at !== 'look') return; go('aim'); if (c.near(foe)) c.flee(foe, -1); };
+  X.foe = () => foe; X.way = (e, s, turn) => { const v = q => { const a = turn(...q); return Math.abs(Math.abs(a) - 0.9) + (a * s < 0 ? 0.3 : 0) + (Math.hypot(q[0] - e.x, q[1] - e.z) < 2 ? 9 : 0); }, q = [...SPOT].sort((a, b) => v(a) - v(b))[0]; return G.world.walkable(e.x, e.z, ...q) ? [q] : [MID, q]; };
+  X.aim = () => { if (X.at !== 'look') return; go('aim'); if (c.near(foe)) c.flee(foe, -1); };
   X.step = (dt, raw) => {
     const E = G.end, P = c.P, t0 = t; t += dt; const on = v => t0 < v && t >= v, touch = I.touch; E.air(0, 0);
     if (X.at === 'lift') {
@@ -88,7 +89,7 @@
       E.mk = 0.6 + 0.9 * ease(t / 0.8); if (t > 0.3) c.haze(Math.min(1, (t - 0.3) * 3.5, 2.5 - t * 0.7)); if (on(0.55)) { c.cough(); c.shake(0.7); } if (on(0.75)) c.say('콜록! 콜록! 누가 1층에서 피워?', 2.6);
       if (t > 2.3) { gun = c.gun(GUN[0], GUN[1]); go('gun'); A.play('swap'); moved = 0; }
     } else if (X.at === 'gun') {
-      E.haze(P); gun.step(dt); if (t > 0.9 && moved < 8) help(touch ? '◀ 왼쪽을 밀어 걷기' : 'W A S D로 걷기'); else help(''); if (Math.hypot(P.x - GUN[0], P.z - GUN[1]) < 1.15) { gun.free(); c.arm(); help(''); if (c.teach()) { go('look'); c.flee(foe, -1, 1.5); } else go('aim'); c.say('그래, 이걸로 끄면 되겠군.', 2.2); }
+      E.haze(P); gun.step(dt); if (t > 0.9 && moved < 8) help(touch ? '◀ 왼쪽을 밀어 걷기' : 'W A S D로 걷기'); else help(''); if (Math.hypot(P.x - GUN[0], P.z - GUN[1]) < 1.15) { gun.free(); c.arm(); help(''); if (c.teach()) { go('look'); c.flee(foe, -1); } else go('aim'); c.say('그래, 이걸로 끄면 되겠군.', 2.2); }
     } else if (X.at === 'look') { E.haze(P);
     } else if (X.at === 'aim') {
       E.haze(P); if (t > 1.6) help(touch ? '오른쪽을 밀어 겨누면 물이 나간다' : '비둘기를 겨누고 클릭'); if (foe && foe.st === 'smoke' && on(3)) c.playE(foe, 'puff'); c.S.water = Math.max(c.S.water, 60);
