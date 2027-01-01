@@ -12,7 +12,9 @@ const v0=await p.evaluate(()=>[getComputedStyle(document.querySelector('#dark'))
 const t0v=await p.evaluate(()=>{const o=GUGU.ORDER.map(k=>GUGU.STAGES[k].name);return[GUGU.PUB,!!document.querySelector('#smoB,#smoD'),/스몸비/.test(document.body.innerText),o]});chk('시험판 안 보임',t0v,t0v[0]&&!t0v[1]&&!t0v[2]&&t0v[3].length===9&&!t0v[3].includes('스몸비 골목'));
 const hit=q=>pc?p.click(q,{timeout:60000}):p.locator(q).tap({timeout:60000});await hit('#dark');await p.waitForFunction(()=>GUGU.open.at==='lift',null,{timeout:60000});await p.waitForTimeout(1500);
 const fs=await p.evaluate(()=>[!!document.fullscreenElement,!!document.pointerLockElement,innerWidth,innerHeight]);chk(pc?'마우스 잡힘':'전체 화면',fs,pc?fs[1]:fs[0]);
-await p.screenshot({path:D+'live_'+name+'_1.png',timeout:90000});if(pc)await p.keyboard.press('KeyN');else await hit('#learnX');
+await p.screenshot({path:D+'live_'+name+'_1.png',timeout:90000});const skip=()=>pc?p.keyboard.press('KeyN'):hit('#learnX');await skip();
+// 오프닝을 건너뛰면 튜토리얼이 나오고, 한 번 더 건너뛰면 1단계
+await p.waitForFunction(()=>document.body.dataset.learn==='move',null,{timeout:90000}).catch(()=>{});await p.waitForTimeout(900);const tu=await p.evaluate(()=>[document.body.dataset.learn,document.querySelector('#learnT').textContent,...['#sub','#copy'].map(q=>document.querySelector(q).textContent)]);chk('튜토리얼, 부제목, 저작권 줄',tu,tu[0]==='move'&&tu[2]==='길빵 사냥꾼!'&&tu[3]==='© 2026 eed');await p.screenshot({path:D+'live_'+name+'_t.png',timeout:90000});await skip();
 await p.waitForFunction(()=>GUGU.dbg.mode==='play'&&!GUGU.dbg.les&&GUGU.playing,null,{timeout:90000});await p.waitForTimeout(2500);
 let v=await p.evaluate(()=>[GUGU.dbg.S.stage,GUGU.enemies().filter(e=>!e.legal).length,GUGU.dbg.S.air]);chk('1단계 시작',v,v[0]===8&&v[1]===4);await p.screenshot({path:D+'live_'+name+'_2.png',timeout:90000});
 // 가까운 비둘기 앞에 서서 실제 입력으로 쏴 본다
