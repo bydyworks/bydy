@@ -14,7 +14,17 @@
 <meta property="og:image" content="https://bydyworks.github.io/bydy/gugu/art/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="금연구역 표지판 앞에서 물벼락을 맞는 비둘기와 구구 글씨">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="구구 is a Korean first-person 3D game. The player walks one day from an apartment to the office and back, putting out the cigarettes of pigeon-headed smokers in no-smoking areas with water guns, a wet mop and a fire extinguisher. Nine stages, each with its own map and boss, played by touch, mouse or keyboard.">
-<link rel="stylesheet" href="font.css">
+<script>
+// 공개 주소(GitHub Pages)는 파일을 10분쯤 기억하라고 알려서, 새로 올린 직후에는 예전 파일과 새 파일이 섞여 열릴 수 있다.
+// 그래서 올린 때(index.html이 바뀐 시각)를 주소 뒤에 붙여 받는다. 따로 적거나 올릴 것은 없다. 게임 링크와 내 컴퓨터에서는 아무것도 붙이지 않는다
+(() => {
+  const G = window.GUGU = window.GUGU || {}, at = Date.parse(document.lastModified); G.tag = /github[.-]io/.test(location.hostname) ? '?v=' + (at / 1000).toString(36) : '';
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'font.css' + G.tag; document.head.append(l); if (!G.tag) return;
+  // 이 화면이 예전 것이면(기억해 둔 것이거나 며칠째 열어 둔 것) 게임 중이 아닐 때 새것으로 바꾼다. 같은 것으로 두 번 바꾸지는 않는다
+  const look = () => fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }).then(r => { const t = Date.parse(r.headers.get('last-modified')); if (!(t > at + 30000) || G.loaded && !(G.home && G.home()) || sessionStorage.guguUp === String(t)) return; sessionStorage.guguUp = t; location.reload(); }).catch(() => { /* 인터넷이 끊겼거나 저장을 막아 둔 폰: 그대로 한다 */ });
+  look(); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
+})();
+</script>
 <style>
   html, body { margin: 0; height: 100%; background: #101116; color: #f2efe4; overflow: hidden; overscroll-behavior: none; font: 700 15px/1.4 "Galmuri11", "Malgun Gothic", sans-serif; }
   button { font: inherit; color: inherit; cursor: pointer; }
@@ -223,35 +233,9 @@
   setTimeout(() => { if (!G.loaded && !failed) { $('loadS').textContent = '인터넷이 느리면 조금 더 걸립니다'; $('retry').classList.remove('hidden'); } }, 20000);
 })();
 </script>
-<script src="lib/three.min.js"></script>
-<script src="assets/tex.js"></script>
-<script src="js/textures.js"></script>
-<script src="js/level.js"></script>
-<script src="js/level2.js"></script>
-<script src="js/level3.js"></script>
-<script src="js/level4.js"></script>
-<script src="js/level5.js"></script>
-<script src="js/level6.js"></script>
-<script src="js/level7.js"></script>
-<script src="js/level8.js"></script>
-<script src="js/level9.js"></script>
-<script src="js/cast.js"></script>
-<script src="js/world.js"></script>
-<script src="js/gfx.js"></script>
-<script src="js/models.js"></script>
-<script src="js/fx.js"></script>
-<script src="js/hazards.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/input.js"></script>
-<script src="js/goal.js"></script>
-<script src="js/open.js"></script>
-<script src="js/end.js"></script>
-<script src="js/road.js"></script>
-<script src="js/gear.js"></script>
-<script src="js/water.js"></script>
-<script src="js/swarm.js"></script>
-<script src="js/arms.js"></script>
-<script src="js/gat.js"></script>
-<script src="js/game.js"></script>
+<script>
+// 적힌 순서대로 돈다(async = false). 거의 안 바뀌는 큰 파일 둘에는 올린 때를 안 붙인다
+for (const f of ['lib/three.min', 'assets/tex', ...('textures level level2 level3 level4 level5 level6 level7 level8 level9 cast world gfx models fx hazards audio input goal open end road gear water swarm arms gat game').split(' ').map(f => 'js/' + f)]) { const s = document.createElement('script'); s.async = false; s.src = f + '.js' + (f.startsWith('js/') ? GUGU.tag : ''); document.body.append(s); }
+</script>
 </body>
 </html>
