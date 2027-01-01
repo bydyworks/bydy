@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),path=require('path'),fs=require('fs');con
 const [W,H]=(process.env.SIZE||'832x384').split('x').map(Number);
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const c=await b.newContext({viewport:{width:W,height:H},hasTouch:!process.env.PC,isMobile:!process.env.PC,deviceScaleFactor:+process.env.DSF||1});const p=await c.newPage();let bad=0;const ok=(n,v,x)=>{if(!v)bad++;console.log((v?'ok   ':'FAIL ')+n,x===undefined?'':JSON.stringify(x))};
 p.on('pageerror',e=>{bad++;console.log('ERR',e.stack.slice(0,600))});p.on('console',m=>m.type()==='error'&&console.log('C',m.text().slice(0,500)));
-await p.addInitScript(t=>{Element.prototype.requestPointerLock=undefined;Element.prototype.requestFullscreen=undefined;localStorage.setItem('gugu3','{"q":1,"snd":false,"tut":false,"op":3,"tv":2}');window.GUGU_TIER=+t},SHOT?2:0);
+await p.addInitScript(t=>{Element.prototype.requestPointerLock=undefined;Element.prototype.requestFullscreen=undefined;localStorage.setItem('gugu3','{"q":1,"snd":false,"tut":false,"op":3,"tv":9}');window.GUGU_TIER=+t},SHOT?2:0);
 await p.goto('file://'+path.resolve(__dirname,'../..')+'/index.html');await p.waitForFunction(()=>window.GUGU&&GUGU.dbg&&GUGU.dbg.ready,null,{timeout:120000});
 await p.evaluate(async shot=>{const G=GUGU,D=G.dbg;let raf=null;window.requestAnimationFrame=f=>{raf=f;return 1};await new Promise(r=>setTimeout(r,300));let t=performance.now();const rr=D.rd.render;
  window.STEP=(n,ms=33,draw=1)=>{for(let i=0;i<n;i++){t+=ms;D.S.air=100;D.rd.render=draw&&shot&&i>=n-2?rr:()=>{};const f=raf;raf=null;f&&f(t)}D.rd.render=rr};
