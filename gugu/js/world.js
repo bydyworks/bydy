@@ -37,6 +37,8 @@
 
   // 지나가는 급행이 시선과 물줄기를 막는 구간 [x0, x1]. 몸이 닿는 것은 game.js stepTrain이 따로 처리한다
   let gi = -1, g0 = 0, g1 = 0; function gate(x0, x1) { g0 = x0; g1 = x1; } const gateY = (a, b) => { A[gi * 6 + 1] = a; A[gi * 6 + 4] = b; };
+  // 여닫는 문(door: 번호가 붙은 안 보이는 상자). 닫히면 몸도 물줄기도 막고, 열리면 땅 밑으로 치워 둔다. 길찾기는 늘 열린 것으로 친다
+  let doors = []; function door(k, shut) { for (const i of doors) if (solid[i].door === k) { A[i * 6 + 1] = shut ? solid[i].min[1] : -99; A[i * 6 + 4] = shut ? solid[i].max[1] : -98; } }
 
   // 발밑이 (x,y,z)인 기둥(반지름 r, 키 h)이 겹치는 상자
   function overlap(x, y, z, r, h) {
@@ -224,8 +226,8 @@
   }
   // 지도 바꾸기: 충돌, 빛, 자리표가 한꺼번에 바뀐다
   function use(name) {
-    const m = G.MAPS[name]; m.c ||= compile(m.BRUSHES, ...m.SIZE); ({ solid, N, A, ON, OA, faces, AH, lmData, lmTex, grid, sunG, GW, GH } = m.c); FW = GW * 2; FH = GH * 2; G.useKeys(name); G.MAP = name; gi = solid.findIndex(b => b.gate); gate(0, 0); if (gi >= 0) gateY(-99, -98); flow = null;
+    const m = G.MAPS[name]; m.c ||= compile(m.BRUSHES, ...m.SIZE); ({ solid, N, A, ON, OA, faces, AH, lmData, lmTex, grid, sunG, GW, GH } = m.c); FW = GW * 2; FH = GH * 2; G.useKeys(name); G.MAP = name; gi = solid.findIndex(b => b.gate); gate(0, 0); if (gi >= 0) gateY(-99, -98); doors = solid.map((b, i) => b.door ? i : -1).filter(i => i >= 0); for (const i of doors) door(solid[i].door, false); flow = null; if (doors.length) flowInit();
     for (const k in G.MAPS) if (G.MAPS[k].group) G.MAPS[k].group.visible = k === name; Object.assign(G.world, { solid, faces: faces.length, atlas: [AW, AH] });
   }
-  G.world = { overlap, move, ray, sees, floorAt, bake, build, fallback, use, gate, flowTo, flowNext, field, walkable, open: (x, z) => { if (!flow) flowInit(); const c = near(cell(x, z)); return c < 0 ? [x, z] : [(c % FW + 0.5) * FN, ((c / FW | 0) + 0.5) * FN]; }, get flow() { if (!flow) flowInit(); return flow; } }; use('town');
+  G.world = { overlap, move, ray, sees, floorAt, bake, build, fallback, use, gate, door, flowTo, flowNext, field, walkable, open: (x, z) => { if (!flow) flowInit(); const c = near(cell(x, z)); return c < 0 ? [x, z] : [(c % FW + 0.5) * FN, ((c / FW | 0) + 0.5) * FN]; }, get flow() { if (!flow) flowInit(); return flow; } }; use('town');
 })();
