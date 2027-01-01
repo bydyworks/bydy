@@ -65,7 +65,7 @@
   #learnD { display: flex; justify-content: center; gap: 5px; margin-bottom: 4px; } #learnD i { width: 26px; height: 5px; background: #47505f; } #learnD .now { background: #ffe14f; } #learnD .did { background: #7be07a; }
   #learnX { display: none; pointer-events: auto; position: absolute; left: var(--l); top: var(--t); min-height: 44px; padding: 0 14px; font-size: 13px; white-space: nowrap; color: #cfd6e2; background: rgba(14,20,30,.7); border: 0; } .touch #learnX .pc { display: none; } [data-learn] #learnX { display: block; }
   @media (orientation: landscape) { body:has(#road:not(.hidden)) #toast, body:has(#goal:not(.hidden)) #toast, body:has(#den:not(.hidden)) #toast { max-width: calc(28vw - var(--l)); } }
-  [data-learn] #road { visibility: hidden; }
+  [data-learn] :is(#road, #card) { visibility: hidden; }
   [data-learn] #toast { top: calc(var(--t) + 104px); max-width: 26vw; }
   #learn kbd { display: inline-block; min-width: 1.5em; margin: 0 1px; box-sizing: border-box; font: inherit; line-height: 1.35; text-align: center; color: #16181f; background: #f2efe4; border-bottom: 3px solid #9a968a; border-radius: 3px; }
   #learn .ms { display: inline-block; width: 15px; height: 21px; margin: 0 3px; vertical-align: -5px; background: center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 14' shape-rendering='crispEdges'%3E%3Cpath fill='%23f2efe4' d='M2 0h6v1h1v1h1v10H9v1H8v1H2v-1H1v-1H0V2h1V1h1z'/%3E%3Cpath fill='%2316181f' d='M1 6h8v1H1zM4.500 1h1v5h-1z'/%3E%3C/svg%3E"); position: relative; }
