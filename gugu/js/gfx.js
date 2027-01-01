@@ -31,7 +31,7 @@
     night: { sky: 'night', pud: 0.12, wet: 0.46, pl: [0], sh: 0.45, glo: 0.85, ex: 1.5, lit: 0.5, a: [0.24, 0.24, 0.35], s: [0.16, 0.18, 0.3] },
     office: { sky: 'day', pud: -0.12, wet: 0, pl: [0, 2.4], sh: 0.4, glo: 0.55, ex: 1.12, a: [0.5, 0.52, 0.55], s: [0.9, 0.86, 0.74] },
     city: { sky: 'day', pud: 0.075, wet: 0.22, pl: [0.11] },
-    lane: { sky: 'day', pud: 0.05, wet: 0.3, pl: [0], sh: 0.4, glo: 0.6, ex: 1.08, a: [0.5, 0.5, 0.5], s: [0.7, 0.66, 0.58] },
+    den: { sky: 'in', pud: -0.12, wet: 0, pl: [0], sh: 0.5, glo: 0.8, ex: 1.1, a: [0.42, 0.38, 0.32], s: [0, 0, 0] },
     road: { sky: 'dawn', pud: 0.04, wet: 0.14, pl: [0], a: [0.44, 0.44, 0.54], s: [1.25, 0.95, 0.68], lit: 0.08 },
     sub: { sky: 'in', pud: -0.12, wet: 0, pl: [0, 1, 2.4], sh: 0.6, glo: 0.8, ex: 1.18, a: [0.5, 0.54, 0.56], s: [0, 0, 0] },
     alley: { sky: 'night', pud: 0.13, wet: 0.4, pl: [0, 0.2, 0.4, 0.6], sh: 0.5, glo: 0.9, ex: 1.35, lit: 0.45, a: [0.24, 0.23, 0.34], s: [0.16, 0.18, 0.3] },
@@ -212,7 +212,7 @@
   function actorShadow() {
     const r = 11; v.set(0, 0, -1).applyQuaternion(cam.quaternion); v.y = 0; v.normalize().multiplyScalar(7.5).add(cam.position); v.y = 1; dc.up.set(0, 0, -1); dc.position.copy(v).addScaledVector(u.sunD.value, 30); dc.lookAt(v); dc.left = dc.bottom = -r; dc.right = dc.top = r; dc.near = 1; dc.far = 60; dc.updateProjectionMatrix(); dc.updateMatrixWorld();
     const px = 2 * r / dyRT.width; v2.set(0, 0, 0).applyMatrix4(dc.matrixWorldInverse); v.set(v2.x - Math.round(v2.x / px) * px, v2.y - Math.round(v2.y / px) * px, 0).applyQuaternion(dc.quaternion); dc.position.add(v); dc.updateMatrixWorld();
-    casters.length = 0; for (const o of scene.children) if (o.visible && o.userData.act && Math.hypot(o.position.x - cam.position.x, o.position.z - cam.position.z) < 22) casters.push(o);
+    casters.length = 0; for (const o of scene.children) if (o.visible && o.userData.act && Math.hypot(o.position.x - cam.position.x, o.position.z - cam.position.z) < 22) o.traverseVisible(q => { if (q.userData.act) casters.push(q); });   // 새 물총에 달린 조각도 그림자 옷으로 갈아입힌다
     const vis = scene.children.map(o => o.visible); for (const o of scene.children) o.visible = false; for (const o of casters) { o.visible = true; o.userData.mat = o.material; o.material = o.userData.act.dmat(); }
     rd.setRenderTarget(dyRT); rd.clear(); rd.render(scene, dc); for (const o of casters) o.material = o.userData.mat; scene.children.forEach((o, i) => o.visible = vis[i]);
     u.dyM.value.multiplyMatrices(half, dc.projectionMatrix).multiply(dc.matrixWorldInverse);
@@ -260,7 +260,7 @@
     fxNew = new T3.ShaderMaterial({ uniforms: { hh: F.uH, ...S, ...u }, transparent: true, depthWrite: false,
       vertexShader: `attribute vec4 col,vel; attribute vec2 sz; attribute float sd; uniform float hh; ${HEAD} varying vec4 vC,vR; varying float vS,vL,vK; varying vec3 vW,vE; varying float vD; void main(){ vC=col; vS=sz.y; vK=sd; vW=position; vec4 e=viewMatrix*vec4(position,1.); vD=-e.z; vE=normalize(mat3(viewMatrix)*sunD); gl_Position=projectionMatrix*e; float s=sz.x; bool drop=sz.y<.5, water=drop&&col.b>col.r+.02; vR=vec4(1.,0.,1.,0.);
           if(water){ vec2 q=(viewMatrix*vec4(vel.xyz,0.)).xy; float l=length(q); if(l>.01) vR.xy=q/l; float st=1.+min(l*.22,2.6); vR.z=st; s*=st*.95; vR.w=1.; } if(sz.y>.5&&sz.y<1.5) s*=1.5;
-          gl_PointSize=clamp(s*projectionMatrix[1][1]*hh*.5/max(.1,-e.z),1.,min(${max.toFixed(1)},hh*.75)); vL=1.; vec3 p=(shM*vec4(position,1.)).xyz; if(sz.y>.5&&position.y<9.) vL=texture(shS,vec3(p.xy,p.z-.001)); }`,
+          gl_PointSize=clamp(s*projectionMatrix[1][1]*hh*.5/max(.1,-e.z),1.,min(${max.toFixed(1)},hh*(sz.y>1.5?.2:sz.y<.5?.12:.75))); vL=1.; vec3 p=(shM*vec4(position,1.)).xyz; if(sz.y>.5&&position.y<9.) vL=texture(shS,vec3(p.xy,p.z-.001)); }`,
       fragmentShader: `varying vec4 vC,vR; varying float vS,vL,vK; varying vec3 vE; uniform float time; ${G.GLSL_FOG} ${HEAD} ${LIB()} void main(){ vec2 p=gl_PointCoord-.5; p.y=-p.y; float a=vC.a; vec3 c=vC.rgb;
           if(vS>1.5){ float r=vK*6.28+time*(vK-.5)*5.; p=mat2(cos(r),sin(r),-sin(r),cos(r))*p; float w=.17*sqrt(max(0.,1.-4.*p.y*p.y))*(1.-p.y*.6); float x=abs(p.x+p.y*p.y*.35); if(x>w) discard; c*=.75+.5*smoothstep(.0,.03,x)-.3*step(.5,fract((p.y-x)*16.))*.35; c=show(c*c*(.55+.9*vL)); }
           else if(vS>.5){ float r0=length(p); if(r0>.5) discard; float an=vK*6.28+(vK-.5)*time*.5; vec2 q=mat2(cos(an),sin(an),-sin(an),cos(an))*p; vec2 o=vec2(vK*7.,vK*3.1); float n=texture2D(noiT,q*.42+o).r*.6+texture2D(noiT,q*1.05+o-time*.03).g*.45; float body=1.-smoothstep(.12,.5,r0+(.52-n)*.62); if(body<=.004) discard;

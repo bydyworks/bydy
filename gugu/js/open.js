@@ -59,7 +59,7 @@
   };
   // 이 장면에서 할 수 있는 것만 남긴다: 엘리베이터에서 내릴 때까지는 저절로 움직이고, 총을 줍기 전에는 걷기와 둘러보기만
   X.input = () => {
-    const s = X.at, walk = s === 'gun' || s === 'look' || s === 'aim'; moved += Math.abs(I.f) + Math.abs(I.s) > 0.2 && walk ? 1 : 0; if (!walk) { I.f = I.s = 0; } if (X.rail()) I.dyaw = I.dpitch = 0; if (s !== 'aim') I.fire = false; I.jump = I.melee = I.bomb = false;
+    const s = X.at, walk = s === 'gun' || s === 'look' || s === 'aim'; moved += Math.abs(I.f) + Math.abs(I.s) > 0.2 && walk ? 1 : 0; if (!walk) { I.f = I.s = 0; } if (X.rail()) I.dyaw = I.dpitch = 0; if (s !== 'aim') I.fire = false; I.jump = I.melee = I.bomb = I.spk = false;
     const P = c.P; if (walk) { const inn = room.visible, w = inn ? 0.72 : 6; P.x = Math.max(30 - w, Math.min(30 + w, P.x)); P.z = Math.max(33.4, Math.min(inn ? 40.6 : 37.8, P.z)); if (inn && P.z < EXIT - 0.4) room.visible = false; }
   };
   X.bare = () => X.at !== 'look' && X.at !== 'aim' && X.at !== 'title';

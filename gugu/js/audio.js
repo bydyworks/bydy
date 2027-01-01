@@ -34,8 +34,9 @@
   const S = {
     // 물대포: 쿵 하는 낮은 몸통 + 넓은 물보라. 무거운 소리가 날 때는 음악이 잠깐 물러난다
     pump: () => { duck(0.5, 0.12); tone('sine', 165, 40, 1.1, 0.26); tone('sawtooth', 120, 42, 0.35, 0.13); hiss('lowpass', 5600, 320, 0.8, 1, 0.34); hiss('bandpass', 1900, 700, 1, 0.55, 0.14); hiss('highpass', 2600, 5200, 0.5, 0.25, 0.2, 0.05); },
+    drop: () => { tone('sine', 300, 90, 0.45, 0.12); [784, 1046].forEach((f, i) => tone('square', f, f, 0.12, 0.1, 0.06 + i * 0.07)); },   // 너구리굴에서 소화기나 물폭탄이 떨어질 때
     rack: () => { hiss('bandpass', 1300, 800, 4, 0.75, 0.05); tone('square', 180, 90, 0.2, 0.05); hiss('bandpass', 2500, 1500, 5, 0.85, 0.055, 0.13); tone('square', 330, 120, 0.2, 0.06, 0.13); tone('sine', 110, 60, 0.4, 0.07, 0.13); },
-    rotary: () => { tone('triangle', 420, 160, 0.4, 0.06); tone('sine', 170, 60, 0.55, 0.07); hiss('bandpass', 2400, 850, 1.3, 0.7, 0.08); },
+    rifle: () => { tone('triangle', 420, 160, 0.4, 0.06); tone('sine', 170, 60, 0.55, 0.07); hiss('bandpass', 2400, 850, 1.3, 0.7, 0.08); },
     // 소화기: 세찬 물기둥이 끊기지 않게 겹쳐 깐다
     ext: () => { hiss('bandpass', 2600 + R() * 900, 1900, 0.5, 0.42, 0.17, 0, out, 0.02); hiss('lowpass', 760, 420, 0.7, 0.55, 0.16, 0, out, 0.02); tone('sine', 92 + R() * 14, 62, 0.3, 0.12); },
     clang: () => { tone('triangle', 940, 610, 0.3, 0.16); tone('square', 1480, 1100, 0.09, 0.1); hiss('bandpass', 3200, 1600, 3, 0.35, 0.06); },
@@ -77,13 +78,12 @@
     mist: () => { hiss('highpass', 900, 3600, 0.6, 0.6, 0.6, 0, out, 0.12); tone('sine', 1400, 500, 0.1, 0.5); }, heat: () => { tone('sawtooth', 140, 1150, 0.16, 1, 0, out, 0.2); hiss('bandpass', 900, 5200, 3, 0.4, 1, 0, out, 0.5); }, beam: () => { hiss('bandpass', 2600, 2100, 0.7, 0.7, 1.7, 0, out, 0.05); tone('sawtooth', 96, 88, 0.3, 1.8); tone('square', 193, 180, 0.08, 1.8); },
     burst: () => { tone('sine', 260, 45, 0.8, 0.2); hiss('lowpass', 5000, 400, 0.8, 0.8, 0.25); tone('triangle', 1800, 500, 0.2, 0.1); },
     bell: () => { for (let i = 0; i < 26; i++) { tone('sine', 1950, 1930, 0.22, 0.09, i * 0.055); tone('triangle', 2900, 2880, 0.1, 0.07, i * 0.055); } }, tick: () => tone('square', 1200, 900, 0.12, 0.04),
-    // 째깍째깍(0 째, 1 깍), 황금 물총의 물줄기와 수정 소리, 보상을 받을 때
-    clock: (n = 0, v = 1) => { hiss('bandpass', n ? 1500 : 1900, n ? 1200 : 1500, 6, 1.1 * v, 0.03); tone('sine', n ? 240 : 300, n ? 170 : 210, 0.3 * v, 0.05); }, gold: (q = 0) => { hiss('bandpass', 2300 - q * 300, 1500, 0.6, 0.26 + 0.09 * q, 0.14, 0, out, 0.02); if (q > 1) hiss('lowpass', 700, 420, 0.7, 0.3, 0.14, 0, out, 0.02); }, crystal: (n = 1) => { for (const k of [1, 2.76, 5.4]) tone('sine', 1180 * n ** 0.5 * k, 1180 * n ** 0.5 * k, 0.16 / k, 0.9 / k ** 0.5); }, gift: () => { [523, 784, 1047, 1568].forEach((f, i) => { tone('sine', f, f, 0.24, 0.9, i * 0.09); tone('sine', f * 2.76, f * 2.76, 0.06, 0.5, i * 0.09); }); },
+    // 소나기 기관총, 수정 소리, 보상을 받을 때
+    gat: (q = 0) => { tone('triangle', 300 + 60 * q, 110, 0.42, 0.07); hiss('bandpass', 1900, 650, 1.1, 0.75, 0.09); }, crystal: (n = 1) => { for (const k of [1, 2.76, 5.4]) tone('sine', 1180 * n ** 0.5 * k, 1180 * n ** 0.5 * k, 0.16 / k, 0.9 / k ** 0.5); }, gift: () => { [523, 784, 1047, 1568].forEach((f, i) => { tone('sine', f, f, 0.24, 0.9, i * 0.09); tone('sine', f * 2.76, f * 2.76, 0.06, 0.5, i * 0.09); }); },
     fan: () => { tone('sawtooth', 40, 150, 0.35, 1.6, 0, out, 0.4); hiss('lowpass', 300, 2600, 0.8, 0.9, 2.2, 0, out, 0.7); [392, 523, 659].forEach((f, i) => tone('square', f, f, 0.12, 0.14, 0.15 + i * 0.1)); },
     bomb: () => { S.plop(1.8); tone('sine', 150, 38, 0.9, 0.45); hiss('lowpass', 3200, 260, 0.8, 1, 0.5); hiss('highpass', 1800, 4200, 0.6, 0.4, 0.8, 0.08, out, 0.05); },
     gush: () => { hiss('bandpass', 500, 2600, 0.8, 0.7, 0.5, 0, out, 0.08); hiss('highpass', 2600, 1500, 0.6, 0.3, 0.7, 0.2, out, 0.1); },
     fount: () => { hiss('bandpass', 500, 2600, 0.8, 0.8, 0.6, 0, out, 0.1); hiss('highpass', 2600, 1500, 0.6, 0.35, 3.4, 0.3, out, 0.3); tone('sine', 120, 320, 0.4, 0.3); },
-    howl: () => { tone('sawtooth', 1900, 2500, 0.2, 1.1, 0, out, 0.12); tone('sine', 2450, 2380, 0.32, 1.3, 0.05, out, 0.1); tone('square', 610, 640, 0.12, 0.9, 0.1, out, 0.1); hiss('bandpass', 2400, 3000, 6, 0.4, 1, 0, out, 0.1); },
     chime: () => { [659, 784, 988, 784].forEach((f, i) => { tone('sine', f, f, 0.26, 0.42, i * 0.2, out, 0.01); tone('triangle', f * 2, f * 2, 0.05, 0.3, i * 0.2); }); hiss('lowpass', 140, 420, 1, 0.5, 4, 0.4, out, 2.5); },
     express: () => { hiss('lowpass', 500, 2600, 0.7, 1, 0.5, 0, out, 0.2); hiss('lowpass', 2600, 300, 0.7, 1, 2.6, 0.3, out, 0.1); tone('sawtooth', 330, 262, 0.22, 0.9); tone('sawtooth', 415, 330, 0.18, 0.9); for (let i = 0; i < 11; i++) { tone('sine', 85, 42, 0.7, 0.09, 0.2 + i * 0.19); tone('sine', 85, 42, 0.5, 0.09, 0.28 + i * 0.19); } },
     // 휴대폰 알람, 현관문, 역에 서는 열차, 얼음
@@ -134,7 +134,7 @@
     s.buffer = b; s.playbackRate.setValueAtTime(p, t); if (bend !== 1) s.playbackRate.exponentialRampToValueAtTime(p * bend, t + d); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.setTargetAtTime(0, t + Math.max(a, d), rel / 3); s.connect(g).connect(dest); s.start(t); s.stop(t + Math.max(a, d) + rel * 2);
   }
   const BRASS = { wave: 1, win: 1, lose: 1 }, N = {
-    pump: () => { duck(0.5, 0.12); smp('pump', 1.15); }, rack: () => smp('latch', 0.6), rotary: () => { smp('splat', 0.42, 1.25, 0, 0.09); smp('click', 0.16, 1.3, 0, 0.05); }, ext: () => hold('jet', 0.85, 1, 0.11),
+    pump: () => { duck(0.5, 0.12); smp('pump', 1.15); }, rack: () => smp('latch', 0.6), rifle: () => { smp('splat', 0.42, 1.25, 0, 0.09); smp('click', 0.16, 1.3, 0, 0.05); }, ext: () => hold('jet', 0.85, 1, 0.11),
     clang: () => smp('metal', 0.6), whistle: () => smp('whistle', 0.5), slap: () => { smp('slap', 0.95); smp('punch', 0.4); }, crit: () => { N.slap(); smp('ding', 0.2, 1.5, 0, 0.12); }, splat: () => smp('splat', 0.26, 1.1),
     cooker: (q = 1) => { duck(1 - 0.6 * q, 0.16); smp('pump', 0.5 + 0.3 * q, 1.2 - 0.35 * q); if (q > 0.5) smp('bomb', 0.5 * q, 0.85, 0.03); smp('hiss', 0.3 * q, 0.8, 0.06, 0.5); }, boil: (q = 1) => smp('metal', 0.03 + 0.06 * q, 2.3 + R() * 0.5, 0, 0.03), steamw: () => { S.steamw(); smp('hiss', 0.3, 1.5, 0, 0.45); }, tub: () => { smp('latch', 0.45, 1.3); smp('splat', 0.4, 0.9); S.quack(0.9); }, boom2: () => { smp('bomb', 0.6, 1.3); smp('splash', 0.5, 1.1); },
     spring: () => { smp('latch', 0.6, 0.8); smp('swing', 0.5, 0.9); }, sprk: (v = 1) => { smp('tick', 0.16 * v, 1.7, 0, 0.04); smp('spray', 0.14 * v, 1.4, 0, 0.1); }, bubble: () => smp('plop', 0.16, 1.6 + R() * 0.9), bubin: () => { S.bubin(); smp('plop', 0.5, 0.7); }, bubpop: (p = 1) => { smp('pop', 0.55, 1.3 * p); smp('splat', 0.3, 1.2); }, douse: () => smp('douse', 0.85),
@@ -144,7 +144,7 @@
     hawk: (v = 1, p = 1) => smp('hawk', 0.8 * v, p), ptui: (v = 1) => smp('ptui', 0.75 * v), plop: (v = 1) => smp('squish', 0.5 * v), sticky: () => smp('squish', 0.4, 1.3), goo: () => { smp('squish', 0.9, 0.7); smp('plop', 0.4, 0.8); }, wash: () => smp('splash', 0.4, 1.3, 0, 0.35), swish: () => { smp('spray', 0.4, 1.15, 0, 0.16, 0.05); smp('swing', 0.2, 0.7); }, wipe: () => { smp('cloth', 0.6, 1.2); smp('squish', 0.2, 1.6); },
     zap: (v = 1) => smp('zap', 0.75 * v), mist: () => smp('hiss', 0.6, 0.85), heat: () => { smp('spark', 0.5, 1, 0, 1, 0.9); smp('motor', 0.45, 1.5, 0, 1, 0.8); }, beam: () => { smp('spray', 0.8, 0.8, 0, 1.7); smp('spark', 0.4, 0.8, 0, 1.7); }, burst: () => { smp('pop', 0.9, 0.8); smp('splash', 0.6); }, fan: () => { smp('motor', 0.8, 1, 0, 0, 0.6); smp('swing', 0.5, 0.5, 0.2); smp('coins', 0.4, 1, 0.3); },
     bell: () => { duck(0.5, 1.4); for (let i = 0; i < 26; i++) smp('ding', 0.5 * (1 - i * 0.02), 2.2 + (i & 1) * 0.05, i * 0.055, 0.07); }, tick: () => smp('tick', 0.45),
-    clock: (n = 0, v = 1) => smp(n ? 'tocka' : 'ticka', v), gold: (q = 0) => { hold('jet', 0.4 + 0.15 * q, 1.34 - 0.13 * q, 0.12); if (q && R() < 0.05 * q) smp('crystal', 0.07, 1.1 + R() * 0.5); }, crystal: (n = 1) => { smp('crystal', 0.4, 0.75 + 0.2 * n); smp(n > 1 ? 'chimes' : 'chimel', 0.45, 1.05); }, gift: () => { duck(0.35, 1.6); smp('chimel', 0.8, 0.9); smp('chimes', 0.8, 1, 0.22); smp('crystal', 0.5, 0.9, 0.42); },
+    gat: (q = 0) => { smp('splat', 0.5, 0.92 + 0.14 * q, 0, 0.1); smp('click', 0.2, 0.9 + 0.3 * q, 0, 0.05); hold('jet', 0.16 + 0.14 * q, 0.9, 0.12); }, crystal: (n = 1) => { smp('crystal', 0.4, 0.75 + 0.2 * n); smp(n > 1 ? 'chimes' : 'chimel', 0.45, 1.05); }, gift: () => { duck(0.35, 1.6); smp('chimel', 0.8, 0.9); smp('chimes', 0.8, 1, 0.22); smp('crystal', 0.5, 0.9, 0.42); },
     bomb: () => { duck(0.45, 0.2); smp('bomb', 1.15); }, fount: () => { smp('splash', 0.8, 0.8); smp('flow', 0.6, 1, 0.1, 3, 0.2); }, gush: () => { smp('splash', 0.75, 0.9); smp('flow', 0.5, 1.15, 0.05, 0.7, 0.1); }, chime: () => [659, 784, 988, 784].forEach((f, i) => smp('ding', 0.4, f / 880, i * 0.22)), express: () => { duck(0.4, 2.6); smp('train', 1.1); },
     gate: () => { smp('swing', 0.5, 0.5); smp('metal', 0.16, 0.55, 0.4); }, clunk: () => { smp('metal', 0.26, 0.42); smp('slam', 0.3, 0.6); }, burst2: () => { smp('hiss', 0.6, 0.55); smp('puff', 0.9, 0.6); smp('swing', 0.4, 0.4); }, ldoor: () => { smp('motor', 0.3, 0.9, 0, 0.6, 0.15); smp('metal', 0.12, 0.45, 0.55); }, lift: () => { smp('motor', 0.34, 0.45, 0, 3.1, 0.4); }, arrive: () => { duck(0.5, 2.4); smp('train', 0.9, 0.85, 0, 3.4); smp('hiss', 0.5, 0.8, 3.7); }, ding2: () => { smp('ding', 0.45, 2.4, 0, 0.3); smp('click', 0.4, 1.6); },
     yell: () => { duck(0.15, 1.1); smp('yell', 1); }, fit: () => { duck(0.1, 3); smp('fit', 1.1); }, cough: () => smp('cough', 0.8), hurry: () => { smp('tick', 0.6); smp('tick', 0.6, 0.8, 0.18); }, fill: () => hold('flow', 0.4, 0.8 + G.S.water * 0.006, 0.14), full: () => smp('ding', 0.4, 1.2), empty: () => smp('click', 0.5, 0.8), drip: () => smp('plop', 0.4, 1.35 + Math.random() * 0.5),
@@ -160,19 +160,19 @@
     const s = C.createBufferSource(), g = C.createGain(); s.buffer = b.d[0]; s.loop = true; s.loopStart = b.pad / 2; s.loopEnd = b.pad / 2 + b.len; g.gain.value = 0; g.gain.setTargetAtTime(1, t, 0.6); s.connect(g).connect(amb); s.start(t, b.pad / 2 + R() * b.len * 0.9); airS = { k: room, s, g };
   }
   // 같은 소리도 매번 높이를 조금 바꾼다(줍기나 알림은 그대로). 거리로 작아지고 좌우로 갈린다
-  const DRY = { clock: 1, crystal: 1, gift: 1, pick: 1, full: 1, fill: 1, win: 1, lose: 1, hurry: 1, chime: 1, wave: 1, breath: 1, howl: 1, express: 1, fit: 1, yell: 1, bad: 1, gate: 1, clunk: 1, burst2: 1, ldoor: 1, lift: 1, arrive: 1 }, last = {}; let busy = [];
+  const DRY = { crystal: 1, drop: 1, gift: 1, pick: 1, full: 1, fill: 1, win: 1, lose: 1, hurry: 1, chime: 1, wave: 1, breath: 1, express: 1, fit: 1, yell: 1, bad: 1, gate: 1, clunk: 1, burst2: 1, ldoor: 1, lift: 1, arrive: 1 }, last = {}; let busy = [];
   A.play = (n, ...a) => { if (C && A.on && C.state === 'running') try { const t = C.currentTime; if (t - (last[n] || -1) < 0.03) return; last[n] = t; pm = DRY[n] ? 1 : 0.93 + R() * 0.14; (bank.fx && (bank.mus || !BRASS[n]) && N[n] || S[n])(...a); } catch (e) { A.err = n + ': ' + e; } };   // 소리가 안 나도 게임은 계속
 
   A.at = (x, z, n, ...a) => {
     if (!C || !A.on || C.state !== 'running') return; let g, d = 0; if (A.ear) { const [ex, ez, yaw] = A.ear(), dx = x - ex, dz = z - ez; d = Math.hypot(dx, dz); const v = d < 4 ? 1 : 1 - (d - 4) / 26; if (v <= 0.02) return;
-      const t = C.currentTime; busy = busy.filter(b => b > t); if (busy.length > 7 && d > 9) return; busy.push(t + 0.4);
-      g = C.createGain(); g.gain.value = v; if (C.createStereoPanner) { const q = C.createStereoPanner(); q.pan.value = d < 0.5 ? 0 : 0.7 * (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / d; g.connect(q).connect(sfx); } else g.connect(sfx); out = g; }
+      const t = C.currentTime; if (A.must) last[n] = -1; else if (t - (last[n] || -1) < 0.03) return; busy = busy.filter(b => b > t); if (busy.length > 7 && d > 9 && !A.must) return; busy.push(t + 0.4);   // 방금 난 같은 소리는 어차피 안 들리니 자리를 차지하지 않는다. A.must: 아무리 시끄러워도 꼭 들려야 하는 소리
+      g = C.createGain(); g.gain.value = A.must ? Math.max(0.6, v) : v; if (C.createStereoPanner) { const q = C.createStereoPanner(); q.pan.value = d < 0.5 ? 0 : 0.7 * (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / d; g.connect(q).connect(sfx); } else g.connect(sfx); out = g; }
     try { A.play(n, ...a); } finally { out = sfx; } if (g) setTimeout(() => g.disconnect(), 4000);
   };
 
   // 배경 음악: 직접 지은 곡. 근음 바로 위 반음과 트라이톤으로 조이고, 상황에 따라 마디마다 층이 쌓인다
   // 0 아무도 못 봄: 낮은 첼로와 심장 같은 북 / 1 들켰다: 짧게 끊는 첼로 / 2 셋 이상: 큰북과 호른 / 3 여섯 이상이나 목숨이 35 밑: 16분음과 높은 현
-  let next = 0, beat = 0, lv = 0, calm = 0; const KEY = [[138, 0], [142, 2], [134, -2], [146, 3], [150, 1], [128, -3], [140, 1], [148, -1], [132, 5], [144, -2], [136, 2], [138, 0], [152, 4]], _ = null;   // 단계별 빠르기와 근음(D에서 반음)
+  let next = 0, beat = 0, lv = 0, calm = 0; const KEY = [[138, 0], [142, 2], [134, -2], [146, 3], [150, 1], [152, 4], [140, 1], [148, -1], [132, 5], [144, -2], [136, 2], [138, 0]], _ = null;   // 단계별 빠르기와 근음(D에서 반음)
   const RIFF = [[0, _, 0, 0, _, 1, 0, _, 0, 0, _, 6, _, 5, 1, _], [0, _, 0, 0, _, 1, 0, _, 3, _, 4, _, 5, _, 6, 6], [0, 0, _, 0, 0, _, 3, _, 1, 1, _, 1, 0, _, 6, 5], [0, 0, _, 0, 0, _, 1, _, 8, _, 6, _, 5, _, 1, _]], FORM = [0, 0, 0, 1, 0, 0, 0, 1, 2, 2, 2, 3, 2, 2, 3, 1];
   const KICK = { 0: 1, 3: 1, 6: 1, 8: 1, 11: 1 }, key = () => KEY[G.S && G.S.stage || 0] || KEY[0], root = () => 73.42 * 2 ** ((key()[1] + (A.boss ? 1 : 0)) / 12);
   A.level = () => lv;

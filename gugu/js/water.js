@@ -22,7 +22,7 @@
     float hs(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); }
     void main(){ vec3 v=normalize(cameraPosition-vW); float a=atan(vP.z,vP.x), h=dot(vW,pl.xyz)-pl.w; h+=sin(a*2.+time*3.1)*.006*sz+go*sin(a*3.-time*9.)*.012*sz; if(h>0.) discard;
       vec3 c; if(gl_FrontFacing){ vec3 n=normalize(vN); float f=1.-max(dot(n,v),0.); c=mix(vec3(.05,.45,.95),vec3(.16,.72,1.),clamp(1.+h/(sz*.5),0.,1.)); c+=vec3(.3,.35,.25)*pow(max(dot(n,normalize(v+vec3(-.5,.9,.2))),0.),14.); c=mix(c,vec3(.02,.3,.8),f*f*.55); c+=smoothstep(.03*sz,.0,-h)*vec3(.45,.35,.15);
-        vec2 q=vec2(a*3.2,(vP.y/sz*9.-time*(1.2+go*5.))); vec2 i=floor(q), d=fract(q)-.5; float r=hs(i); d.x+=(r-.5)*.5; c+=step(1.-(.1+go*.5),fract(r*7.3))*smoothstep(.2,.1,length(d))*vec3(.45,.5,.4); }
+        vec2 q=fwidth(vP.y)<.03*(fwidth(vP.x)+fwidth(vP.z))?vec2(vP.x,-vP.z)/sz*22.-vec2(0.,time*(1.2+go*5.)):vec2(a*3.2,(vP.y/sz*9.-time*(1.2+go*5.))); vec2 i=floor(q), d=fract(q)-.5; float r=hs(i); d.x+=(r-.5)*.5; c+=step(1.-(.1+go*.5),fract(r*7.3))*smoothstep(.2,.1,length(d))*vec3(.45,.5,.4); }
       else c=vec3(.62,.93,1.)+.08*sin(vP.x/sz*40.+time*4.);
       c*=mix(vec3(1.),clamp(lit*.8+.25,.6,1.15),.6); gl_FragColor=vec4(${out(view)},1.); }` });
   // 통: 가장자리만 보이는 투명한 플라스틱. warn이 오르면 테두리가 빨갛게 깜빡인다
@@ -33,9 +33,11 @@
   // ---------- 총에 달린 물통 ----------
   // 반지름, 길이, 주둥이 자리, 기울기(총 기준). 주둥이가 앞, 바닥이 플레이어 쪽으로 눕는다. view가 false면 길에 놓인 총이다. cut: 구운 모델에서 뗄 자리. neck: 통과 총을 잇는 파란 목의 길이
   const B = [0.07, 0.36, 0.82], LIE = Math.PI / 2;
-  X.GUN = { pump: { r: 0.045, h: 0.185, at: [0, 0.09, -0.005], rot: [LIE, 0, 0], cut: [-0.06, 0.045, -0.02, 0.06, 0.2, 0.2], neck: 0.03 }, rotary: { r: 0.038, h: 0.17, at: [-0.085, 0.115, -0.02], rot: [LIE, 0, 0], neck: 0.03 },
-    cooker: { r: 0.036, h: 0.185, at: [-0.122, 0.004, -0.315], rot: [LIE, 0, 0], neck: 0.02 }, spring: { r: 0.036, h: 0.165, at: [0, 0.098, -0.06], rot: [LIE, 0, 0], neck: 0.03 }, bubble: { r: 0.034, h: 0.15, at: [0, 0.124, -0.06], rot: [LIE, 0, 0], neck: 0.03 } };   // 욕조총은 욕조가 물통이다(arms.js)
-  // geo와 shell을 주면 통의 모양과 겉을 따로 만든다(황금 물총의 수정 물통, gold.js)
+  // 옆모습 P([반지름, 길이]의 비율)를 돌려 만든 통. k는 안쪽의 물을 겉보다 작게 만드는 비율
+  const drum = X.drum = (r, h, P) => k => { const H = h * (1 - (1 - k) * 0.5), g = new T3.LatheGeometry(P.map(([x, y]) => new T3.Vector2(x * r * k, (h - H) / 2 + y * H)), 30); g.setAttribute('col', new T3.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 4), 4)); return g; };
+  X.GUN = { pump: { r: 0.045, h: 0.185, at: [0, 0.09, -0.005], rot: [LIE, 0, 0], cut: [-0.06, 0.045, -0.02, 0.06, 0.2, 0.2], neck: 0.03 }, rifle: { r: 0.0315, h: 0.205, at: [0, 0.108, -0.1], rot: [LIE, 0, 0], geo: drum(0.0315, 0.205, [[0.001, 0], [0.9, 0], [1, 0.05], [1, 0.28], [0.94, 0.31], [0.94, 0.35], [1, 0.38], [1, 0.58], [0.94, 0.61], [0.94, 0.65], [1, 0.68], [1, 0.93], [0.86, 1], [0.001, 1]]) },
+    cooker: { r: 0.036, h: 0.185, at: [-0.122, 0.004, -0.315], rot: [LIE, 0, 0], neck: 0.02 }, bubble: { r: 0.034, h: 0.15, at: [0, 0.124, -0.06], rot: [LIE, 0, 0], neck: 0.03 } };   // 욕조총은 욕조가 물통이다(arms.js)
+  // geo와 shell을 주면 통의 모양과 겉을 따로 만든다(소나기 기관총의 둥근 물통, gat.js)
   X.VS = VS; X.out = out; X.onGun = (a, id, view = true) => {
     const c = X.GUN[id], o = new T3.Group(), wm = water(view), sm = (c.shell || shell)(view), cut = c.geo || (k => jug(c.r, c.h, 24, k)), w = new T3.Mesh(cut(0.9), wm), s = new T3.Mesh(cut(1), sm); w.frustumCulled = s.frustumCulled = false; s.renderOrder = 3; o.add(w, s); o.position.set(...c.at); o.rotation.set(...c.rot); a.mesh.add(o); a.tip = tip(a.m.frames[0]); if (c.cut) strip(a, c.cut);
     const nm = c.neck && solid(view); if (nm) o.add(new T3.Mesh(merge([[new T3.CylinderGeometry(0.0125, 0.0145, c.neck + 0.014, 14).translate(0, 0.007 - c.neck / 2, 0), B]]), nm));

@@ -1,7 +1,7 @@
 // 물방울, 연기, 깃털, 물줄기, 젖은 자국, 연기 고리
 (() => {
   'use strict';
-  const G = window.GUGU, R = Math.random, MAX = 1400, T3 = THREE;
+  const G = window.GUGU, R = Math.random, MAX = 2200, T3 = THREE;
   let pts, cur = 0; const P = [];
   const pos = new Float32Array(MAX * 3), col = new Float32Array(MAX * 4), sz = new Float32Array(MAX * 2);
   const FX = G.fx = { tracers: [], decals: [] };
@@ -44,10 +44,10 @@
   };
   FX.steam = (x, y, z) => { for (let i = 0; i < 5; i++) FX.p(x + j(0.1), y, z + j(0.1), j(0.5), 1.4 + R() * 1.4, j(0.5), 0.4 + R() * 0.4, 0.1, 1, 1, 1, 0.26, 1, -0.6, 0.35); };
   // 처치 순간: 번쩍임 + 맞은 반대편으로 터져 나가는 물보라
-  FX.burst = (x, y, z, dx, dz) => { FX.p(x, y, z, 0, 0, 0, 0.07, 0.34, 1, 1, 1, 0.9); for (let i = 0; i < 26; i++) { const s = 4 + R() * 7; FX.p(x, y + j(0.3), z, dx * s + j(4), 1 + R() * 3.5, dz * s + j(4), 0.35 + R() * 0.35, 0.02 + R() * 0.045, 0.72, 0.95, 1, 0.9, 0, 11); } };
-  FX.feathers = (x, y, z, dx, dz, n) => {
+  FX.burst = (x, y, z, dx, dz, n = 26) => { FX.p(x, y, z, 0, 0, 0, 0.07, 0.34, 1, 1, 1, 0.9); for (let i = 0; i < n; i++) { const s = 4 + R() * 7; FX.p(x, y + j(0.3), z, dx * s + j(4), 1 + R() * 3.5, dz * s + j(4), 0.35 + R() * 0.35, 0.02 + R() * 0.045, 0.72, 0.95, 1, 0.9, 0, 11); } };
+  FX.feathers = (x, y, z, dx, dz, n, puff = 10) => {
     for (let i = 0; i < n; i++) { const g = 0.45 + R() * 0.5, k = R() < 0.2; FX.p(x + j(0.25), y + j(0.4), z + j(0.25), dx * R() * 3 + j(3.2), 1 + R() * 4, dz * R() * 3 + j(3.2), 1.2 + R() * 1.6, 0.13 + R() * 0.12, k ? 0.35 : g, k ? 0.6 : g, k ? 0.5 : g * 1.06, 1, 2, 2.6, 0, 2.6); }
-    for (let i = 0; i < 10; i++) FX.p(x + j(0.3), y + j(0.5), z + j(0.3), j(2.4), j(1.5) + 0.8, j(2.4), 0.35 + R() * 0.35, 0.5, 0.92, 0.95, 0.97, 0.7, 1, 0, 1.6, 2);
+    for (let i = 0; i < puff; i++) FX.p(x + j(0.3), y + j(0.5), z + j(0.3), j(2.4), j(1.5) + 0.8, j(2.4), 0.35 + R() * 0.35, 0.5, 0.92, 0.95, 0.97, 0.7, 1, 0, 1.6, 2);
   };
   FX.spark = (x, y, z, n = 8) => { for (let i = 0; i < n; i++) FX.p(x, y, z, j(3), 1 + R() * 3, j(3), 0.25 + R() * 0.35, 0.05, 1, 0.55 + R() * 0.3, 0.1, 1, 0, 9); };
   // 소화기 물거품: 앞으로 뻗으며 부풀고 벽(d) 앞에서 멎는다. 사이사이 굵은 방울이 튄다
@@ -77,7 +77,7 @@
   FX.jet = (on, p, d, len, dt) => { jetK += ((on ? 1 : 0) - jetK) * Math.min(1, dt * (on ? 22 : 11)); if (jetK < 0.02) jetK = 0; jetL += (len - jetL) * Math.min(1, dt * 18); jet.visible = jetK > 0; const u = jet.material.uniforms; u.p0.value.copy(p); u.dv.value.copy(d); u.k.value = jetK * (0.92 + R() * 0.16); u.len.value = Math.max(0.5, jetL); };
   // 벽이나 바닥에 부딪혀 옆으로 퍼지는 안개
   FX.spray = (x, y, z, nx, ny, nz) => { for (let i = 0; i < 2; i++) FX.p(x + nx * 0.15, y + ny * 0.15, z + nz * 0.15, nx * 1.6 + j(2.6), ny * 1.6 + j(1.4) + 0.6, nz * 1.6 + j(2.6), 0.35 + R() * 0.3, 0.25, 0.86, 0.97, 1, 0.42, 1, 1, 2.2, 1.5); };
-  FX.tracer = (a, b, thick, speed = 60, c = 0x8fe9ff) => { const t = FX.tracers.find(o => o.life <= 0) || FX.tracers[0]; t.ax = a.x; t.ay = a.y; t.az = a.z; t.dx = b.x - a.x; t.dy = b.y - a.y; t.dz = b.z - a.z; t.len = Math.hypot(t.dx, t.dy, t.dz) || 0.01; t.s = -0.5 * R(); t.speed = speed; t.life = 1; t.thick = thick; t.tail = 0.9 + R() * 0.9; trM.setColorAt(FX.tracers.indexOf(t), cA.set(c)); trM.instanceColor.needsUpdate = true; };
+  FX.tracer = (a, b, thick, speed = 60, c = 0x8fe9ff) => { const t = FX.tracers.find(o => o.life <= 0) || FX.tracers[0]; t.ax = a.x; t.ay = a.y; t.az = a.z; t.dx = b.x - a.x; t.dy = b.y - a.y; t.dz = b.z - a.z; t.len = Math.hypot(t.dx, t.dy, t.dz) || 0.01; t.s = -0.5 * R(); t.speed = speed; t.life = 1; t.thick = thick; t.tail = 0.9 + R() * 0.9; trM.setColorAt(FX.tracers.indexOf(t), cA.set(c)); trM.instanceColor.needsUpdate = true; return t; };
   let dc = 0;
   FX.wet = (x, y, z, nx, ny, nz, s) => { if (ny > 0.5 && G.gfx.on) return G.gfx.wet(x, z, s * 3.2); const i = dc = (dc + 1) % 90; FX.decals[i] = { life: 7, x: x + nx * 0.02, y: y + ny * 0.02, z: z + nz * 0.02, n: new T3.Vector3(nx, ny, nz), s, rot: R() * 6.3 }; };
   // 지도가 바뀌면 남은 자국과 물방울을 지운다 (0으로 두면 마지막 모습이 남으므로 다음 step이 지우게 한다)

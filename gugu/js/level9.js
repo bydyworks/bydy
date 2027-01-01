@@ -1,47 +1,61 @@
-// 스몸비 골목(G.MAPS.lane, 특별 단계). 건물과 건물 사이 너비 2.7m, 길이 67m의 외길. 들머리 → 뒷문 골목 → 회사 앞 볕 드는 마당(출구).
-// 너비는 2.8m를 넘기지 않는다: 넓으면 나란히 선 비둘기 사이로도 지나가진다. 사람과 연기, 시계는 crowd.js가 G.CROWD를 읽어 굴린다. 짓는 법은 level.js와 같다
+// 너구리굴(G.MAPS.den, 보너스 단계). 담배 연기로 꽉 찬 좁은 반지하 사무실: 안쪽이 24 x 16m뿐인 방 하나, 네 벽 가운데의 문 넷.
+// 문 뒤에는 짧은 복도가 있고 비둘기 떼가 거기서 쏟아져 나온다(swarm.js가 G.SWARM을 읽어 굴린다). 문은 door: 번호가 붙은 안 보이는 상자가 막고, 열리면 사라진다. 짓는 법은 level.js와 같다
 (() => {
   'use strict';
-  const G = window.GUGU, W = 20, D = 88, C = 10, H = 1.35, B = [], g = { ghost: true };
-  const box = (x0, y0, z0, x1, y1, z1, tex, o = {}) => { B.push({ min: [Math.min(x0, x1), y0, z0], max: [Math.max(x0, x1), y1, z1], tex, ...o }); };
+  const G = window.GUGU, W = 32, D = 24, X0 = 4, X1 = 28, Z0 = 4, Z1 = 20, CX = 16, CZ = 12, C = 3.5, H = 1.3, TALL = 2.45, B = [], g = { ghost: true };
+  const box = (x0, y0, z0, x1, y1, z1, tex, o = {}) => { B.push({ min: [x0, y0, z0], max: [x1, y1, z1], tex, ...o }); };
   const sgn = (x0, y0, z0, x1, y1, z1, key, side) => box(x0, y0, z0, x1, y1, z1, 'dark', { [side]: 'sign_' + key, glow: side, ghost: true }), lit = (x0, y0, z0, x1, y1, z1, t = 'white') => box(x0, y0, z0, x1, y1, z1, t, { glow: 'all', ghost: true });
-  // s: 1 오른쪽 벽, -1 왼쪽 벽. at(s, d)는 벽에서 골목 안쪽으로 d만큼 나온 자리
-  const at = (s, d) => C + s * (H - d), far = s => s > 0 ? W : 0;
-  // 소화전이 들어앉은 벽감: 연기 고리를 피해 들어갈 수도 있다 [쪽, z0, z1]
-  const NOOK = [[1, 55.4, 57], [-1, 43.2, 44.8], [-1, 31.8, 33.4], [1, 22, 23.6], [-1, 65.2, 66.8]], DEEP = 0.85;
-  box(0, -1, 0, W, 0, D, 'asphalt'); box(C - 0.16, 0, 10, C + 0.16, 0.012, 77, 'metal', g); for (const s of [1, -1]) box(at(s, 0), 0, 10, at(s, 0.34), 0.014, 77, 'paving', g);
-  // 양쪽 건물: 구간마다 벽과 높이가 다르다
-  const wall = (s, z0, z1, h, tex, base) => {
-    let z = z0; const put = (a, b, d) => { if (b > a) { box(at(s, -d), 0, a, far(s), 3.4, b, base); } };
-    for (const [q, a, b] of NOOK) if (q === s && a >= z0 && b <= z1) { put(z, a, 0); put(a, b, DEEP); box(at(s, 0), 2.35, a, far(s), 3.4, b, base); lit(at(s, -DEEP), 2.25, a + 0.4, at(s, -DEEP + 0.5), 2.33, b - 0.4); z = b; } put(z, z1, 0);
-    box(at(s, 0), 3.4, z0, far(s), h, z1, tex); box(at(s, 0.1), 3.4, z0, at(s, 0), 3.56, z1, 'concrete', g); box(at(s, 0.16), h, z0, far(s), h + 0.4, z1, 'concrete');
-  };
-  [[64, 77, 11, 'brick', 'concrete'], [48, 64, 15, 'facade', 'tile'], [34, 48, 12, 'brick', 'brick'], [21, 34, 17, 'facade', 'concrete'], [10, 21, 13, 'brick', 'marble']].forEach(q => wall(1, ...q));
-  [[68, 77, 14, 'facade', 'tile'], [52, 68, 10, 'brick', 'brick'], [39, 52, 16, 'facade', 'concrete'], [24, 39, 11, 'brick', 'tile'], [10, 24, 15, 'facade', 'concrete']].forEach(q => wall(-1, ...q));
-  // 뒷문, 셔터, 환풍구, 실외기, 배관. 머리에 걸리지 않게 낮은 것은 벽에 붙이고 나머지는 2.4m 위로만 내민다
-  for (const [s, z, t] of [[1, 73, 'metal'], [-1, 70.4, 'shutter'], [1, 61.4, 'metal'], [-1, 58, 'metal'], [1, 50.4, 'shutter'], [-1, 48, 'metal'], [1, 39.6, 'metal'], [-1, 36, 'shutter'], [1, 28, 'metal'], [-1, 21, 'metal'], [1, 15, 'shutter']]) { const w = t === 'shutter' ? 1.3 : 0.55; box(at(s, 0), 0, z - w, at(s, 0.04), 2.15, z + w, t, g); box(at(s, 0), 2.15, z - w - 0.1, at(s, 0.3), 2.24, z + w + 0.1, 'concrete', g); if (t === 'metal') lit(at(s, 0), 2.42, z - 0.14, at(s, 0.14), 2.56, z + 0.14); }
-  for (const [s, z, y] of [[-1, 74.6, 2.7], [1, 69.4, 2.6], [1, 68.2, 3.7], [-1, 64, 2.6], [-1, 62.6, 2.6], [1, 58.8, 2.9], [-1, 54.4, 2.6], [1, 52.4, 3.8], [-1, 50, 3.7], [1, 46.6, 2.6], [1, 45.2, 2.6], [-1, 41.4, 2.7], [-1, 38, 3.8], [1, 36.4, 2.6], [1, 32.2, 2.6], [1, 30.8, 2.6], [1, 25, 2.8], [-1, 18, 2.6], [1, 18.6, 3.8], [1, 12.4, 2.6]]) { box(at(s, 0), y, z - 0.42, at(s, 0.36), y + 0.62, z + 0.42, 'metal', g); box(at(s, 0.36), y + 0.08, z - 0.3, at(s, 0.38), y + 0.54, z + 0.3, 'dark', g); }
-  for (const [s, z] of [[1, 76], [-1, 67.6], [1, 63.8], [-1, 52.2], [1, 48.2], [-1, 39.2], [1, 34.2], [-1, 24.2], [1, 21.2], [-1, 11]]) { box(at(s, 0), 0, z - 0.06, at(s, 0.12), 10, z + 0.06, 'metal', g); box(at(s, 0), 3, z - 0.1, at(s, 0.16), 3.1, z + 0.1, 'dark', g); }
-  for (const [z, y] of [[71, 4.6], [60, 5.2], [47, 4.4], [37.4, 5], [27, 4.7], [16, 5.1]]) { box(at(-1, 0), y, z - 0.012, at(1, 0), y + 0.025, z + 0.012, 'black', g); box(at(-1, 0), y + 0.3, z + 0.4, at(1, 0), y + 0.32, z + 0.42, 'black', g); }
-  // 금연구역이라고 적힌 바로 앞에서 피운다
-  for (const [s, z] of [[1, 65.6], [-1, 56], [1, 42.6], [1, 34.6], [-1, 22.7]]) box(at(s, 0), 1.5, z - 0.8, at(s, 0.05), 1.95, z + 0.8, 'dark', { [s > 0 ? 'left' : 'right']: 'sign_nosmoke', ghost: true });
-  for (const [s, z, k] of [[-1, 72.6, 'hof'], [1, 54, 'pc'], [-1, 46.4, 'sing'], [1, 30, 'gimbap'], [-1, 14.6, 'cafe']]) box(at(s, 0), 3.75, z - 0.09, at(s, 0.95), 4.35, z + 0.09, 'dark', { front: 'sign_' + k, back: 'sign_' + k, glow: 'front back', ghost: true });
-  // 들머리: 골목 밖 작은 길
-  box(0, 0, 77, 6, 9, D, 'brick'); box(14, 0, 77, W, 12, D, 'facade'); box(6, 0, 86, 14, 8, D, 'brick', { back: 'store' }); sgn(7.4, 3.6, 85.9, 12.6, 5, 86, 'gimbap', 'back');
-  // 출구: 볕이 드는 회사 앞마당
-  box(0, 0, 0, W, 0.012, 10, 'paving', g); box(0, 0, 0, W, 16, 2, 'tower', { front: 'tower' }); box(6.6, 0, 2, 13.4, 3.4, 2.3, 'marble'); box(7.6, 0, 2.3, 12.4, 2.9, 2.36, 'glass', g); for (const x of [7.6, 9.95, 12.3]) box(x, 0, 2.36, x + 0.1, 2.9, 2.42, 'dark', g); box(7.6, 2.8, 2.36, 12.4, 2.95, 2.42, 'dark', g); sgn(7.4, 3.5, 2, 12.6, 4.9, 2.2, 'office', 'front'); box(0, 0, 2, 1, 7, 10, 'brick'); box(W - 1, 0, 2, W, 7, 10, 'brick');
-  for (const x of [3, 15.4]) { box(x, 0, 4, x + 1.6, 0.5, 6.4, 'marble'); box(x + 0.15, 0.5, 4.15, x + 1.45, 1, 6.25, 'leaf', g); }
-  for (const q of [[-1, 0, 0, D], [W, 0, W + 1, D], [0, -1, W, 0], [0, D, W, D + 1]]) box(q[0], -1, q[1], q[2], 14, q[3], 'concrete', { nodraw: true });
+  box(0, -1, 0, W, 0, D, 'deck'); box(0, C, 0, W, C + 0.5, D, 'ceil', { bottom: 'ceil' });
+  // ---------- 벽과 네 문. 벽 아래는 나무 판, 위는 누렇게 전 벽 ----------
+  const wall = (x0, z0, x1, z1) => { box(x0, 0, z0, x1, 1.05, z1, 'oak'); box(x0, 1.05, z0, x1, C, z1, 'concrete'); };
+  wall(0, 0, CX - H, Z0); wall(CX + H, 0, W, Z0); wall(0, Z1, CX - H, D); wall(CX + H, Z1, W, D); wall(0, Z0, X0, CZ - H); wall(0, CZ + H, X0, Z1); wall(X1, Z0, W, CZ - H); wall(X1, CZ + H, W, Z1);
+  box(CX - H, TALL, 0, CX + H, C, Z0, 'concrete'); box(CX - H, TALL, Z1, CX + H, C, D, 'concrete'); box(0, TALL, CZ - H, X0, C, CZ + H, 'concrete'); box(X1, TALL, CZ - H, W, C, CZ + H, 'concrete');
+  box(CX - H, 0, 0, CX + H, TALL, 0.9, 'dark'); box(CX - H, 0, D - 0.9, CX + H, TALL, D, 'dark'); box(0, 0, CZ - H, 0.9, TALL, CZ + H, 'dark'); box(W - 0.9, 0, CZ - H, W, TALL, CZ + H, 'dark');
+  // 문틀
+  for (const s of [-1, 1]) { const a = CX + s * (H + 0.06), b = CZ + s * (H + 0.06); for (const [z, k] of [[Z0, 1], [Z1, -1]]) box(a - 0.09, 0, Math.min(z, z + k * 0.08), a + 0.09, TALL + 0.12, Math.max(z, z + k * 0.08), 'dark', g); for (const [x, k] of [[X0, 1], [X1, -1]]) box(Math.min(x, x + k * 0.08), 0, b - 0.09, Math.max(x, x + k * 0.08), TALL + 0.12, b + 0.09, 'dark', g); }
+  box(CX - H - 0.15, TALL, Z0, CX + H + 0.15, TALL + 0.12, Z0 + 0.08, 'dark', g); box(CX - H - 0.15, TALL, Z1 - 0.08, CX + H + 0.15, TALL + 0.12, Z1, 'dark', g); box(X0, TALL, CZ - H - 0.15, X0 + 0.08, TALL + 0.12, CZ + H + 0.15, 'dark', g); box(X1 - 0.08, TALL, CZ - H - 0.15, X1, TALL + 0.12, CZ + H + 0.15, 'dark', g);
+  // 닫힌 문의 몸(안 보인다)
+  const body = (k, x0, z0, x1, z1) => box(x0, 0, z0, x1, TALL, z1, 'dark', { hidden: true, door: k });
+  body(1, CX - H, Z0 - 0.16, CX + H, Z0 - 0.02); body(2, X0 - 0.16, CZ - H, X0 - 0.02, CZ + H); body(3, X1 + 0.02, CZ - H, X1 + 0.16, CZ + H); body(4, CX - H, Z1 + 0.02, CX + H, Z1 + 0.16);
 
-  G.TREES = []; G.PROPS = []; G.TABLES = []; G.LAMPS = []; G.LEGAL = []; G.BRUSHES = B; G.SIZE = [W, D]; G.CAM = [C, 44, 0.5, 14, 2.6, 6]; G.FLOW = true; G.START = { x: C, y: 0, z: 80.4, yaw: 0 };
-  G.SPOTS = { rotary: [C, 0, 77.6], ext: null, candy: [] };
-  G.HYDRANTS = NOOK.map(([s, a, b]) => [at(s, -0.42), 0, (a + b) / 2]);
-  // 비둘기가 멈춰 서서 피우는 자리 [가운데에서 옆으로, z, 종류(1 보통, 2 뚱뚱)]. 뚱뚱한 둘이 나란히 선 곳은 길목(gate): 하나라도 꺼야 지나간다. 길목은 소화전을 지난 뒤에 둔다: 물이 떨어져도 되돌아갈 곳이 가깝다. 물결(cast.js)이 p1부터 이름으로 부른다
-  const POST = [[-0.5, 70.6, 1], [0.55, 67, 1], [-0.76, 63, 2], [0.76, 63, 2], [0, 59.2, 1], [-0.6, 54, 1], [-0.76, 50.6, 2], [0.76, 50.6, 2], [0.6, 47, 1], [-0.55, 41.8, 1], [0, 38.8, 1], [0.6, 35.2, 1], [-0.76, 30.2, 2], [0.76, 30.2, 2], [-0.6, 27, 1], [0.1, 24.2, 1], [-0.76, 20.2, 2], [0.76, 20.2, 2], [-0.5, 16.8, 1], [-0.76, 13.2, 2], [0.76, 13.2, 2]];
-  G.ZONES = {}; POST.forEach(([x, z], i) => { G.ZONES['p' + (i + 1)] = [[C + x, z]]; });   // 종류는 cast.js의 물결과 맞춘다
-  // 내 쪽으로 걸어오는 사람은 crowd.js가 회사 쪽에서 계속 내보낸다
-  G.CROWD = { c: C, half: H, z0: 77, z1: 10, exit: 9.2, gift: [C, 0, 7.2], clock: 45, reach: 13, posts: POST.map(([x, z]) => [C + x, z]) };
-  G.LIGHTS = s => { const L = [], add = (x, y, z, r, c, k) => { if (k > 0.01) L.push({ x, y, z, r, c: c.map(v => v * k) }); }; for (const [q, a, b] of NOOK) add(at(q, -0.3), 2.1, (a + b) / 2, 4.5, [0.8, 0.94, 1], 0.8 * s.lamp); for (const [x, z] of [[10.9, 73], [10.9, 61.4], [9.1, 58], [9.1, 48], [10.9, 39.6], [10.9, 28], [9.1, 21]]) add(x, 2.4, z, 5, [1, 0.8, 0.5], 0.7 * s.lamp);
-    for (const [x, z, c] of [[9.4, 72.6, [1, 0.6, 0.2]], [10.6, 54, [1, 0.3, 0.65]], [9.4, 46.4, [0.3, 0.85, 1]], [10.6, 30, [1, 0.75, 0.3]], [9.4, 14.6, [1, 0.85, 0.6]]]) add(x, 4, z, 6, c, s.neon * 0.6); return L; };
-  G.keepMap('lane');
+  // ---------- 책상 섬 넷: 가운데 십자 길만 남긴다 ----------
+  // 서랍 책상 둘이 마주 보고, 위에는 배불뚝이 모니터와 서류 더미, 넘치는 재떨이
+  const desk = (x, z) => {
+    const w = 4; box(x, 0, z - 0.9, x + w, 0.76, z + 0.9, 'oak', { nodraw: true }); box(x - 0.04, 0.7, z - 0.94, x + w + 0.04, 0.76, z + 0.94, 'oak', g); box(x, 0.02, z - 0.05, x + w, 0.7, z + 0.05, 'tarp', g); for (const q of [0, w / 2 - 0.25, w - 0.5]) box(x + q, 0, z - 0.86, x + q + 0.5, 0.7, z + 0.86, 'metal', g);
+    for (const [i, s] of [[0, -1], [1, -1], [0, 1], [1, 1]]) {
+      const a = x + 0.75 + i * 2, m = (p, q) => [Math.min(z + s * p, z + s * q), Math.max(z + s * p, z + s * q)], side = s > 0 ? 'front' : 'back'; let [p, q] = m(0.08, 0.5); if ((i * 2 + s + x + z | 0) % 3) { box(a, 0.8, p, a + 0.52, 1.2, q, 'white', { ghost: true, [side]: 'mon', glow: side }); box(a + 0.14, 0.76, p + 0.08, a + 0.38, 0.8, q - 0.08, 'dark', g); } else for (let k = 0; k < 4; k++) box(a + (k & 1) * 0.04, 0.76 + k * 0.1, p + 0.04, a + 0.44 + (k & 1) * 0.04, 0.86 + k * 0.1, q - 0.02, k & 1 ? 'white' : 'carton', g);
+      [p, q] = m(0.56, 0.74); box(a + 0.02, 0.76, p, a + 0.5, 0.79, q, 'dark', g); [p, q] = m(0.5, 0.68); box(a + 0.68, 0.76, p, a + 0.86, 0.82, q, 'glass', g); box(a + 0.73, 0.8, p + 0.05, a + 0.81, 0.87, q - 0.05, 'white', g);
+      const [c, d] = m(1.12, 1.6), [r, t] = m(1.54, 1.62); box(a, 0.42, c, a + 0.54, 0.5, d, 'dark', g); box(a, 0.5, r, a + 0.54, 1.02, t, 'dark', g); box(a + 0.23, 0, (c + d) / 2 - 0.04, a + 0.31, 0.42, (c + d) / 2 + 0.04, 'metal', g);
+    }
+  };
+  for (const x of [7.4, 20.6]) for (const z of [7.7, 16.3]) desk(x, z);
+
+  // ---------- 벽에 붙은 것들: 가운데 길과 문 앞은 비운다 ----------
+  const cab = (x, z, o) => { box(x, 0, z, x + 0.9, 1.9, z + 0.5, 'metal'); for (const y of [0.1, 0.7, 1.3]) { const a = o > 0 ? z + 0.5 : z - 0.02; box(x + 0.06, y, a, x + 0.84, y + 0.52, a + 0.02, 'steel', g); box(x + 0.36, y + 0.34, a - 0.01, x + 0.54, y + 0.4, a + 0.03, 'dark', g); } };
+  for (const x of [11.4, 12.4, 19.8]) cab(x, Z0, 1); for (const x of [9.2, 10.2, 21]) cab(x, Z1 - 0.5, -1);
+  box(4, 0, 19, 8.4, 0.42, 20, 'red'); box(4, 0.42, 19.72, 8.4, 0.95, 20, 'red'); box(23.4, 0, 19, 27.8, 0.42, 20, 'red'); box(23.4, 0.42, 19.72, 27.8, 0.95, 20, 'red');
+  box(4, 0, 4, 5, 1.95, 4.9, 'metal', { right: 'vend', front: 'vend', glow: 'front' }); box(27, 0, 4, 28, 0.9, 5, 'carton'); box(27.1, 0.9, 4, 27.9, 1.6, 4.8, 'carton'); box(26, 0, 4, 26.9, 0.7, 4.8, 'carton');
+  box(X1 - 0.5, 0, 16.6, X1, 2, 19, 'oak'); for (const y of [0.3, 0.9, 1.5]) for (let i = 0; i < 6; i++) box(X1 - 0.54, y, 16.75 + i * 0.37, X1 - 0.5, y + 0.36, 17.02 + i * 0.37, ['red', 'tarp', 'taxi', 'white', 'leaf'][(i * 3 + y * 10 | 0) % 5], g);
+  box(X0, 0, 16.4, X0 + 0.5, 1.2, 17.2, 'white'); box(X0 + 0.06, 1.2, 16.55, X0 + 0.44, 1.65, 17.05, 'glass', g);   // 정수기
+  // 간판, 금연 딱지, 게시판, 시계
+  sgn(13.1, 2.62, Z0, 18.9, 3.42, Z0 + 0.12, 'den', 'front'); for (const [x, z] of [[7.2, Z0], [22.8, Z0]]) sgn(x, 1.55, z, x + 1.9, 2.1, z + 0.04, 'nosmoke', 'front'); sgn(X0, 1.6, 6.6, X0 + 0.04, 2.15, 8.5, 'nosmoke', 'right'); sgn(X1 - 0.04, 1.6, 6.6, X1, 2.15, 8.5, 'nosmoke', 'left'); sgn(18.4, 1.5, Z1 - 0.04, 20.4, 2.05, Z1, 'nosmoke', 'back');
+  box(X0, 1.2, 14.2, X0 + 0.05, 2.3, 16, 'carton', g); for (const [z, y] of [[14.4, 1.7], [15, 1.35], [15.4, 1.85]]) box(X0 + 0.05, y, z, X0 + 0.06, y + 0.34, z + 0.36, 'white', g);
+  // 바닥에 흩어진 서류
+  for (const [x, z] of [[13.2, 9.6], [18.4, 14.4], [15, 6.2], [12.6, 15.2], [19.2, 8.4], [16.8, 17.6], [6, 12.4], [25.4, 11.4]]) box(x, 0, z, x + 0.3, 0.012, z + 0.42, 'white', g);
+  // 높은 창: 연기가 걷히면 햇빛이 든다
+  const WIN = [5.6, 9, 20.9, 24.2]; for (const x of WIN) { box(x, 2.5, Z0, x + 2.1, 3.25, Z0 + 0.05, 'white', { glow: 'front', ghost: true }); for (const y of [2.47, 3.25]) box(x - 0.06, y, Z0, x + 2.16, y + 0.06, Z0 + 0.1, 'dark', g); for (const q of [0.66, 1.38]) box(x + q, 2.5, Z0, x + q + 0.05, 3.25, Z0 + 0.09, 'dark', g); }
+  // 천장등: 두 줄, 하나는 나갔다
+  const LAMP = [[8.4, 9.6], [16, 8], [23.6, 9.6], [8.4, 15], [16, 16], [23.6, 15]]; LAMP.forEach(([x, z], i) => { box(x - 1.2, C - 0.1, z - 0.2, x + 1.2, C - 0.03, z + 0.2, 'metal', g); (i === 3 ? box : lit)(x - 1.1, C - 0.14, z - 0.12, x + 1.1, C - 0.1, z + 0.12, i === 3 ? 'dark' : 'white', g); });
+
+  G.TABLES = []; G.PROPS = []; G.TREES = []; G.LAMPS = []; G.CARS = []; G.LEGAL = []; G.BRUSHES = B; G.SIZE = [W, D]; G.CAM = [CX, CZ, 6.4, 4.4, 2.3, CZ]; G.FLOW = true; G.START = { x: CX, y: 0, z: 17.4, yaw: 0 };
+  G.RAYS = WIN.map(x => [x + 1.05, 2.9, Z0 + 0.1]); G.FANS = [[11.9, 2.72, Z0 + 0.06, 0], [X1 - 0.06, 2.6, 15.2, -Math.PI / 2], [X0 + 0.06, 2.6, 9.2, Math.PI / 2], [20.4, 2.72, Z1 - 0.06, Math.PI]];
+  G.HYDRANTS = [[4.9, 0, 9.4], [27.1, 0, 9.6], [4.9, 0, 15], [27.1, 0, 14.6], [13.9, 0, 5], [18.6, 0, 5], [12.6, 0, 19], [19.4, 0, 19]];
+  G.SPOTS = { ext: null, candy: [] };   // 소화기와 물폭탄은 꺼진 비둘기 자리에 떨어진다(swarm.js)
+  const clear = (x, z) => !B.some(b => !b.ghost && !b.door && b.max[1] > 0.1 && b.min[1] < 1.8 && x + 0.6 > b.min[0] && x - 0.6 < b.max[0] && z + 0.6 > b.min[2] && z - 0.6 < b.max[2]), den = []; for (let x = 5; x <= 27; x += 2.2) for (let z = 5; z <= 19; z += 1.75) if (clear(x, z)) den.push([x, z]);
+  G.ZONES = { den };
+  // 문마다: 번호, 문 앞 자리, 안쪽을 보는 쪽(dx, dz), 복도 안에서 나오는 자리들
+  const door = (k, x, z, dx, dz) => ({ k, x, z, dx, dz, w: H, h: TALL, from: [0.9, 1.9].flatMap(q => [-0.7, 0, 0.7].map(s => [x - dx * (q + 0.3) + dz * s, z - dz * (q + 0.3) + dx * s])) });
+  G.SWARM = { in: [X0, Z0, X1, Z1], doors: [door(1, CX, Z0, 0, 1), door(2, X0, CZ, 1, 0), door(3, X1, CZ, -1, 0), door(4, CX, Z1, 0, -1)] };
+  G.LIGHTS = s => { const L = [], add = (x, y, z, r, c, k) => L.push({ x, y, z, r, c: c.map(v => v * k) }); LAMP.forEach(([x, z], i) => i === 3 || add(x, C - 0.5, z, 9, [1, 0.9, 0.68], 0.9)); add(CX, 2.9, 5, 7, [1, 0.5, 0.2], 0.9); add(4.6, 1.6, 5.6, 5, [0.9, 0.5, 0.4], 0.6); for (const [x, y, z] of G.RAYS) add(x, y - 0.3, z + 0.7, 8, [0.85, 0.95, 1], 0.55); for (const q of G.SWARM.doors) add(q.x - q.dx * 1.6, 1.9, q.z - q.dz * 1.6, 5, [1, 0.45, 0.18], 1); return L; };
+  G.keepMap('den');
 })();
