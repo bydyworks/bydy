@@ -7,7 +7,7 @@
 - 게이지는 목숨 하나(`S.air`, 화면에는 숫자만). 연기를 맞을 때만 줄고 0이면 콜록대다 쓰러져 진다. 얼굴 그림 `art/face.png`은 다섯 칸이고 뒤로 갈수록 창백하다.
 - 피와 죽음은 없다. 담배만 끈다. 흡연구역 안은 비둘기가 아니라 사람이고 쏘면 민원.
 - 화면은 고전 1인칭 게임처럼: 아래쪽 숫자, 발사 버튼 없음(자동 발사), 좌우만 조준. 밀기만 해서는 발사되지 않는다.
-- 소화전에 다가가면 물이 얼마 남았든 가득 찬다. 한 번 채우면 사라지고 6초 뒤 다른 자리에 솟는다. 한 번에 두 개만 켜진다(스몸비 골목은 모두).
+- 소화전에 다가가면 물이 얼마 남았든 가득 찬다. 한 번 채우면 사라지고 6초 뒤 다른 자리에 솟는다. 한 번에 두 개만 켜진다.
 - 오른쪽 가운데는 시선을 미는 자리라 버튼을 두지 않는다. 버튼 위에서 밀면 시선만 움직이고, 무기는 화면 아래 가운데의 총을 톡 누르면 바뀐다(`js/input.js`).
 - 미로와 막다른 길은 만들지 않는다. 총이 화면을 가리지 않는다. 긴장감이 있어야 한다.
 - 다른 게임의 이름·그림·맵·소리·캐릭터, 실제 상표는 쓰지 않는다.
@@ -21,9 +21,8 @@
 | sub | 높은 대합실과 승강장, 선로 | 급행 `TRAIN` |
 | school | 높은 뒷마당, 세 칸 스탠드, 낮은 운동장, 조회대, 체육창고 | 물로 굴리는 큰 공 `ROLLS` |
 | alley | 골목 두 줄과 사거리, 뚫고 지나는 노래방과 고깃집 | 던지는 스프링클러가 처음 나온다 |
-| den | 연기로 찬 넓은 방 하나 | 100마리와 환풍기 |
+| den | 문 넷 달린 좁은 반지하 사무실(보너스 단계) | 문마다 쏟아지는 100마리, 꾹 누르는 대걸레 `SWARM`, 환풍기 |
 | roof | 높이가 다른 옥상 여섯과 다리 | 낭떠러지 `VOID` (바닥 없는 곳은 floorAt이 -9) |
-| lane | 건물 사이 너비 2.7m, 길이 67m 외길(특별 단계) | 내 쪽으로 걸어와 막는 사람들, 멈춰 선 비둘기, 1시 시계 `CROWD` |
 | plant | 가마를 도는 넓은 홀과 높은 난간길 | 컨베이어 `BELTS` |
 
 처음 하는 사람은 첫 단계 앞에 튜토리얼 여섯 걸음(걷기, 화면 돌리기, 물총 쏘기, 새 물총 줍기, 물총 바꾸기, 물 채우기)을 한 번 거친다. `js/game.js`의 `LES`. 끝내면 저장되고, 설정의 `튜토리얼` 단추로 다시 켠다.
@@ -33,8 +32,8 @@
 옛 동네(`town`)는 게임에 나오지 않고 `index.html#town`으로 여는 검사에만 쓴다.
 
 ## 파일
-- `js/level.js`(동네, 역, 굴) `js/level2.js`(빌딩숲, 골목) `js/level3.js`(옥상, 공장) `js/level4.js`(학교) `js/level5.js`(역까지 가는 길, 규칙은 `js/road.js`) 지도(`G.MAPS`): 상자로 짓는다. `FLOW`를 켜면 길찾기가 자동으로 된다. 바닥은 0 이상 2.9 이하, 층을 겹치지 않는다.
-- `js/level9.js`(스몸비 골목, 규칙은 `js/crowd.js`)
+- `js/level.js`(동네, 역) `js/level2.js`(빌딩숲, 골목) `js/level3.js`(옥상, 공장) `js/level4.js`(학교) `js/level5.js`(역까지 가는 길, 규칙은 `js/road.js`) 지도(`G.MAPS`): 상자로 짓는다. `FLOW`를 켜면 길찾기가 자동으로 된다. 바닥은 0 이상 2.9 이하, 층을 겹치지 않는다.
+- `js/level9.js`(너구리굴, 규칙은 `js/swarm.js`)
 - `js/world.js` 충돌·빛 굽기·길찾기, `js/cast.js` 비둘기·단계·이야기, `js/hazards.js` 연기 공격, `js/game.js` 진행
 - `js/water.js` 총의 투명 물통과 바닥났을 때 떨어지는 물방울
 - `js/models.js` 3D, `js/fx.js` 효과, `js/audio.js` 소리, `js/textures.js` 벽 그림과 간판
@@ -44,7 +43,7 @@
 - `python3 tools/font.py` 화면 글자를 바꾼 뒤 꼭 실행
 - `python3 tools/cast.py <GLB 폴더> <이름>` 새 3D 악당 굽기
 - `node tools/tests/<이름>.js` 검사(Playwright 필요). 스크린샷은 `tools/tests/out/`
-- `node tools/tests/maps.js home|night|office|lane|city|sub|school|alley|roof|plant [x,y,z,yaw ...]` 지도 점검: 길이 다 이어지나, 끼는 곳이 없나, 사진
+- `node tools/tests/maps.js home|night|office|den|city|sub|school|alley|roof|plant [x,y,z,yaw ...]` 지도 점검: 길이 다 이어지나, 끼는 곳이 없나, 사진
 - `node tools/tests/learn.js [L|P|K|S|H|W]` 튜토리얼을 진짜 터치와 마우스로 끝까지 해 보기(가로, 세로, PC, 건너뛰기, 앞으로 꾹 누른 채 시작하기), `node tools/tests/learn3.js [몇 곳]` 튜토리얼 자리 검사(빨리 감기), `node tools/tests/open3.js [몇 판]` 오프닝 속 튜토리얼 검사(어디서 물총을 줍고 어디를 보든 비둘기가 눈앞에 있지 않고, 화면만 돌려도 맞는지), `node tools/tests/pad.js` 화면 돌리기 표시가 다른 단추와 안 겹치나, `node tools/tests/fixes.js` 낭떠러지·다리·보스 길 검사(빨리 감기)
 - `node tools/tests/sound.js [fx|mus]` 소리 파일을 다 받나, 모든 소리가 오류 없이 나나, 크기가 넘치지 않나. 녹음은 `out/snd_*.wav`
 - `node tools/tests/water.js [가로x세로] [pc]` 소화전과 물통: 얼마 남았든 채워지나, 채우면 사라져 새 자리에 나오나, 총 위 알림이 뜨나, 바닥나면 찔끔 나오나
@@ -67,7 +66,7 @@
 - `node tools/tests/gat.js [가로x세로] [몇 가지만: 정규식]` 보너스 단계와 소나기 기관총: 왼쪽 위 시계와 째깍, 상 받기, 못 깼을 때 다음 단계로, 저장, 점점 빨라지기, 힘과 물, 소화전
 - `node tools/tests/spk.js` 던지는 스프링클러: 나오는 단계와 자리, 줍기, 던진 자리, 8초 동안 주는 힘, 벽과 낭떠러지, 보너스 단계에 맡기기, 단추와 R 키
 - `python3 tools/rifle.py`, `python3 tools/gatgun.py` 연발 소총과 소나기 기관총 모양 굽기(bpy가 든 파이썬). 보기는 `node tools/gunsheet.js rifle,gat 1400`
-- `node tools/tests/smombie.js [가로x세로] [화질] [pic]` 스몸비 골목: 사람이 뭉치지 않고 내 쪽으로 걸어와 막나, 비둘기가 멈춰 서서 뿜나, 나란히 선 둘을 꺼야 지나가나, 뛰기만 해서는 못 지나가나, 빠르기가 다른 로봇이 시간 안에 되나. 몇 가지만 다시: `ONLY='물을|보통'`
+- `node tools/tests/den.js [가로x세로] [화질] [pic 또는 정규식]` 너구리굴: 문이 차례로 터지나, 대걸레를 누르고 있으면 떼를 쓰나, 물폭탄이 차나, 두목을 끄면 끝나나, 못 깨도 다음 단계로 가나. `pic`은 사진만
 - `node tools/tests/school.js` 큰 공: 물, 대걸레, 몸, 스탠드, 보스가 찬 공, 지도 밖으로 안 나가나
 - `bash tools/tests/bots.sh "ST=1"` 자동 플레이로 난이도 재기
 - `node tools/tests/curve.js` 단계별 난이도를 한 줄로 견주기: 사람처럼 늦게 반응하고 빗나가는 로봇 셋(빠른, 보통, 느린)이 단계마다 체력을 얼마나 잃는지. 단계와 판 수는 `ST=8,7 SK=slow K=6`, 다른 폴더의 게임은 `ROOT=<폴더>`. 로봇은 맵에 나온 새 물총을 주워 다 쓸 때까지 쓴다. `GUN=1`은 연발 소총만, `GUN=3`~`5`는 그 총을 끝없이, `GUN=6`은 소나기 기관총

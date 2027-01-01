@@ -45,7 +45,7 @@ def fx():
 def extra():
     t=open(O+'fx.js').read(); D=json.loads(t[t.index('= {"')+2:t.rindex(';')]); A=load('cc0/'+oga+'clock_tick-2.mp3'); B=load('cc0/'+oga+'clock_tick-1.mp3'); cut=lambda x,a,d=.42:x[int(a*SR):int((a+d)*SR)]
     hit=lambda a,b:mix((level(cut(A,a)),.8),(level(cut(B,b)),.55))   # 초침의 또각에 나무통의 울림을 섞는다
-    F={'ticka':[hit(.030,.012),hit(2.030,2.015)],'tocka':[hit(1.028,1.014),hit(3.027,3.021)],'crystal':[C('interface-sounds/glass_004'),C(oga+'bell-1')],'chimes':[C(oga+'chime-1')],'chimel':[C(oga+'chime-2')]}
+    F={'crystal':[C('interface-sounds/glass_004'),C(oga+'bell-1')],'chimes':[C(oga+'chime-1')],'chimel':[C(oga+'chime-2')]}
     D.update({k:[base64.b64encode(mp3(fade(level(x)),64)).decode() for x in v] for k,v in F.items()}); save('fx',D)
 # 실제 악기 녹음(VSCO-2-CE, CC0). 이름 끝 숫자는 그 녹음의 음높이(Hz)
 def mus():
