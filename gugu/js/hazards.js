@@ -20,7 +20,7 @@
   const mesh = (g, m, x, y, z) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); H.scene.add(o); return o; };
   H.clear = keep => { for (const k of ['rings', 'butts', 'clouds', 'beams', 'globs', 'spits', 'bubbles']) { if (keep && (k === 'bubbles' || k === 'spits')) continue; for (const o of H[k]) { o.gone = true; o.m.removeFromParent(); o.mk && o.mk.removeFromParent(); } H[k] = []; } };
   // 고리: 각도 a로 n개 중 하나
-  H.ring = (from, a, sp, o = {}) => { const P = G.player, dist = Math.hypot(P.x - from.x, P.z - from.z) || 1; H.rings.push({ m: mesh(ringG, o.hot ? hotM : ringM, from.x, from.y, from.z), dx: Math.sin(a) * sp, dy: o.flat ? 0 : (P.y + 1.25 - from.y) / dist * sp, dz: Math.cos(a) * sp, t: 0, big: o.big || 1, dmg: o.dmg, from: o.from }); if (G.CROWD) H.rings[H.rings.length - 1].m.renderOrder = 8.5; };   // 스몸비 골목은 연기 막이 겹쳐 있어서 고리를 그 위에 그려야 보인다
+  H.ring = (from, a, sp, o = {}) => { const P = G.player, dist = Math.hypot(P.x - from.x, P.z - from.z) || 1; H.rings.push({ m: mesh(ringG, o.hot ? hotM : ringM, from.x, from.y, from.z), dx: Math.sin(a) * sp, dy: o.flat ? 0 : (P.y + 1.25 - from.y) / dist * sp, dz: Math.cos(a) * sp, t: 0, big: o.big || 1, dmg: o.dmg, from: o.from }); };
   H.butt = (from, tx, tz, o = {}) => {
     const T = o.time || 1.05, ty = W.floorAt(tx, tz, G.player.y + 2); const m = mesh(buttG, buttM, from.x, from.y, from.z); const e = new THREE.Mesh(emberG, emberM); e.position.y = 0.24; m.add(e);
     const mk = mesh(circG, markM, tx, ty + 0.06, tz); mk.scale.setScalar(1.35); H.butts.push({ m, mk, t: 0, T, x: from.x, y: from.y, z: from.z, vx: (tx - from.x) / T, vz: (tz - from.z) / T, vy: (ty - from.y) / T + 0.5 * 11 * T, dmg: o.dmg || 8, tx, ty, tz, from: o.from });
