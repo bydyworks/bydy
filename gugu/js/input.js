@@ -81,7 +81,7 @@
     if (e.code === 'Escape' && G.playing) return G.pause(); if (/^(Space|Arrow)/.test(e.code) && (G.playing || !(e.target.closest && e.target.closest('button')))) e.preventDefault(); if (e.repeat) return;
     if (!G.playing) { const b = e.target.closest && e.target.closest('button'); if (b && b.id !== 'go') return; if (e.code === 'Enter' || e.code === 'Space') G.inStory() ? G.page() : G.go(); return; }
     K[e.code] = true; if (e.code === 'Space') I.jump = true; if (e.code === 'KeyV' || e.code === 'KeyE') I.melee = true; if (e.code === 'Tab' || e.code === 'KeyM') { e.preventDefault(); G.toggleMap(); } if (e.code === 'KeyQ') G.nextWeapon(); if (e.code === 'KeyG') I.bomb = true; if (e.code === 'KeyN') G.skipLearn(); if (e.code === 'Home') I.level = true; if (e.code === 'KeyP') G.pause();
-    const n = /^Digit([1-7])$/.exec(e.code); if (n) G.setWeapon(+n[1] - 1);
+    const n = /^Digit([1-8])$/.exec(e.code); if (n) G.setWeapon(+n[1] - 1);
   });
   addEventListener('keyup', e => { K[e.code] = false; });
   addEventListener('blur', () => { I.reset(); G.leave && G.leave(); }); addEventListener('focus', () => G.back && G.back()); document.addEventListener('visibilitychange', () => { I.reset(); if (document.hidden) G.leave && G.leave(); else G.back && G.back(); });

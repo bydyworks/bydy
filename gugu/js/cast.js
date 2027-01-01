@@ -86,11 +86,11 @@
   // 돌아온 집 앞(11): 공장을 끝낸 뒤 맑아진 단지를 걸어 현관까지 간다. 싸움은 없다. 순서표에는 넣지 않는다(game.js의 homecoming)
   G.STAGES.push({ name: '맑아진 집 앞', fin: true, open: true, look: { sky: 'day', a: [0.44, 0.5, 0.58], s: [1.35, 1.2, 0.95], lit: 0.05 }, say: '다 껐다… 이제 진짜 집이다.', map: 'home', air: 'school', sky: 'day', amb: [0.52, 0.56, 0.64], sun: [1.2, 1.06, 0.82], dir: [0.5, 0.62, -0.4], fog: 0xc4dbe8, dens: 0.003, lamp: 0, neon: 0.3, glow: 0, waves: [[]] });
   // 스몸비 골목(12): 특별 단계. 점심시간이 끝나기 전에 골목을 빠져나간다. 사람들이 폰만 보며 내 쪽으로 걸어와 앞을 막고, 사이사이에 멈춰 선 비둘기가 연기로 공격한다(crowd.js, level9.js). 번호를 매기지 않는다
-  G.STAGES.push({ name: '스몸비 골목', special: true, say: '이 골목만 지나면 회사인데… 콜록! 연기로 꽉 찼네.', map: 'lane', air: 'alley', sky: 'day', amb: [0.44, 0.45, 0.47], sun: [1.1, 0.98, 0.76], dir: [0.12, 0.9, -0.34], fog: 0xb8b6b0, dens: 0.062, lamp: 1, neon: 0.8, glow: 0.06,
+  G.STAGES.push({ name: '스몸비 골목', special: true, card: ['보너스 스테이지!', '시간 안에 나가면 황금 물총'], say: '이 골목만 지나면 회사인데… 콜록! 연기로 꽉 찼네.', map: 'lane', air: 'alley', sky: 'day', amb: [0.44, 0.45, 0.47], sun: [1.1, 0.98, 0.76], dir: [0.12, 0.9, -0.34], fog: 0xb8b6b0, dens: 0.062, lamp: 1, neon: 0.8, glow: 0.06,
     waves: ['a1@p1 a1@p2 a2@p3 a2@p4 a1@p5 a1@p6 a2@p7 a2@p8 a1@p9 a1@p10 a1@p11 a1@p12 a2@p13 a2@p14 a1@p15 a1@p16 a2@p17 a2@p18 a1@p19 a2@p20 a2@p21'].map(w) });
-  // 공개 주소에서는 시험판(스몸비 골목)을 순서와 단추에서 뺀다. DY가 공개하자고 하면 PUB을 쓰는 곳(여기와 game.js의 단추)을 지운다
+  // 공개 주소인가. 첫 화면의 시험용 단추(game.js의 "스몸비 골목" 바로 가기)를 여기서는 만들지 않는다
   G.PUB = /github[.-]io/.test(location.hostname);
-  G.ORDER = location.hash === '#town' ? [1, 2, 3, 4] : [8, 7, 1, 10, 0, 12, 2, 9, 3, 4].filter(k => !G.PUB || !G.STAGES[k].special); G.no = i => G.STAGES[i].special ? 0 : G.ORDER.filter(k => !G.STAGES[k].special).indexOf(i) + 1;   // 화면에 보이는 단계 번호. 특별 단계는 0
+  G.ORDER = location.hash === '#town' ? [1, 2, 3, 4] : [8, 7, 1, 10, 0, 12, 2, 9, 3, 4]; G.no = i => G.STAGES[i].special ? 0 : G.ORDER.filter(k => !G.STAGES[k].special).indexOf(i) + 1;   // 화면에 보이는 단계 번호. 특별 단계는 0
   // 단계별 압박. 한 줄이 한 단계이고 하루 순서대로 적는다
   // over: 이만큼만 남으면 다음 떼가 겹쳐 온다, hurt: 맞았을 때 목숨이 줄어드는 배율, wake: 총소리에 깨는 거리, sight: 눈으로 알아채는 거리, quiet와 fly: 아무도 안 덤빌 때 날아오기까지의 시간과 마릿수, dmg: 고리 하나의 피해, spit: 누군가 침을 뱉는 간격(초)
   const PRESS = {
@@ -116,6 +116,6 @@
   const tuned = {}; G.typeOf = (k, i) => { const T = G.TYPES[k], P = G.PRESS, big = T.boss || T.mini; return T.legal || T.still || !P.hp[i] ? T : tuned[k + i] ??= Object.assign(Object.create(T), { hp: Math.round(T.hp * (big ? P.boss : P.hp)[i]), wind: T.wind * P.wind[i] }); };
   G.STORY = {
     end: [['st5', '다녀왔습니다! 공기 좋다. …근데 저 비둘기, 뭘 물고 있지?']],
-    next: ['회사 앞은 점심시간. 직장인이 <b>쏟아져 나온다.</b>', '열차에서 쏟아져 내린다. <b>떠나기 전에</b> 다 꺼라.', '<b>마이크</b> 앞에 서 봐라. 다들 멍해진다.', '연기가 더 짙다. 물로 밀어서 <b>떨어뜨려라.</b>', '연기는 전부 <b>여기서</b> 나온다.', '안 보이면 <b>빨간 불빛</b>을 쏴라.', '학교는 전부 금연인데… <b>큰 공</b>을 물로 굴려 봐라.', '집에서 역까지. 뒤에서 <b>연기가 밀려온다.</b>', '놀이터 <b>뺑뺑이</b>를 물로 돌려 봐라.', '막차가 <b>곧 떠난다.</b> 다 끄지 말고 달려라.', '회사에 <b>숨어서</b> 피우는 놈들이 있다. 연기를 따라가라.', '', '회사로 가는 지름길. <b>1시까지</b> 골목을 빠져나가라.'],
+    next: ['회사 앞은 점심시간. 직장인이 <b>쏟아져 나온다.</b>', '열차에서 쏟아져 내린다. <b>떠나기 전에</b> 다 꺼라.', '<b>마이크</b> 앞에 서 봐라. 다들 멍해진다.', '연기가 더 짙다. 물로 밀어서 <b>떨어뜨려라.</b>', '연기는 전부 <b>여기서</b> 나온다.', '안 보이면 <b>빨간 불빛</b>을 쏴라.', '학교는 전부 금연인데… <b>큰 공</b>을 물로 굴려 봐라.', '집에서 역까지. 뒤에서 <b>연기가 밀려온다.</b>', '놀이터 <b>뺑뺑이</b>를 물로 돌려 봐라.', '막차가 <b>곧 떠난다.</b> 다 끄지 말고 달려라.', '회사에 <b>숨어서</b> 피우는 놈들이 있다. 연기를 따라가라.', '', '<b>보너스 스테이지!</b> 시간 안에 골목을 빠져나가면 <b>황금 물총</b>을 얻는다.'],
   };
 })();
