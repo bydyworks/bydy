@@ -1,7 +1,7 @@
 // 게임 본체: 플레이어, 무기, 비둘기, 단계, 화면 표시
 (() => {
   'use strict';
-  const G = window.GUGU, W = G.world, FX = G.fx, H = G.haz, Ar = G.arms, Gd = G.gold, TYPES = G.TYPES, PR = G.PRESS, A = G.audio, I = G.input, $ = id => document.getElementById(id);
+  const G = window.GUGU, W = G.world, FX = G.fx, H = G.haz, Ar = G.arms, Gd = G.gat, TYPES = G.TYPES, PR = G.PRESS, A = G.audio, I = G.input, $ = id => document.getElementById(id);
   const R = Math.random, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t, V3 = THREE.Vector3;
   const play = A.play, playE = (e, ...a) => A.at(e.x, e.z, ...a);
   const EYE = 1.58, SPEED = 7, JUMP = 5.6, GRAV = 16, FILL = 75, REACH = 2.1, LOW = 30, REGEN = 6, MAXC = 3;
@@ -13,8 +13,8 @@
     // can: 꾹 눌러 뿜는 일회용. weak: 보스에게 들어가는 비율
     { id: 'ext', name: '소화기', can: true, cost: 1.15, cd: 0.07, dmg: 24, n: 1, spread: 0, range: 11, knock: 3.6, kick: [0.045, 0.02, 0.006], pos: [0.36, -0.235, -0.72], scale: 0.86, cone: 0.42, weak: 0.45 },
     ...Ar.LIST,   // 뒤 단계에서 하나씩 나오는 새 물총 넷(js/arms.js). 일회용이고, odd: 쏘는 법이 따로 있다
-    Gd.W,   // 보너스 단계를 통과하면 받는 황금 물총(js/gold.js). 기본 물총처럼 곧게 나가고 물도 소화전에서 채운다
-  ], GOLD = WEAPONS.indexOf(Gd.W), bare = () => WEAPONS.map((_, i) => !i), single = w => !!(w.can || w.odd), ONE = WEAPONS.map((_, i) => i).filter(i => single(WEAPONS[i]));   // single: 일회용
+    Gd.W,   // 보너스 단계를 통과하면 받는 소나기 기관총(js/gat.js). 기본 물총처럼 곧게 나가고 물도 소화전에서 채운다
+  ], GAT = WEAPONS.indexOf(Gd.W), bare = () => WEAPONS.map((_, i) => !i), single = w => !!(w.can || w.odd), ONE = WEAPONS.map((_, i) => i).filter(i => single(WEAPONS[i]));   // single: 일회용
   // 대걸레: 물 없이 휘두르는 근접 무기. 고리와 꽁초를 되받아치고 돌진을 쳐낸다
   const MOP = { dmg: 85, range: 2.9, cos: 0.35, knock: 11, cd: 0.62, hit: 0.1, reach: 3.6 };
 
@@ -128,7 +128,7 @@
   // 나아가는 단계(js/road.js)가 쓰는 것들
   const Rd = G.road, roadC = { P, S, late: () => finish('late'), shed: z => { for (const e of E) if (!e.legal && !e.T.boss && e.st !== 'dead' && e.z > z) { FX.feathers(e.x, e.y + 1, e.z, 0, 0, 6); e.a.free(); e.gone = true; } E = E.filter(e => !e.gone); }, left: () => illegal() + pend.length, toast: (...a) => toast(...a), hint: t => hint(t), breath: v => H.on.breath(v), next: name => { for (const h of hyd) if (!Rd.inside(h.at[2])) h.on = h.run = false; hydT = []; hydLast = null; hydRise(); hydRise(); nextWave(); toast(name, 'info', 2); } };
   // 스몸비 골목(js/crowd.js)이 쓰는 것들
-  const crowdC = { P, S, gold: GOLD, foes: () => E.filter(e => !e.legal && e.st !== 'dead' && !e.gone), play, toast: (...a) => toast(...a), pop: (p, s, hot) => pop(tmp.set(p.x, 1.75, p.z), s, hot), shake: v => { shake = Math.max(shake, v); }, buzz: p => buzz(p), breath: v => H.on.breath(v), late: () => finish('late'), out: () => { X.start(endC, { x: P.x, y: 0, z: P.z - 1.5 }); gift(); } };
+  const crowdC = { P, S, gold: GAT, foes: () => E.filter(e => !e.legal && e.st !== 'dead' && !e.gone), play, toast: (...a) => toast(...a), pop: (p, s, hot) => pop(tmp.set(p.x, 1.75, p.z), s, hot), shake: v => { shake = Math.max(shake, v); }, buzz: p => buzz(p), breath: v => H.on.breath(v), late: () => finish('late'), out: () => { X.start(endC, { x: P.x, y: 0, z: P.z - 1.5 }); gift(); } };
   function bird(x, y, z, d) { const b = { a: new G.Actor('bird'), x, y, z, d, t: 0 }; b.a.mesh.scale.setScalar(1.3); scene.add(b.a.mesh); birds.push(b); }
   function poof(e) {
     FX.feathers(e.x, e.y + 0.7 * e.s, e.z, 0, 0, 24 * e.s | 0); playE(e, 'wings'); const n = chief(e.T) ? 8 : den ? birds.length < 6 ? 1 : 0 : e.s > 1.15 ? 2 : 1;
@@ -429,7 +429,7 @@
   function fire(w) {
     I.shot();
     cd = w.cd; lastFire = 0; pumpT = 0; if (w.can) S.ext = Math.max(0, S.ext - w.cost); else if (!w.odd) S.water = Math.max(0, S.water - w.cost);
-    if (S.time > noiseT) { noiseT = S.time + 0.5; for (const e of E) if (!e.legal && !e.alert && !e.hide && e.wk === undefined && dist(e) < PR.wake[S.stage]) e.wk = 0.3 + R() * 0.9; } S.shots++; if (w.id === 'pump') { play('pump'); buzz(18); } else if (!w.odd) play(w.id, Gd.lv);
+    if (S.time > noiseT) { noiseT = S.time + 0.5; for (const e of E) if (!e.legal && !e.alert && !e.hide && e.wk === undefined && dist(e) < PR.wake[S.stage]) e.wk = 0.3 + R() * 0.9; } S.shots++; if (w.id === 'pump') { play('pump'); buzz(18); } else if (!w.odd) play(w.id, Gd.sp);
     rec.vz += w.kick[0] * 26; rec.vr += w.kick[1] * 26; rec.vp += w.kick[2] * 26; rec.roll += (R() - 0.5) * w.kick[1] * 0.16; shake = Math.max(shake, w.kick[2] * 6);
     const mz = w.side ? armsC.muzzle(guns[S.w]) : tmp2.copy(eye).addScaledVector(fwd, 0.9).addScaledVector(right, 0.02).addScaledVector(up, -0.24).clone();
     G.shared.dl.value[0].set(mz.x + fwd.x, mz.y, mz.z + fwd.z, 6); flashV = w.id === 'pump' ? 0.8 : 0.35;
@@ -452,7 +452,7 @@
       else if (wi >= 0) { FX.splash(x, y, z, nx, ny, nz, w.n > 1 ? 5 : 7, w.n > 1 ? 1 : 0.8); if (!W.solid[wi].glass && !W.solid[wi].hidden) FX.wet(x, y, z, nx, ny, nz, w.n > 1 ? 0.26 + R() * 0.24 : 0.28); splat = true; }
     }
     for (const [e, g] of got) if (!(e.legal && w.n > 1 && g.n < 4)) hurt(e, w.dmg * g.n, ax, ay, az, w.knock * (w.n > 1 ? 0.35 + 0.65 * g.n / w.n : 1), g.x, g.y, g.z, g.head * 2 > g.n);
-    if (w.lux) Gd.hit([...got.keys()], w.cd); for (const p of mans) Cr.wet(p); if (crit) play('crit'); else if (slap) play('slap'); if (splat && !slap) play('splat');
+    for (const p of mans) Cr.wet(p); if (crit) play('crit'); else if (slap) play('slap'); if (splat && !slap) play('splat');
   }
   // 물이 바닥나면 총 끝에서 찔끔찔끔 떨어지기만 한다. 남은 몇 방울까지 새어 나와 통이 텅 빈다
   function dribble() {
@@ -476,7 +476,7 @@
   let cans = [], extT = 0, extLast = null; const EXT = { first: 20, regen: 32 };
   function dropCan(i = 2) {
     const w = WEAPONS[i]; S.owned[i] = false; S.left[i] = 0; if (w.can) extT = Cr.on ? 1e9 : EXT.regen; S.w = nextW = w.can && can(preW) ? preW : baseGun(); swapT = 0.15; I.fire = false; autoT = 0; cd = 0.35; const a = new G.Actor(w.id); a.mesh.scale.setScalar(1.1); if (w.odd) rack(); a.mesh.position.copy(eye).addScaledVector(fwd, 0.7).addScaledVector(up, -0.3); scene.add(a.mesh); cans.push({ a, vx: right.x * 3.2 + fwd.x * 3, vy: 3.4, vz: right.z * 3.2 + fwd.z * 3, t: 0, n: 0 });
-    play('throw'); toast(w.can ? '소화기를 다 뿜었다!' : '다 썼다! ' + (S.w === GOLD ? '황금' : '기본') + ' 물총으로', 'info', 1.4);
+    play('throw'); toast(w.can ? '소화기를 다 뿜었다!' : '다 썼다! ' + (S.w === GAT ? '기관총' : '기본 물총') + '으로', 'info', 1.4);
   }
   function stepCans(dt) {
     for (const c of cans) { const p = c.a.mesh.position; c.t += dt; c.vy -= 14 * dt; p.x += c.vx * dt; p.y += c.vy * dt; p.z += c.vz * dt; c.a.mesh.rotation.x += dt * 9 * (c.n ? 0.4 : 1); c.a.mesh.rotation.z += dt * 5 * (c.n ? 0.3 : 1); const f = W.floorAt(p.x, p.z, p.y + 0.6) + 0.12; if (p.y < f && c.vy < 0 && f > -5) { p.y = f; c.vy *= -0.4; c.vx *= 0.5; c.vz *= 0.5; if (c.n++ < 2) play('clang'); } G.lightAt(p.x, p.z, lit); c.a.u.lit.value.set(lit[0] + 0.25, lit[1] + 0.25, lit[2] + 0.25); if (c.t > 2.4) { c.a.free(); c.gone = true; } } cans = cans.filter(c => !c.gone);
@@ -520,13 +520,13 @@
   const buzz = p => { try { navigator.vibrate && I.touch && navigator.vibrate(p); } catch (e) { /* 진동 없는 기기 */ } };
 
   // ---------- 아이템 ----------
-  function item(kind, at) { const a = new G.Actor(kind); if (kind === 'rotary') a.jug = G.tank.onGun(a, kind, false); else if (kind === 'gold') Gd.dress(a, kind, false), beacon(a, at); else if (Ar.is(kind)) Ar.dress(a, kind, false), beacon(a, at); a.mesh.position.set(...at); a.mesh.scale.setScalar(1.35); scene.add(a.mesh); items.push({ kind, a, at }); }
+  function item(kind, at) { const a = new G.Actor(kind); if (kind === 'rotary') a.jug = G.tank.onGun(a, kind, false); else if (kind === 'gat') Gd.dress(a, false), beacon(a, at); else if (Ar.is(kind)) Ar.dress(a, kind, false), beacon(a, at); a.mesh.position.set(...at); a.mesh.scale.setScalar(1.35); scene.add(a.mesh); items.push({ kind, a, at }); }
   // 보너스 단계의 상: 황금 물총을 바로 손에 쥐어 준다. 이미 있으면 물폭탄 하나(가방에 담겨 다음 단계부터 쓴다)
   let prize = ''; const golden = i => { const at = G.ORDER.findIndex(k => G.STAGES[k].special); return !!opt.gold && at >= 0 && G.ORDER.indexOf(i) >= at; };   // 한 번 얻은 황금 물총은 기기에 남아, 골목과 그 뒤 단계에서는 늘 들고 있다
   function gift() {
-    for (const i of items) if (i.kind === 'gold') { FX.spark(i.a.mesh.position.x, i.a.mesh.position.y, i.a.mesh.position.z, 26); i.a.free(); i.gone = true; } if (prize) return; play('gift'); buzz([30, 30, 90]); flashV = 1;
-    if (S.owned[GOLD]) { prize = 'bomb'; S.bag = S.bag || [[], WEAPONS.map(() => 0), 0]; S.bag[2]++; return toast('보너스! 물폭탄 하나', 'good', 2.4); }
-    prize = 'gold'; S.owned[GOLD] = true; S.water = 100; take(GOLD); card(Gd.W.name + '!', Gd.W.line); opt.gold = true; keep();
+    for (const i of items) if (i.kind === 'gat') { FX.spark(i.a.mesh.position.x, i.a.mesh.position.y, i.a.mesh.position.z, 26); i.a.free(); i.gone = true; } if (prize) return; play('gift'); buzz([30, 30, 90]); flashV = 1;
+    if (S.owned[GAT]) { prize = 'bomb'; S.bag = S.bag || [[], WEAPONS.map(() => 0), 0]; S.bag[2]++; return toast('보너스! 물폭탄 하나', 'good', 2.4); }
+    prize = 'gat'; S.owned[GAT] = true; S.water = 100; take(GAT); card(Gd.W.name + '!', Gd.W.line); opt.gold = true; keep();
   }
   // 새 물총은 빛기둥 아래 떠 있다
   const haloG = [new THREE.RingGeometry(0.72, 0.95, 32).rotateX(-Math.PI / 2).translate(0, 0.05, 0), new THREE.CylinderGeometry(0.8, 0.8, 1, 24, 1, true).translate(0, 0.5, 0)];
@@ -537,9 +537,9 @@
   const met = [];   // 이미 이름을 알려 준 새 물총
   function stepItems(dt) {
     for (const it of items) {
-      if (it.gone) continue; it.a.step(dt); it.a.mesh.rotation.y += dt * 2; it.a.mesh.position.y = it.at[1] + 0.75 + Math.sin(S.time * 3) * 0.08; G.lightAt(it.at[0], it.at[2], lit); it.a.u.lit.value.set(lit[0] + 0.35, lit[1] + 0.35, lit[2] + 0.35); if (it.a.jug) { it.a.jug.light(lit); it.a.jug.set(1, 0, 0, 0, 0, dt); } if (it.a.stars) Gd.twinkle(it.a, S.time, 2); if (it.a.kids) { Ar.light(it.a); it.a.glow.scale.setScalar(1 + Math.sin(S.time * 5) * 0.06); }
+      if (it.gone) continue; it.a.step(dt); it.a.mesh.rotation.y += dt * 2; it.a.mesh.position.y = it.at[1] + 0.75 + Math.sin(S.time * 3) * 0.08; G.lightAt(it.at[0], it.at[2], lit); it.a.u.lit.value.set(lit[0] + 0.35, lit[1] + 0.35, lit[2] + 0.35); if (it.a.jug) { it.a.jug.light(lit); it.a.jug.set(1, 0, 0, 0, 0, dt); } if (it.a.kids) { Ar.light(it.a); it.a.glow.scale.setScalar(1 + Math.sin(S.time * 5) * 0.06); }
       if (Math.hypot(P.x - it.at[0], P.z - it.at[2]) < 1.1 && Math.abs(P.y - it.at[1]) < 1.4) {
-        if (it.kind === 'gold') { gift(); continue; }
+        if (it.kind === 'gat') { gift(); continue; }
         { const i = WEAPONS.findIndex(w => w.id === it.kind); if (!guns[i]) continue; if (single(WEAPONS[i])) { if (S.owned[i] && S.left[i] > 95) continue; S.left[i] = 100; } S.owned[i] = true; if (i !== S.w) take(i); if (WEAPONS[i].odd) { backW = preW; if (rackT > 0) rack(); if (met[i]) toast(WEAPONS[i].name + ' 획득!', 'good', 2); else card(WEAPONS[i].name, WEAPONS[i].line); met[i] = true; buzz([30, 30, 60]); } else toast(i === 2 ? '소화기 획득!' : WEAPONS[i].name + ' 획득!' + (I.touch && !les ? ' 총을 톡 누르면 바뀐다' : ''), 'good', I.touch ? 3.2 : 2); }
         play('pick'); it.a.free(); it.gone = true;
       }
@@ -920,7 +920,7 @@
     const bp = bomb && S.bomb < BOMB.max ? proj(bomb.x, bomb.y + 1.55, bomb.z) : null, bo = bp && bp.on && bp.d > 2 && G.playing; bombM.style.opacity = bo ? 0.9 : 0; if (bo) { bombM.style.left = bp.x + '%'; bombM.style.top = Math.max(9, bp.y) + '%'; bombM.style.setProperty('--s', clamp(11 / bp.d, 0.6, 1.1)); }
     let ng = null, np = null; if (G.playing) for (const i of items) { if (!i.a.kids) continue; const k = WEAPONS.findIndex(w => w.id === i.kind), p = proj(i.at[0], i.at[1] + 1.9, i.at[2]); if (p.on && !(S.owned[k] && S.left[k] > 95) && (!np || p.d < np.d)) { ng = i; np = p; } } const no = np && np.d > 2 && !(Cr.on && np.d > 13); newM.style.opacity = no ? 1 : 0; if (no) { newM.style.left = np.x + '%'; newM.style.top = Math.max(12, np.y) + '%'; newM.style.setProperty('--s', clamp(9 / np.d, 0.7, 1.1)); const k = 'w' + WEAPONS.findIndex(w => w.id === ng.kind); if (newM.firstChild.className !== k) newM.firstChild.className = k; }
     if (nudgeT > 0 && (nudgeT -= dt) <= 0) delete document.body.dataset.nudge;
-    if (rackT > 0 && (rackT -= dt) <= 0) show('rack', 'cls', ''); const lux = S.w === GOLD, pr = lux ? Gd.ring() : Ar.press(); show('press', 'cls', G.playing && (lux ? pr > 0.02 : WEAPONS[S.w].id === 'cooker') ? (lux ? 'on lux' : 'on') + (pr > 0.99 ? ' full' : '') : ''); show('press', '--p', (pr * 100).toFixed(0));
+    if (rackT > 0 && (rackT -= dt) <= 0) show('rack', 'cls', ''); const pr = Ar.press(); show('press', 'cls', G.playing && WEAPONS[S.w].id === 'cooker' ? 'on' + (pr > 0.99 ? ' full' : '') : ''); show('press', '--p', (pr * 100).toFixed(0));
     show('bomb', 'cls', S.bomb ? 'has' : ''); show('bombN', 'text', S.bomb + '');
     for (let i = ps.length; i < marks.length; i++) marks[i].style.opacity = 0;
     show('arrowW', 'cls', 'arrow water ' + (G.playing && low && near && !near.on ? near.right ? 'r' : 'l' : 'hidden'));
@@ -967,7 +967,7 @@
     flyIn(dt); for (const e of E) think(e, dt); E = E.filter(e => !e.gone);
     stepBirds(dt);
     H.step(dt); coughT -= dt; breathT -= dt; haze = Math.max(0, haze - dt * 0.9); if (mode !== 'play') return;
-    Ar.step(dt); Gd.step(dt, S.w === GOLD); if (mode !== 'play') return; stepItems(dt); stepCans(dt); stepSpit(dt); S.comboT -= dt; if (S.comboT <= 0) S.combo = 0;
+    Ar.step(dt); Gd.step(dt, S.w === GAT && I.fire && S.water >= Gd.W.cost * 0.9); if (mode !== 'play') return; stepItems(dt); stepCans(dt); stepSpit(dt); S.comboT -= dt; if (S.comboT <= 0) S.combo = 0;
     if (G.TRAIN) stepTrain(dt); stepShow(dt); stepRolls(dt); if (mode !== 'play') return; stepBomb(dt); if (mode !== 'play') return; if (G.SECRET && !found && P.x > G.SECRET.x0 && P.x < G.SECRET.x1 && P.z > G.SECRET.z0 && P.z < G.SECRET.z1) { found = true; S.bomb = Math.max(S.bomb, BOMB.max); play('pick'); toast('숨은 방 발견! 물폭탄 ' + S.bomb + '개', 'good', 2.4); }
     if (les) stepLearn(dt, raw); if (den) stepDen(dt); if (S.air <= 0 && !X.on) return finish('air');
     const st = G.STAGES[S.stage], last = st.waves.length - 1; if (les && !les.op) { X.air(dt, 1); X.haze(P); } if (!les) { X.air(dt, st.fin ? -1 : Cr.on ? Cr.open ? -0.7 : 1 - 0.5 * (1 - Cr.left / Cr.posts.length) : den ? den.boss ? 1 : 0.55 + 0.45 * den.killed / den.total : S.wave >= last ? 1 : 0.55 + 0.35 * S.wave / Math.max(1, last)); if (!Cr.on) X.haze(P); if (sayT > 0 && (sayT -= dt) <= 0) say(st.say); } if (sayN > 0 && (sayN -= dt) <= 0) $('say').className = ''; if (Rd.on) Rd.step(dt, !!les); if (Cr.on) { Cr.step(dt); if (mode !== 'play') return; } if (X.on) { S.air = Math.max(1, S.air); X.step(raw); return; } if (st.fin) return stepHome(dt); if (S.air <= 0) return finish('air');
@@ -990,7 +990,7 @@
     const jon = w.can && lastFire < 0.13 && mode === 'play'; if (jon) { g.mesh.position.x += (R() - 0.5) * 0.008; g.mesh.position.y += (R() - 0.5) * 0.008; } jetP.copy(eye).addScaledVector(fwd, 0.95).addScaledVector(up, -0.27).addScaledVector(right, 0.015); jetAt.copy(eye).addScaledVector(jetD, Math.max(2, jetL)).sub(jetP).normalize(); FX.jet(jon, jetP, jetAt, Math.max(0.6, jetL - 0.8), dt);
     if (g.jug) jugStep(g, dt); G.tank.leakStep(dt);
     if (w.spin) g.mesh.rotation.z += Math.sin(S.time * spin * 2.4) * 0.012 * Math.min(1, spin / 12);
-    G.lightAt(P.x, P.z, lit); g.u.sunK.value += (G.sunK - g.u.sunK.value) * Math.min(1, dt * 6); g.u.lit.value.set(lit[0] * 0.9 + 0.22, lit[1] * 0.9 + 0.22, lit[2] * 0.9 + 0.22); g.u.flash.value.set(0.6, 0.95, 1, flashV * 0.22); flashV = Math.max(0, flashV - dt * 7); G.shared.dc.value[0].set(0.35 * flashV, 0.9 * flashV, 1.2 * flashV); Ar.view(g, w, dt, lastFire); Gd.view(w.lux && g, jetP.copy(eye).addScaledVector(fwd, 0.9).addScaledVector(right, 0.02).addScaledVector(up, -0.24), w.lux && mode === 'play', dt);
+    G.lightAt(P.x, P.z, lit); g.u.sunK.value += (G.sunK - g.u.sunK.value) * Math.min(1, dt * 6); g.u.lit.value.set(lit[0] * 0.9 + 0.22, lit[1] * 0.9 + 0.22, lit[2] * 0.9 + 0.22); g.u.flash.value.set(0.6, 0.95, 1, flashV * 0.22); flashV = Math.max(0, flashV - dt * 7); G.shared.dc.value[0].set(0.35 * flashV, 0.9 * flashV, 1.2 * flashV); Ar.view(g, w, dt, lastFire); Gd.view(w.lux && g, dt);
   }
   // 통 속의 물: 남은 만큼 차 있고, 쏘거나 뛰거나 돌면 출렁인다
   const slo = { x: 0, vx: 0, z: 0, vz: 0, yaw: 0 };
@@ -1042,12 +1042,12 @@
     const bar = p => { $('loadF').className = ''; $('loadF').style.width = p * 100 + '%'; }, more = G.stageModels(i, bar); if (more) { bar(0); await more; }
     // 이 단계까지 나온 새 물총의 모양을 연다. 이번에 처음 나오는 총은 시작 자리 앞에 놓는다
     for (const k of ONE) if (!(S.left[k] > 0)) S.owned[k] = false;   // 마지막 한 발을 쏘자마자 단계가 끝났으면 여기서 버린다
-    const fresh1 = show ? 0 : Ar.NEW[i]; oddL = show ? [] : Ar.upto(i); oddQ = []; oddLast = null; oddT = fresh1 ? ODD.regen : ODD.first; if (!show) { await Ar.load([...S.owned.keys()].filter(k => S.owned[k]).concat(oddL)); if (golden(i)) S.owned[GOLD] = true; if (S.owned[GOLD] || st.special) await Gd.load(); } prize = '';
+    const fresh1 = show ? 0 : Ar.NEW[i]; oddL = show ? [] : Ar.upto(i); oddQ = []; oddLast = null; oddT = fresh1 ? ODD.regen : ODD.first; if (!show) { await Ar.load([...S.owned.keys()].filter(k => S.owned[k]).concat(oddL)); if (golden(i)) S.owned[GAT] = true; if (S.owned[GAT] || st.special) await Gd.load(); } prize = '';
     if (G.gfx.want === undefined) G.gfx.start(opt.q); const art = G.gfx.ready(st.map); await W.bake(st, bar); await art; G.shared.fogC.value.set(st.fog); G.shared.fogD.value = st.dens; setSky(st.sky); X.reset(st); G.sky = skyM; G.gfx.enter(st);
-    if (!st.open) spawnLegal(); S.time = 0; quiet = noiseT = smearT = 0; mopT = 9; mopHit = true; ungoo(true); spitG = 4; stuck = false; S.spitN = S.spitC = 0; flowT = 0; found = false; trainReset(); showReset(); Rd.reset(roadC); Cr.reset(crowdC); bombReset(); if (Cr.on) { bombT = 1e9; oddL = []; const L = ONE.filter(k => S.owned[k]); if (L.length || S.bomb) S.bag = [L, S.left, S.bomb]; for (const k of L) S.owned[k] = false; S.left = WEAPONS.map(() => 0); S.bomb = 0; S.w = nextW = S.owned[GOLD] ? GOLD : S.owned[1] ? 1 : 0; if (!S.owned[GOLD] && G.CROWD.gift) item('gold', G.CROWD.gift); } else if (S.bag) { for (const k of S.bag[0]) S.owned[k] = true; S.left = S.bag[1]; S.bomb = S.bag[2]; S.bag = null; }   // 골목에서는 일회용 무기와 물폭탄을 맡아 두었다가 다음 단계에서 돌려준다
+    if (!st.open) spawnLegal(); S.time = 0; quiet = noiseT = smearT = 0; mopT = 9; mopHit = true; ungoo(true); spitG = 4; stuck = false; S.spitN = S.spitC = 0; flowT = 0; found = false; trainReset(); showReset(); Rd.reset(roadC); Cr.reset(crowdC); bombReset(); if (Cr.on) { bombT = 1e9; oddL = []; const L = ONE.filter(k => S.owned[k]); if (L.length || S.bomb) S.bag = [L, S.left, S.bomb]; for (const k of L) S.owned[k] = false; S.left = WEAPONS.map(() => 0); S.bomb = 0; S.w = nextW = S.owned[GAT] ? GAT : S.owned[1] ? 1 : 0; if (!S.owned[GAT] && G.CROWD.gift) item('gat', G.CROWD.gift); } else if (S.bag) { for (const k of S.bag[0]) S.owned[k] = true; S.left = S.bag[1]; S.bomb = S.bag[2]; S.bag = null; }   // 골목에서는 일회용 무기와 물폭탄을 맡아 두었다가 다음 단계에서 돌려준다
     hydReset(); sayT = 0; $('say').className = ''; if (show) X.mk = 0; else { sayT = st.say ? 1.1 : 0; if (st.den) denStart(st); else if (st.goal) Go.start(goalC, st); else wave(); } if (!S.owned[1]) item('rotary', G.SPOTS.rotary); extLast = null; extT = Cr.on ? 1e9 : EXT.first; if (i !== G.ORDER[0] && !S.owned[2] && G.SPOTS.ext) item('ext', G.SPOTS.ext); for (const o of decor) { o.visible = (st.strange || 0) >= o.userData.lv; o.position.y = G.VOID ? -6 : 0; }
     for (const p of props) { if (p.m !== G.MAP) continue; G.lightAt(p.at[0], p.at[1], lit); p.a.u.lit.value.set(lit[0] + 0.1, lit[1] + 0.1, lit[2] + 0.1); if (p.a.u.sunK) p.a.u.sunK.value = G.sunK; if (p.mat) p.mat.color.setRGB(...lit.map(v => Math.min(1.2, v + 0.1))); }
-    Object.assign(P, { x: G.START.x, y: G.START.y, z: G.START.z, yaw: G.START.yaw, pitch: 0, vx: 0, vy: 0, vz: 0, ground: true }); eyeY = P.y; safe = [P.x, P.y, P.z]; if (fresh1 && guns[fresh1]) { const q = ahead(4.6, 0.12); item(WEAPONS[fresh1].id, [q[0], W.floorAt(...q), q[1]]); } if (!can(S.w)) S.w = baseGun(); nextW = S.w; if (!WEAPONS[S.w].can) preW = S.w; else if (!preW || !can(preW)) preW = baseGun(); baseW = single(WEAPONS[S.w]) ? baseGun() : S.w; waveT = 0; S.water = 100; S.complaints = 0; S.combo = 0; haze = shake = 0; if (st.card && !show) card(st.card[0], S.owned[GOLD] ? '시간 안에 나가면 물폭탄 하나' : st.card[1]); $('load').classList.add('hidden');
+    Object.assign(P, { x: G.START.x, y: G.START.y, z: G.START.z, yaw: G.START.yaw, pitch: 0, vx: 0, vy: 0, vz: 0, ground: true }); eyeY = P.y; safe = [P.x, P.y, P.z]; if (fresh1 && guns[fresh1]) { const q = ahead(4.6, 0.12); item(WEAPONS[fresh1].id, [q[0], W.floorAt(...q), q[1]]); } if (!can(S.w)) S.w = baseGun(); nextW = S.w; if (!WEAPONS[S.w].can) preW = S.w; else if (!preW || !can(preW)) preW = baseGun(); baseW = single(WEAPONS[S.w]) ? baseGun() : S.w; waveT = 0; S.water = 100; S.complaints = 0; S.combo = 0; haze = shake = 0; if (st.card && !show) card(st.card[0], S.owned[GAT] ? '시간 안에 나가면 물폭탄 하나' : st.card[1]); $('load').classList.add('hidden');
   }
   let ready = false, act = null, lockUntil = 0;
   let altF = null;
@@ -1076,18 +1076,18 @@
     for (const e of E) e.zp = e.hid = 0;
     stop('over'); $('combo').className = $('say').className = ''; sayN = 0; if (why === 'clear') {
       const fin = G.STAGES[S.stage].fin, at = G.ORDER.indexOf(S.stage), n = fin ? undefined : G.ORDER[at + 1], all = S.spitN > 0 && S.spitC >= S.spitN, clean = (Cr.on ? '<br>남은 시간 <b>' + Cr.secs() + '초</b>' : '') + '<br>남은 체력 <b>' + Math.ceil(S.air) + '</b>' + (den ? ' · 최고 연속 ' + den.best + '마리' : S.spitN ? ' · 침 자국 ' + S.spitN + '개 중 ' + S.spitC + '개 청소' + (all ? ' <b>반짝반짝!</b>' : '') : ''); ungoo(true); if (X.mk > -0.5) play('win'); if (n !== undefined) { const won = Cr.on && prize, bonus = G.STAGES[n].special; overlay('CLEAR!', (won ? award(won) : '<b>' + G.STAGES[S.stage].name + '</b><br>') + stats(true) + clean + '<br>' + (bonus && golden(n) ? '<b>보너스 스테이지!</b> 시간 안에 골목을 빠져나가면 물폭탄을 얻는다.' : (bonus ? pic : '') + G.STORY.next[n]), (bonus ? '보너스: ' : '다음: ') + G.STAGES[n].name, goNext(n)); } else { const t = stats(true); story(G.STORY.end, () => overlay('동네가 맑아졌다!', t + clean, '처음부터 다시', restart(FIRST))); }
-    } else { ungoo(true); play('lose'); if (Cr.on) { X.mk = 1; X.air(0, 1); } const s = S.stage; overlay(why === 'late' ? Cr.on ? '지각!' : '막차를 놓쳤다' : why === 'air' ? '콜록대다 쓰러졌다' : '민원 폭주로 업무 정지', (why === 'air' ? '담배 연기를 너무 많이 마셨습니다. 숫자는 그 단계에서 다시 차지 않습니다. 연기 고리는 옆으로 피하고, 공격하려는 비둘기부터 끄세요.' : why === 'late' && Cr.on ? '걸어오는 사람은 물을 뿌리면 비켜 줍니다. 나란히 선 비둘기는 꺼야 길이 뚫립니다.' : why === 'late' ? '다 끄지 않고 지나가도 됩니다. 환풍구를 밟으면 떠올라 비둘기 떼를 뛰어넘습니다.' : '흡연부스 안을 세 번 쐈습니다.') + (Cr.on ? '' : '<br>' + stats(true)) + (Cr.on && !S.owned[GOLD] ? pic + '통과해야 <b>황금 물총</b>을 얻습니다.' : ''), Cr.on ? '한 번 더 도전' : G.STAGES[s].name + ' 다시 도전', restart(s), false, Cr.on && ['다음 단계로', goNext(G.ORDER[G.ORDER.indexOf(s) + 1])]); if (why === 'air') $('overlay').classList.add('ko'); }
+    } else { ungoo(true); play('lose'); if (Cr.on) { X.mk = 1; X.air(0, 1); } const s = S.stage; overlay(why === 'late' ? Cr.on ? '지각!' : '막차를 놓쳤다' : why === 'air' ? '콜록대다 쓰러졌다' : '민원 폭주로 업무 정지', (why === 'air' ? '담배 연기를 너무 많이 마셨습니다. 숫자는 그 단계에서 다시 차지 않습니다. 연기 고리는 옆으로 피하고, 공격하려는 비둘기부터 끄세요.' : why === 'late' && Cr.on ? '걸어오는 사람은 물을 뿌리면 비켜 줍니다. 나란히 선 비둘기는 꺼야 길이 뚫립니다.' : why === 'late' ? '다 끄지 않고 지나가도 됩니다. 환풍구를 밟으면 떠올라 비둘기 떼를 뛰어넘습니다.' : '흡연부스 안을 세 번 쐈습니다.') + (Cr.on ? '' : '<br>' + stats(true)) + (Cr.on && !S.owned[GAT] ? pic + '통과해야 <b>황금 물총</b>을 얻습니다.' : ''), Cr.on ? '한 번 더 도전' : G.STAGES[s].name + ' 다시 도전', restart(s), false, Cr.on && ['다음 단계로', goNext(G.ORDER[G.ORDER.indexOf(s) + 1])]); if (why === 'air') $('overlay').classList.add('ko'); }
   }
   const goNext = n => async () => { away = false; await loadStage(n); ready2(); toast(G.STAGES[n].name, 'info', 2); };
   // 보너스 단계의 상을 보여 주는 그림과 글
-  const pic = '<i class="prize"></i>', award = k => k === 'gold' ? pic + '<b class="got">' + Gd.W.name + '을 얻었다!</b><br>앞으로 계속 쓴다. 물은 <b>소화전</b>에서 채운다.<br>' : '<b class="got">물폭탄 하나를 얻었다!</b><br>';
+  const pic = '<i class="prize"></i>', award = k => k === 'gat' ? pic + '<b class="got">' + Gd.W.name + '을 얻었다!</b><br>앞으로 계속 쓴다. 물은 <b>소화전</b>에서 채운다.<br>' : '<b class="got">물폭탄 하나를 얻었다!</b><br>';
   // 그림과 글로 보여 주는 이야기 장면
   let pages = null, pageI = 0, pageEnd = null, pageT = 0;
   let pageTm = 0, heatT = 0;
   function story(list, done) { $('story').classList.toggle('fast', list[0].length > 2); mode = mode === 'play' ? 'over' : mode; pages = list; pageI = -1; pageEnd = done; $('overlay').classList.add('hidden'); $('story').classList.remove('hidden'); turnPage(); }
   function turnPage(skip) { if (!pages || performance.now() < pageT && !skip) return; pageT = performance.now() + 350; pageI++; clearTimeout(pageTm); if (pages[0][2] && pageI > 0 && skip !== 'auto') skip = true; if (skip === true || pageI >= pages.length) { pages = null; $('story').classList.add('hidden'); const f = pageEnd; pageEnd = null; return f(); } $('storyI').src = 'art/' + pages[pageI][0] + '.webp'; $('storyT').textContent = pages[pageI][1]; const im = $('storyI'); im.className = ''; void im.offsetWidth; im.className = 'in' + (pages[pageI][2] ? ' f' + pageI : ''); const q = pages[pageI]; $('storyT').className = ''; if (q[2]) { void $('storyT').offsetWidth; $('storyT').className = 'say'; if (q[3]) play(q[3]); if (q[4]) setTimeout(() => pages && play(q[4]), 450); pageTm = setTimeout(() => turnPage('auto'), q[2] * 1000); } }
   G.page = turnPage; G.inStory = () => !!pages;
-  let startAt = G.ORDER[0]; const FIRST = G.ORDER[0], gear = s => { if (s !== FIRST) S.owned[1] = true; if (G.STAGES[s].special) S.w = 1; if (golden(s)) { S.owned[GOLD] = true; S.w = GOLD; } };
+  let startAt = G.ORDER[0]; const FIRST = G.ORDER[0], gear = s => { if (s !== FIRST) S.owned[1] = true; if (G.STAGES[s].special) S.w = 1; if (golden(s)) { S.owned[GAT] = true; S.w = GAT; } };
   const restart = s => { const keep = S.owned.map((v, i) => !single(WEAPONS[i]) && v), bag = S.bag; return async () => { fresh(); if (s !== FIRST) { S.owned = keep; S.bag = bag; gear(s); } away = false; await loadStage(s); ready2(); }; };
   let away = false; G.leave = () => { if (G.playing) G.pause(); else { away = true; A.pause(true); } }; G.back = () => { if (!document.hidden) away = false; if (mode === 'title' || mode === 'over') A.pause(false); };
   const ready2 = () => { run(); if (away || document.hidden) G.pause(); };
