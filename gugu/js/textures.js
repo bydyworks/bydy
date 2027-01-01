@@ -44,10 +44,9 @@
       g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.moveTo(20, h); g.lineTo(70, 0); g.lineTo(92, 0); g.lineTo(42, h); g.fill();
       g.fillStyle = '#5c6a68'; g.fillRect(0, 0, w, 6); g.fillRect(0, h - 8, w, 8); g.fillRect(0, 0, 5, h); g.fillRect(w - 5, 0, 5, h);
     },
-    // 급수대 바닥판: 파란 테두리와 큰 물방울
-    waterpad: (g, w, h) => {
-      grit(g, w, h, '#4e5c69', 16); g.strokeStyle = '#1f8fe0'; g.lineWidth = 13; g.strokeRect(9, 9, w - 18, h - 18); g.strokeStyle = '#bfeaff'; g.lineWidth = 3; g.strokeRect(18, 18, w - 36, h - 36);
-      for (const a of [0, 1, 2, 3]) { g.save(); g.translate(w / 2, h / 2); g.rotate(a * Math.PI / 2); g.translate(0, h * 0.33); g.fillStyle = '#7fdcff'; g.beginPath(); g.moveTo(0, -13); g.bezierCurveTo(3, -5, 8, -2, 8, 4); g.arc(0, 4, 8, 0, Math.PI); g.bezierCurveTo(-8, -2, -3, -5, 0, -13); g.fill(); g.restore(); }
+    hydrantpad: (g, w, h) => {
+      grit(g, w, h, '#5a5a5c', 20); g.strokeStyle = '#d2362c'; g.lineWidth = 13; g.strokeRect(9, 9, w - 18, h - 18);
+      g.fillStyle = '#e9e4d8'; g.font = '700 25px Galmuri11, sans-serif'; g.textAlign = 'center'; g.fillText('소화전', w / 2, h / 2 + 9);
     },
     cross: (g, w, h) => { grit(g, w, h, '#4a4b4f', 18); g.fillStyle = 'rgba(226,226,218,.82)'; for (let x = 6; x < w; x += 32) g.fillRect(x, 4, 17, h - 8); },
     // 지하철역
@@ -111,7 +110,7 @@
     store: (g, w, h) => { grit(g, w, h, '#c8cdc8', 12); g.fillStyle = '#dfe9d8'; g.fillRect(6, 10, w - 12, h - 22); for (let r = 0; r < 4; r++) for (let i = 0; i < 12; i++) { g.fillStyle = ['#c43', '#3a8', '#37c', '#db4', '#b5c'][(r * 5 + i * 3) % 5]; g.fillRect(10 + i * 9, 18 + r * 23, 7, 15); } g.fillStyle = '#8b9290'; g.fillRect(w / 2 - 3, 6, 6, h - 12); },
   };
   // 1m당 몇 번 반복하는지
-  const SIZE = { sand: 5, school: 7, mat: 2, stage: 0, net: 2, facade: 8, brick: 4, asphalt: 6, paving: 3, shutter: 3.2, concrete: 3, deck: 3, store: 3.2, tactile: 1, crate: 0, vend: 0, glass: 0, waterpad: 0, cross: 4, leaf: 1.6, red: 2, white: 2, metal: 2, dark: 2, kerb: 1.5, tarp: 2, bark: 1.4, bag: 1, tile: 2.4, floor: 2.4, ballast: 2, black: 2, train: 0, gate: 0, poster: 0, tower: 14, tower2: 14, tower3: 14, marble: 3, bus: 0, taxi: 2, carpet: 3, room: 3, tent: 3, grill: 0, tv: 0, mon: 0, claw: 0, speaker: 0, apt: 9, roof: 3, plate: 3, steel: 4, hazard: 2.6, furnace: 4, chimney: 0, ember: 0, belt: 0, machine: 0, bale: 2.4, carton: 1.6, lawn: 3, rubber: 2.4, pile: 2, ceil: 2.4, oak: 3 };   // 0 = 면에 꽉 채움
+  const SIZE = { sand: 5, school: 7, mat: 2, stage: 0, net: 2, facade: 8, brick: 4, asphalt: 6, paving: 3, shutter: 3.2, concrete: 3, deck: 3, store: 3.2, tactile: 1, crate: 0, vend: 0, glass: 0, hydrantpad: 0, cross: 4, leaf: 1.6, red: 2, white: 2, metal: 2, dark: 2, kerb: 1.5, tarp: 2, bark: 1.4, bag: 1, tile: 2.4, floor: 2.4, ballast: 2, black: 2, train: 0, gate: 0, poster: 0, tower: 14, tower2: 14, tower3: 14, marble: 3, bus: 0, taxi: 2, carpet: 3, room: 3, tent: 3, grill: 0, tv: 0, mon: 0, claw: 0, speaker: 0, apt: 9, roof: 3, plate: 3, steel: 4, hazard: 2.6, furnace: 4, chimney: 0, ember: 0, belt: 0, machine: 0, bale: 2.4, carton: 1.6, lawn: 3, rubber: 2.4, pile: 2, ceil: 2.4, oak: 3 };   // 0 = 면에 꽉 채움
 
   // 간판: 우리 가게 이름만 쓴다
   const SIGNS = {
