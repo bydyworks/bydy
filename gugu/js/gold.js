@@ -6,7 +6,7 @@
   const G = window.GUGU, FX = G.fx, W = G.world, H = G.haz, T3 = THREE, V3 = T3.Vector3, R = Math.random, TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t;
   const X = G.gold = { heat: 0, lv: 0 }; let c = null, P = null, S = null;
   // 물줄기 세 단계. heat: 이어 맞힌 시간(초)이 이만큼 차면 다음 단계, dmg: 한 번에 깎는 양, thick: 굵기
-  const LV = X.LV = [{ heat: 0, dmg: 10, thick: 0.05 }, { heat: 1.1, dmg: 13, thick: 0.085 }, { heat: 2.8, dmg: 16.5, thick: 0.135 }], MAX = 3.4, REST = 1.6;   // REST: 이만큼 못 맞히면 식기 시작한다
+  const LV = X.LV = [{ heat: 0, dmg: 12, thick: 0.05 }, { heat: 1.1, dmg: 13.5, thick: 0.085 }, { heat: 2.8, dmg: 16, thick: 0.135 }], MAX = 3.4, REST = 1.6;   // REST: 이만큼 못 맞히면 식기 시작한다
   X.W = { id: 'gold', name: '황금 물총', lux: true, cost: 0.62, cd: 0.08, dmg: LV[0].dmg, n: 1, spread: 0.012, range: 40, far: 30, knock: 2, kick: [0.02, 0.018, 0.004], thick: 0.05, pos: [0.36, -0.245, -0.74], scale: 0.8, hold: [0.13, 0.005, 0.3, 0.1], line: '이어 맞힐수록 물줄기가 굵어진다' };
 
   // ---------- 총: 깎은 수정 물통과 보석의 반짝임 ----------
@@ -26,7 +26,7 @@
   let starT = null; const starTex = () => starT ||= (() => { const v = document.createElement('canvas'); v.width = v.height = 64; const x = v.getContext('2d'); x.translate(32, 32); for (const [a, l, w, o] of [[0, 31, 3.2, 1], [Math.PI / 2, 31, 3.2, 1], [Math.PI / 4, 15, 2.4, 0.7], [-Math.PI / 4, 15, 2.4, 0.7]]) { x.save(); x.rotate(a); x.fillStyle = `rgba(255,255,255,${o})`; x.beginPath(); x.moveTo(-l, 0); x.quadraticCurveTo(0, 0, 0, -w); x.quadraticCurveTo(0, 0, l, 0); x.quadraticCurveTo(0, 0, 0, w); x.quadraticCurveTo(0, 0, -l, 0); x.fill(); x.restore(); } const g = x.createRadialGradient(0, 0, 0, 0, 0, 12); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,240,190,.55)'); g.addColorStop(1, 'rgba(255,220,120,0)'); x.fillStyle = g; x.fillRect(-32, -32, 64, 64); return new T3.CanvasTexture(v); })();
   X.dress = (a, id, view = true) => {
     a.kids = {}; a.jug = G.tank.onGun(a, 'gold', view); a.stars = STARS.map(([x, y, z, s, ph]) => { const o = new T3.Sprite(new T3.SpriteMaterial({ map: starTex(), color: 0xffedb0, transparent: true, depthWrite: false, depthTest: view, blending: T3.AdditiveBlending, opacity: 0 })); o.position.set(x, y, z); o.renderOrder = 9; a.mesh.add(o); return { o, s, ph }; });
-    const f = a.free.bind(a); a.free = () => { for (const s of a.stars) s.o.material.dispose(); f(); }; return a;
+    const f = a.free.bind(a); a.free = () => { for (const s of a.stars) s.o.material.dispose(); for (const m of a.jug.o.children) { m.geometry.dispose(); m.material.dispose(); } f(); }; return a;
   };
   X.twinkle = (a, t, k = 1) => { for (const s of a.stars) { const q = Math.max(0, Math.sin(t * 1.9 + s.ph * 1.7)) ** 6 * k; s.o.scale.setScalar(Math.max(0.001, s.s * (0.35 + q))); s.o.material.opacity = Math.min(1, q * 1.3); s.o.material.rotation = t * 0.35 + s.ph; } };
   X.load = async () => { const i = c.W.findIndex(w => w.lux); if (c.guns[i]) return; await G.gunModel('gold'); if (c.guns[i]) return; const a = X.dress(new G.Actor('gold', { view: true }), 'gold'); a.mesh.scale.setScalar(X.W.scale); a.mesh.frustumCulled = false; a.mesh.visible = false; c.vs.add(a.mesh); c.guns[i] = a; };
@@ -49,7 +49,7 @@
     for (let i = 0; i < 3; i++) { const v = { ...u, a: { value: new V3() }, b: { value: new V3() }, sx: { value: new V3(1, 0, 0) }, sy: { value: new V3(0, 0, 1) }, k: { value: 0 }, r: { value: 0.3 }, lv: { value: 2 }, sag: { value: 0 } }; cols.push({ u: v, f: null, o: [beam, coil].map(m => { const o = new T3.Mesh(g, m.material.clone()); o.material.uniforms = v; o.frustumCulled = false; o.renderOrder = m.renderOrder; o.visible = false; c.scene.add(o); return o; }) }); }
   }
   // 물이 닿은 자리까지 물줄기를 잇는다. 겨눈 곳이 움직이면 살짝 늦게 따라와 휘어진다
-  X.shot = (mz, x, y, z) => { A.copy(mz); if (fresh || since > 0.25) { B.set(x, y, z); fresh = false; } tmp.set(x, y, z); X.to = [x, y, z]; since = 0; k = 1; if (X.lv) for (let i = 0; i < X.lv; i++) { const q = R(); FX.p(lerp(mz.x, x, q), lerp(mz.y, y, q), lerp(mz.z, z, q), (R() - 0.5) * 1.6, R() * 1.4, (R() - 0.5) * 1.6, 0.35 + R() * 0.3, 0.022 + R() * 0.02, 1, 0.82 + R() * 0.15, 0.35 + R() * 0.3, 1, 0, 4); } };
+  X.shot = (mz, x, y, z) => { if (fresh || since > 0.25) { B.set(x, y, z); fresh = false; } tmp.set(x, y, z); X.to = [x, y, z]; since = 0; k = 1; if (X.lv) for (let i = 0; i < X.lv; i++) { const q = R(); FX.p(lerp(A.x, x, q), lerp(A.y, y, q), lerp(A.z, z, q), (R() - 0.5) * 1.6, R() * 1.4, (R() - 0.5) * 1.6, 0.35 + R() * 0.3, 0.022 + R() * 0.02, 1, 0.82 + R() * 0.15, 0.35 + R() * 0.3, 1, 0, 4); } };
   // 맞혔을 때(한 번 쏠 때마다): 달아오르고, 단계가 오르면 종소리와 함께 물줄기가 굵어진다
   X.hit = (L, dt) => {
     let on = false; for (const e of L) if (!e.legal) { on = true; if (X.lv > 1 && e.st === 'dead' && !e.fnt) { e.fnt = true; fountain(e.x, W.floorAt(e.x, e.z, e.y + 0.6), e.z); } }
@@ -59,7 +59,7 @@
   let ringT = 0;
   // 분수: 꺼진 자리에서 솟아 둘레의 연기 고리와 연기를 걷어 낸다
   let fts = []; const cols = [], TALL = 2.9;
-  function fountain(x, y, z) { const f = { x, y, z, t: 0 }, q = cols.find(q => !q.f) || cols.reduce((a, b) => a.f.t > b.f.t ? a : b); q.f = f; q.u.a.value.set(x, y - 0.05, z); fts.push(f); if (fts.length > 4) fts.shift(); c.play('fount'); c.shake(0.18); wash(x, y, z, 2.2); }
+  function fountain(x, y, z) { const f = { x, y, z, t: 0 }, q = cols.find(q => !q.f) || cols.reduce((a, b) => a.f.t > b.f.t ? a : b); q.f = f; q.u.a.value.set(x, y - 0.05, z); fts.push(f); if (fts.length > 4) fts.shift(); c.at(x, z, 'gush'); c.shake(0.18); wash(x, y, z, 2.2); }
   function wash(x, y, z, r) { for (const q of [...H.rings, ...H.butts, ...H.globs]) { const p = q.m.position; if (!q.back && Math.hypot(p.x - x, p.y - y - 1, p.z - z) < r + 0.5) q.dead = true; } for (const q of [...H.clouds, ...H.spits]) if (Math.hypot(q.x - x, q.z - z) < r && Math.abs(q.y - y) < 2.4) q.hp = 0; }
   function stepFts(dt) {
     for (const f of fts) { const t0 = f.t; f.t += dt; const q = Math.max(0, 1 - f.t / 0.75); if (t0 < 0.3 && f.t >= 0.3) wash(f.x, f.y, f.z, 3.2);
@@ -79,7 +79,7 @@
   X.view = (g, mz, on, dt) => {
     if (g) { g.mesh.updateMatrixWorld(); const q = g.mesh.localToWorld(tmp.copy(g.tip)).project(c.vc); mz.copy(q.set(q.x, q.y, 0.5)).unproject(c.cam).sub(c.cam.position).normalize().multiplyScalar(0.95).add(c.cam.position); }   // 손에 든 총의 총구가 보이는 바로 그 자리에서 나간다
     k = clamp(k + (since < 0.13 && on ? 1 : -1) * dt * 9, 0, 1); beam.visible = k > 0.01 && !!X.to; coil.visible = beam.visible && X.lv > 0; wide = lerp(wide, WIDE[X.lv] + Math.max(0, ringT) * 0.12, 1 - Math.exp(-9 * dt)); if (!k) fresh = true;
-    if (beam.visible) { A.copy(mz); B.lerp(tmp.set(...X.to), 1 - Math.exp(-26 * dt)); tmp.copy(B).sub(A); const l = tmp.length() || 1; tmp.divideScalar(l); side.crossVectors(tmp, UP).normalize(); upv.crossVectors(side, tmp); const u = beam.material.uniforms; u.k.value = k; u.r.value = wide * (0.5 + 0.5 * k); u.lv.value = X.lv; u.sag.value = Math.min(0.28, l * 0.012); }
+    A.copy(mz); if (beam.visible) { B.lerp(tmp.set(...X.to), 1 - Math.exp(-26 * dt)); tmp.copy(B).sub(A); const l = tmp.length() || 1; tmp.divideScalar(l); side.crossVectors(tmp, UP).normalize(); upv.crossVectors(side, tmp); const u = beam.material.uniforms; u.k.value = k; u.r.value = wide * (0.5 + 0.5 * k); u.lv.value = X.lv; u.sag.value = Math.min(0.28, l * 0.012); }
     if (g) X.twinkle(g, G.shared.time.value, 0.75 + X.lv * 0.35);
   };
   // 조준선 둘레의 고리: 얼마나 달아올랐나(0~1)

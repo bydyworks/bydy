@@ -111,7 +111,7 @@
   // 새 물총: 나오는 단계에서 처음 연다
   G.gunModel = async id => { let ok = true; for (const n of [id, ...GUNS[id] || []]) if (!has(n)) { if (ok) await load(n); ok = ok && has(n); if (!G.MODELS[n]) G.MODELS[n] = { ...G.MODELS[n === 'duck' ? 'bird' : n === id ? 'pump' : 'candy'], sub: true }; } };
   // 나머지는 차례로 하나씩 받아만 둔다. 푸는 일은 그 단계를 열 때 한다(노는 중에 끊기지 않게)
-  G.restModels = async () => { for (const i of G.ORDER) for (const n of cast(i)) if (!has(n) && !D[n]) await fetchM(n); for (const n in GUNS) if (!has(n) && !D[n]) await fetchM(n); };
+  G.restModels = async () => { for (const i of G.ORDER) for (const n of cast(i)) if (!has(n) && !D[n]) await fetchM(n); for (const n of ['gold', ...Object.keys(GUNS)]) if (!has(n) && !D[n]) await fetchM(n); };
   G.loadModels = async step => {
     const mk = { pigeon: procPigeon, bird: procBird, hydrant: procHydrant, candy: procCandy, mop: procMop, ...procGun };
     G.MODELS = {}; mk.truck = () => assemble([{ g: bx(2, 2.2, 5.2), c: 9, at: [0, 1.2, 0], k: 'a' }], still, [0, 0, 0]);
