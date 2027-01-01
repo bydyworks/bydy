@@ -59,7 +59,7 @@
 - `node tools/tests/end.js [단계,단계] [가로x세로]` 단계의 끝: 남은 비둘기가 꺼지고 안개가 걷히고 결과가 나오나. 사진도 찍는다
 - `node tools/tests/arms.js [0] [잴 무기 번호들 또는 rule]` 새 물총 넷: 어느 단계에 놓이나, 줍기, 한 마리와 세 마리에게 주는 힘과 쓰는 물, 규칙. 그림은 `SIZE=832x384 node tools/tests/armshot.js <3~6> [이름]`(PC는 `PC=1`)
 - `PORT=8101 ST=<단계> W=<3~6> K=2 node tools/tests/bot.js` 로봇이 새 물총 하나만으로 단계를 해 본다
-- `node tools/tests/live.js <주소> <이름> <가로x세로> [pc]` 공개 주소를 새 브라우저로 열어 첫 화면, 전체 화면, 1단계, 물총, 받은 양, 오류를 본다
+- `node tools/tests/live.js <주소> <이름> <가로x세로> [pc]` 공개 주소를 새 브라우저로 열어 첫 화면, 시험판이 숨었는지, 전체 화면, 1단계, 물총, 받은 양, 오류를 본다. 올리기 전에는 `SITE=<Jekyll로 구운 폴더>`를 주면 그 파일을 공개 주소인 것처럼 연다
 - `node tools/tests/loading.js` 느린 인터넷, 파일 실패, 3D를 못 켜는 기기에서도 '불러오는 중'에 갇히지 않나
 - `node tools/tests/boss.js` 단계마다 보스가 나오고, 공격하고, 지면 단계가 끝나나. 소화기 줍기와 버리기
 - `node tools/tests/brain.js [단계 번호...]` 보스가 피하고 이어 치고 빈틈을 보이나, 전자담배 침이 얼굴에 붙나, 감전이 죽이지는 않나

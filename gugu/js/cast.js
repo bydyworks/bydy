@@ -88,7 +88,9 @@
   // 스몸비 골목(12): 특별 단계. 점심시간이 끝나기 전에 골목을 빠져나간다. 사람들이 폰만 보며 내 쪽으로 걸어와 앞을 막고, 사이사이에 멈춰 선 비둘기가 연기로 공격한다(crowd.js, level9.js). 번호를 매기지 않는다
   G.STAGES.push({ name: '스몸비 골목', special: true, say: '이 골목만 지나면 회사인데… 콜록! 연기로 꽉 찼네.', map: 'lane', air: 'alley', sky: 'day', amb: [0.44, 0.45, 0.47], sun: [1.1, 0.98, 0.76], dir: [0.12, 0.9, -0.34], fog: 0xb8b6b0, dens: 0.062, lamp: 1, neon: 0.8, glow: 0.06,
     waves: ['a1@p1 a1@p2 a2@p3 a2@p4 a1@p5 a1@p6 a2@p7 a2@p8 a1@p9 a1@p10 a1@p11 a1@p12 a2@p13 a2@p14 a1@p15 a1@p16 a2@p17 a2@p18 a1@p19 a2@p20 a2@p21'].map(w) });
-  G.ORDER = location.hash === '#town' ? [1, 2, 3, 4] : [8, 7, 1, 10, 0, 12, 2, 9, 3, 4]; G.no = i => G.STAGES[i].special ? 0 : G.ORDER.filter(k => !G.STAGES[k].special).indexOf(i) + 1;   // 화면에 보이는 단계 번호. 특별 단계는 0
+  // 공개 주소에서는 시험판(스몸비 골목)을 순서와 단추에서 뺀다. DY가 공개하자고 하면 PUB을 쓰는 곳(여기와 game.js의 단추)을 지운다
+  G.PUB = /github[.-]io/.test(location.hostname);
+  G.ORDER = location.hash === '#town' ? [1, 2, 3, 4] : [8, 7, 1, 10, 0, 12, 2, 9, 3, 4].filter(k => !G.PUB || !G.STAGES[k].special); G.no = i => G.STAGES[i].special ? 0 : G.ORDER.filter(k => !G.STAGES[k].special).indexOf(i) + 1;   // 화면에 보이는 단계 번호. 특별 단계는 0
   // 단계별 압박. 한 줄이 한 단계이고 하루 순서대로 적는다
   // over: 이만큼만 남으면 다음 떼가 겹쳐 온다, hurt: 맞았을 때 목숨이 줄어드는 배율, wake: 총소리에 깨는 거리, sight: 눈으로 알아채는 거리, quiet와 fly: 아무도 안 덤빌 때 날아오기까지의 시간과 마릿수, dmg: 고리 하나의 피해, spit: 누군가 침을 뱉는 간격(초)
   const PRESS = {
