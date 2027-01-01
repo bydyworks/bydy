@@ -1,5 +1,5 @@
 // 오프닝: 검은 화면이 서서히 밝아지면 덜컹거리며 내려오는 구축 아파트 엘리베이터 안이다. 1층에서 내려 공동현관 문이 열리는 순간 담배 연기가 확 들어온다.
-// 물총을 주워 첫 담배를 끄면 음악과 함께 제목이 터지고 같은 자리에서 1단계가 이어진다. 튜토리얼(les)의 틀을 빌려 그동안은 물결, 다침, 상자 소리가 멈춘다
+// 물총을 주워(튜토리얼이면 화면 돌리기를 먼저 배우고) 첫 담배를 끄면 음악과 함께 제목이 터지고 같은 자리에서 1단계가 이어진다. 튜토리얼(les)의 틀을 빌려 그동안은 물결, 다침, 상자 소리가 멈춘다
 (() => {
   'use strict';
   const G = window.GUGU, T3 = THREE, FX = G.fx, A = G.audio, I = G.input, R = Math.random, $ = id => document.getElementById(id);
@@ -59,11 +59,13 @@
   };
   // 이 장면에서 할 수 있는 것만 남긴다: 엘리베이터에서 내릴 때까지는 저절로 움직이고, 총을 줍기 전에는 걷기와 둘러보기만
   X.input = () => {
-    const s = X.at, walk = s === 'gun' || s === 'aim'; moved += Math.abs(I.f) + Math.abs(I.s) > 0.2 && walk ? 1 : 0; if (!walk) { I.f = I.s = 0; } if (X.rail()) I.dyaw = I.dpitch = 0; if (s !== 'aim') I.fire = false; I.jump = I.melee = I.bomb = false;
+    const s = X.at, walk = s === 'gun' || s === 'look' || s === 'aim'; moved += Math.abs(I.f) + Math.abs(I.s) > 0.2 && walk ? 1 : 0; if (!walk) { I.f = I.s = 0; } if (X.rail()) I.dyaw = I.dpitch = 0; if (s !== 'aim') I.fire = false; I.jump = I.melee = I.bomb = false;
     const P = c.P; if (walk) { const inn = room.visible, w = inn ? 0.72 : 6; P.x = Math.max(30 - w, Math.min(30 + w, P.x)); P.z = Math.max(33.4, Math.min(inn ? 40.6 : 37.8, P.z)); if (inn && P.z < EXIT - 0.4) room.visible = false; }
   };
-  X.bare = () => X.at !== 'aim' && X.at !== 'title';
-  X.arrow = () => X.at === 'gun' && t > 1 ? [GUN[0], 0, GUN[1]] : X.at === 'aim' && foe ? [foe.x, foe.y, foe.z] : null;
+  X.bare = () => X.at !== 'look' && X.at !== 'aim' && X.at !== 'title';
+  X.arrow = () => X.at === 'gun' && t > 1 ? [GUN[0], 0, GUN[1]] : null;
+  // 튜토리얼이 쓰는 것: 첫 비둘기, 화면 돌리기가 끝나 쏘기로. 조준점 바로 앞에 서 있으면 겨눌 틈 없이 맞으니 옆으로 비킨다
+  X.foe = () => foe; X.aim = () => { if (X.at !== 'look') return; go('aim'); if (c.near(foe)) c.flee(foe, -1); };
   X.step = (dt, raw) => {
     const E = G.end, P = c.P, t0 = t; t += dt; const on = v => t0 < v && t >= v, touch = I.touch; E.air(0, 0);
     if (X.at === 'lift') {
@@ -86,7 +88,8 @@
       E.mk = 0.6 + 0.9 * ease(t / 0.8); if (t > 0.3) c.haze(Math.min(1, (t - 0.3) * 3.5, 2.5 - t * 0.7)); if (on(0.55)) { c.cough(); c.shake(0.7); } if (on(0.75)) c.say('콜록! 콜록! 누가 1층에서 피워?', 2.6);
       if (t > 2.3) { gun = c.gun(GUN[0], GUN[1]); go('gun'); A.play('swap'); moved = 0; }
     } else if (X.at === 'gun') {
-      E.haze(P); gun.step(dt); if (t > 0.9 && moved < 8) help(touch ? '◀ 왼쪽을 밀어 걷기' : 'W A S D로 걷기'); else help(''); if (Math.hypot(P.x - GUN[0], P.z - GUN[1]) < 1.15) { gun.free(); c.arm(); help(''); go('aim'); c.say('그래, 이걸로 끄면 되겠군.', 2.2); }
+      E.haze(P); gun.step(dt); if (t > 0.9 && moved < 8) help(touch ? '◀ 왼쪽을 밀어 걷기' : 'W A S D로 걷기'); else help(''); if (Math.hypot(P.x - GUN[0], P.z - GUN[1]) < 1.15) { gun.free(); c.arm(); help(''); if (c.teach()) { go('look'); c.flee(foe, -1, 1.5); } else go('aim'); c.say('그래, 이걸로 끄면 되겠군.', 2.2); }
+    } else if (X.at === 'look') { E.haze(P);
     } else if (X.at === 'aim') {
       E.haze(P); if (t > 1.6) help(touch ? '오른쪽을 밀어 겨누면 물이 나간다' : '비둘기를 겨누고 클릭'); if (foe && foe.st === 'smoke' && on(3)) c.playE(foe, 'puff'); c.S.water = Math.max(c.S.water, 60);
     } else if (X.at === 'title') { E.haze(P); }

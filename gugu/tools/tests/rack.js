@@ -5,7 +5,7 @@ const { chromium } = require('playwright'), path = require('path');
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let bad = 0; const ok = (n, v, x) => { if (!v) bad++; console.log((v ? 'ok   ' : 'FAIL ') + n, x === undefined ? '' : JSON.stringify(x)); };
   for (const [w, h] of [[832, 384], [780, 360], [384, 832], [360, 780]]) {
     const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }), p = await c.newPage(), k = w + 'x' + h + ' '; p.on('pageerror', e => ok(k + '오류 없음', false, e.stack.slice(0, 400)));
-    await p.addInitScript(() => { Element.prototype.requestFullscreen = undefined; localStorage.setItem('gugu3', '{"q":1,"snd":false,"tut":false,"op":3,"tv":2}'); window.GUGU_TIER = 0; });
+    await p.addInitScript(() => { Element.prototype.requestFullscreen = undefined; localStorage.setItem('gugu3', '{"q":1,"snd":false,"tut":false,"op":3,"tv":9}'); window.GUGU_TIER = 0; });
     await p.goto('file://' + path.resolve(__dirname, '../..') + '/index.html'); await p.waitForFunction(() => window.GUGU && GUGU.dbg && GUGU.dbg.ready, null, { timeout: 120000 });
     await p.evaluate(async () => { await GUGU.dbg.loadStage(4); GUGU.dbg.run(); await new Promise(r => setTimeout(r, 200)); GUGU.dbg.rd.render = () => {}; if (GUGU.inStory()) document.querySelector('#skip').click(); }); await p.waitForTimeout(2500);
     const cd = await c.newCDPSession(p), T = (type, pts) => cd.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id })) }), wait = ms => p.waitForTimeout(ms);
