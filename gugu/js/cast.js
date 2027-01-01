@@ -92,10 +92,10 @@
     8: { over: 1, hurt: 0.4, wake: 16, sight: 16, quiet: 1.6, fly: 3, dmg: 6, spit: 6 },   // 단지 앞
     7: { over: 0, hurt: 0.36, wake: 18, sight: 18, quiet: 0.9, fly: 4, dmg: 7, spit: 4 },   // 역 가는 길
     1: { over: 3, hurt: 0.25, wake: 18, sight: 18, quiet: 0.8, fly: 4, dmg: 7, spit: 3.8 },   // 지하철역
-    10: { over: 3, hurt: 0.54, wake: 18, sight: 18, quiet: 0.9, fly: 4, dmg: 7, spit: 3.8 },   // 사무실
+    10: { over: 3, hurt: 0.6, wake: 18, sight: 18, quiet: 0.9, fly: 4, dmg: 7, spit: 3.8 },   // 사무실
     0: { over: 2, hurt: 0.19, wake: 18, sight: 18, quiet: 0.7, fly: 4, dmg: 8, spit: 3.8 },   // 빌딩숲
-    2: { over: 4, hurt: 0.32, wake: 22, sight: 18, quiet: 1.2, fly: 3, dmg: 6, spit: 3.6 },   // 먹자골목
-    9: { over: 3, hurt: 0.58, wake: 20, sight: 20, quiet: 1, fly: 4, dmg: 6, spit: 3.6 },   // 퇴근길
+    2: { over: 4, hurt: 0.3, wake: 22, sight: 18, quiet: 1.2, fly: 3, dmg: 6, spit: 3.6 },   // 먹자골목
+    9: { over: 3, hurt: 0.47, wake: 20, sight: 20, quiet: 1, fly: 4, dmg: 6, spit: 3.6 },   // 퇴근길
     3: { over: 5, hurt: 0.195, wake: 20, sight: 17, quiet: 1.2, fly: 3, dmg: 6, spit: 3.4 },   // 옥상
     4: { over: 6, hurt: 0.145, wake: 22, sight: 18, quiet: 1.2, fly: 4, dmg: 6, spit: 3.4 },   // 공장
     5: { over: 0, hurt: 0.6, wake: 30, sight: 30, quiet: 1e9, fly: 0, dmg: 5, spit: 1e9, cap: 8, speed: 6.4, pace: 0.6 },   // 너구리굴(보너스): 날아오지도 뱉지도 않고, 아래 오르막도 따르지 않는다

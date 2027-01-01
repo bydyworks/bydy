@@ -5,7 +5,7 @@ const { chromium } = require('playwright'), N = +process.argv[2] || 60;
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const run = async k => {
     const p = await b.newPage({ viewport: { width: k ? 200 : 400, height: k ? 400 : 200 } }); p.on('pageerror', e => console.log('ERR', e.stack.slice(0, 500)));
-    await p.addInitScript(() => { const real = requestAnimationFrame.bind(window); window.__man = false; window.requestAnimationFrame = f => { if (window.__man) { window.__f = f; return 1; } return real(t => { if (window.__man) window.__f = f; else f(t); }); }; localStorage.setItem('gugu3', '{"q":0,"snd":false,"tut":false,"op":3,"tv":9}'); });
+    await p.addInitScript(() => { const real = requestAnimationFrame.bind(window); window.__man = false; window.requestAnimationFrame = f => { if (window.__man) { window.__f = f; return 1; } return real(t => { if (window.__man) window.__f = f; else f(t); }); }; localStorage.setItem('gugu3', '{"q":0,"snd":false,"tut":false,"op":3,"tv":9,"sw":true}'); });
     await p.goto('file://' + require('path').resolve(__dirname, '../..') + '/index.html'); await p.waitForFunction(() => window.GUGU && GUGU.dbg && GUGU.dbg.ready, null, { timeout: 60000 });
     return p.evaluate(async ([k, N]) => {
       const G = GUGU, D = G.dbg, W = G.world, P = D.P, I = G.input, o = { 곳: 0, 못끝냄: [], 걸린초: {}, 뒤쪽: {}, 길없음: {} }; D.rd.render = () => {}; window.__man = true; let t = performance.now() + 1e5, drive = null, fireN = false;
