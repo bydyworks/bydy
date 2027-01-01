@@ -6,7 +6,7 @@
   // 이 방의 대걸레. cos: 얼마나 옆까지 닿나(-1은 한 바퀴), cd: 다음에 휘두르기까지, time: 화면에서 휘두르는 시간
   const MOP = { dmg: 125, range: 3, cos: -0.15, knock: 12, hit: 0.09, cd: 0.36, time: 0.34, reach: 1.8 }, SPIN = { dmg: 190, range: 3.8, cos: -1, knock: 15, hit: 0.1, cd: 0.52, time: 0.44, reach: 1.8, spin: true };
   // OPEN: 몇 마리를 끄면 몇 번째 문이 터지나. boss: 두목이 나오는 때. cap: 한꺼번에 나와 있는 수(처음, 가장 많을 때). gap: 나오는 사이(초). pow: 물폭탄 하나가 차는 수. water: 하나 끌 때마다 총에 차는 물(이 방에서는 소화전을 찾으러 가지 않는다), drop: 몇 마리 끌 때마다 소화기나 물폭탄이 떨어지나. bombs: 이 방에서 들 수 있는 물폭탄 수, blast: 터지는 반지름, can: 소화기가 퍼지는 각도(반쪽)
-  const RULE = { first: 14, open: [0, 25, 50, 75], boss: 88, cap: [25, 30], gap: 0.14, rush: 0.07, pow: 16, bowl: 20, water: 4, drop: 7, bombs: 4, blast: 5.8, can: 0.72 };
+  const RULE = { first: 14, open: [0, 20, 40, 58], boss: 88, cap: [25, 30], gap: 0.14, rush: 0.07, pow: 16, bowl: 20, water: 4, drop: 7, bombs: 4, blast: 5.8, can: 0.72 };
   const X = G.swarm = { on: false, rule: RULE, n: 0, bowls: 0, swings: 0, pow: 0 }; let c = null, D = null, doors = [], arc = null, t = 0, lastSwing = 9, gz = '', told = false, best = 0, tip = 0, held = 0;
 
   // ---------- 문 ----------
@@ -72,13 +72,14 @@
 
   // ---------- 떼 ----------
   X.reset = (ctx) => {
-    c = ctx; D = G.SWARM; X.on = !!D; G.input.mash = X.on; if (arc) arc.visible = false; if (!X.on) { X.mopC = null; return; } if (!doors.length) build(); X.mopC = MOP; X.n = X.bowls = X.swings = X.pow = X.drops = X.can = 0; X.due = RULE.drop - 12; X.turnD = 'ext'; t = 0; lastSwing = 9; best = tip = held = 0; gz = ''; told = false;
+    c = ctx; D = G.SWARM; X.on = !!D; G.input.mash = X.on; if (arc) arc.visible = false; if (!X.on) { X.mopC = null; return; } if (!doors.length) build(); X.mopC = MOP; X.n = X.bowls = X.swings = X.pow = X.drops = X.can = 0; X.due = RULE.drop - 12; X.turnD = 'ext'; if (c.S.owned[2]) c.S.left[2] = Math.min(c.S.left[2], 69);   // 가득 찬 소화기를 들고 들어와도 여기서 새로 떨어지게
+    t = 0; lastSwing = 9; best = tip = held = 0; gz = ''; told = false;
     for (const d of doors) { d.st = 'shut'; d.t = d.a = d.v = d.out = 0; set(d); W.door(d.k, true); } X.next = 0; X.cool = 0; X.turn = 0;
   };
   X.best = () => best;
   X.still = () => { if (arc) arc.visible = false; };   // 단계가 끝나면 허공에 물살이 멈춰 있지 않게
   // 소화기를 들었으면 대걸레를 누르고 있어도 소화기가 나간다: 앞쪽 가까이에 떼가 있을 때만(없으면 대걸레)
-  X.ahead = () => { const P = c.P, sn = -Math.sin(P.yaw), cs = -Math.cos(P.yaw); return X.on && c.foes().some(e => { const x = e.x - P.x, z = e.z - P.z, d = Math.hypot(x, z); return d < 10.5 && (x * sn + z * cs) / (d || 1) > 0.66; }); };
+  X.ahead = () => { const P = c.P, sn = -Math.sin(P.yaw), cs = -Math.cos(P.yaw); return X.on && c.foes().some(e => { const x = e.x - P.x, z = e.z - P.z, d = Math.hypot(x, z); return d < 10.5 && (x * sn + z * cs) / (d || 1) > Math.cos(RULE.can); }); };
   // 방 안쪽을 벗어나지 않는다(열린 문 뒤의 복도로는 못 들어간다)
   X.keep = P => { const [a, b, x, z] = D.in, r = P.r + 0.02; if (P.x < a + r) { P.x = a + r; P.vx = Math.max(0, P.vx); } else if (P.x > x - r) { P.x = x - r; P.vx = Math.min(0, P.vx); } if (P.z < b + r) { P.z = b + r; P.vz = Math.max(0, P.vz); } else if (P.z > z - r) { P.z = z - r; P.vz = Math.min(0, P.vz); } };
   // 누구를 내보낼까: 둘에 하나는 걸어오고 하나는 뛰어온다. 가끔 멀리서 꽁초를 던지는 놈과 덩치
