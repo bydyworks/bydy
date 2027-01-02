@@ -506,9 +506,9 @@
   // can: 지금 쓸 수 있는 총
   // preW: 쓰던 총, baseW: 마지막으로 쓴 기본 물총
   let preW = 0, baseW = 0; const can = i => !!S.owned[i] && !!guns[i], baseGun = () => [baseW, GAT, 1].find(can) ?? 0, take = i => { if (!WEAPONS[S.w].can) preW = S.w; if (!single(WEAPONS[S.w])) baseW = S.w; nextW = i; swapT = 0; };
-  G.setWeapon = i => { if (!can(i) || i === S.w || swapT < 0.2) return; backW = -1; take(i); play('swap'); toast(WEAPONS[i].name, 'info', 0.9); rack(); };
+  G.setWeapon = i => { if (Gr.peeking() || !can(i) || i === S.w || swapT < 0.2) return; backW = -1; take(i); play('swap'); toast(WEAPONS[i].name, 'info', 0.9); rack(); };
   let backW = -1;   // 새 총을 막 주웠으면 첫 톡은 쓰던 총으로 돌아간다
-  G.nextWeapon = (d = 1) => { if (tip && nextW !== 1) return G.setWeapon(1); if (backW >= 0 && backW !== S.w && can(backW)) return G.setWeapon(backW); const n = WEAPONS.length; if (WEAPONS.filter((_, i) => can(i)).length < 2) return toast('아직 물총이 하나입니다', 'info', 1.6); let i = S.w; do i = (i + d + n) % n; while (!can(i)); G.setWeapon(i); };
+  G.nextWeapon = (d = 1) => { if (Gr.peeking()) return; if (tip && nextW !== 1) return G.setWeapon(1); if (backW >= 0 && backW !== S.w && can(backW)) return G.setWeapon(backW); const n = WEAPONS.length; if (WEAPONS.filter((_, i) => can(i)).length < 2) return toast('아직 물총이 하나입니다', 'info', 1.6); let i = S.w; do i = (i + d + n) % n; while (!can(i)); G.setWeapon(i); };
   // 총이 셋보다 많으면 바꿀 때 가진 총을 잠깐 늘어놓는다. 톡 치면 바로 그 총으로 바뀐다
   // 단추는 한 번만 만들어 다시 쓴다. 다시 만들면 그 위에서 걷기 시작한 손가락의 신호가 끊겨, 손을 떼도 계속 걷는다
   let rackT = 0, rackL = ''; const rackB = [];
@@ -954,7 +954,7 @@
   const pops = []; for (let i = 0; i < 8; i++) { const s = document.createElement('span'); s.className = 'pop'; $('pops').append(s); pops.push({ s, t: 9 }); } let popI = 0;
   function pop(v, text, hot) { const o = pops[popI = (popI + 1) % 8]; o.v = v.clone(); o.t = 0; o.s.textContent = text; o.s.classList.toggle('hot', !!hot); }
   function faceDo(c) { const f = $('face'); f.classList.remove('nod', 'ouch'); void f.offsetWidth; f.classList.add(c); }
-  G.toggleMap = v => { $('map').classList.toggle('hidden', v === undefined ? undefined : !v); };
+  G.toggleMap = v => { if (v === undefined && Gr.peeking()) return; $('map').classList.toggle('hidden', v === undefined ? undefined : !v); };
   const mc = $('map'), mx = mc.getContext('2d'), mapBg = document.createElement('canvas');
   const mapFit = (g, y = 0) => { if (G.MAP === 'town') return; if (G.ROAD) { const k = 156 / G.SIZE[0]; g.translate(0, y); return g.scale(k / 3, k / 3); } const k = Math.min(156 / G.SIZE[0], 120 / G.SIZE[1]); g.translate((156 - G.SIZE[0] * k) / 2, (120 - G.SIZE[1] * k) / 2); g.scale(k / 3, k / 3); };
   function mapInit() { mapBg.width = 156; mapBg.height = G.ROAD ? Math.ceil(156 / G.SIZE[0] * G.SIZE[1]) : 120; const g = mapBg.getContext('2d'), tw = G.MAP === 'town'; g.fillStyle = tw ? '#2b303b' : '#14161b'; g.fillRect(0, 0, 156, mapBg.height); mapFit(g); g.fillStyle = tw ? '#383a42' : '#3a332c'; g.fillRect(...(tw ? [6, 84, 144, 30] : [0, 0, G.SIZE[0] * 3, G.SIZE[1] * 3])); for (const b of G.BRUSHES) if (!b.ghost && !b.gate && !b.door && b.min[1] < (tw ? 2 : G.VOID ? 2.7 : 1.5) && b.max[1] > (tw ? 2.2 : 0.5) && (tw ? b.max[0] - b.min[0] > 0.9 : Math.max(b.max[0] - b.min[0], b.max[2] - b.min[2]) > 0.7)) { g.fillStyle = G.VOID && b.tex === 'deck' ? '#b98d55' : b.max[1] < 3 ? '#565c6b' : '#8b93a6'; g.fillRect(b.min[0] * 3, b.min[2] * 3, (b.max[0] - b.min[0]) * 3, (b.max[2] - b.min[2]) * 3); } if (G.FOUNT) { g.fillStyle = '#2f8fc4'; g.beginPath(); g.arc(G.FOUNT.x * 3, G.FOUNT.z * 3, G.FOUNT.r * 3, 0, 7); g.fill(); } if (G.BOOTH) { const r = G.BOOTH.r; g.fillStyle = '#4fae6c'; g.fillRect(r[0] * 3, r[1] * 3, (r[2] - r[0]) * 3, (r[3] - r[1]) * 3); } }
@@ -1003,6 +1003,8 @@
     I.poll(raw); I.dyaw = I.dpitch = 0; I.jump = I.melee = I.bomb = I.spk = false; X.air(0, 0); X.haze(P); view(0); for (const e of E) { if (e.hide && !(e.a.mesh.visible = Gr.peekBack())) continue; if (e.hide) e.a.play('idle'); draw(e, raw); } if (Gr.peekStep(raw, cam)) return peekOff();
     cam.updateMatrixWorld(); eye.copy(cam.position);
   }
+  // 앞 판에서 뿜던 물줄기, 총구의 빛, 싸움 음악이 남아 있지 않게 하고 시작한다
+  function peekOn() { FX.jet(false, eye, fwd, 5, 9); flashV = 0; lastFire = 9; A.heat = 0; A.boss = false; heatT = 0; Gr.peek(true); }
   function peekOff() { Gr.peek(false); for (const e of E) e.a.mesh.visible = true; view(0); swapT = 0.14; sayT = sayT && 1.8; toast(G.STAGES[S.stage].name, 'info', 1.6); }
   function update(dt, raw) {
     if (Gr.peeking()) return peek(raw);
@@ -1161,7 +1163,7 @@
   let startAt = G.ORDER[0]; const FIRST = G.ORDER[0], gear = s => { S.w = MAIN(s); };
   const restart = s => { const keep = S.owned.map((v, i) => !single(WEAPONS[i]) && v); return async () => { fresh(); if (s !== FIRST) { S.owned = keep; } gear(s); away = false; await loadStage(s); ready2(); }; };
   let away = false; G.leave = () => { if (G.playing) G.pause(); else { away = true; A.pause(true); } }; G.back = () => { if (!document.hidden) away = false; if (mode === 'title' || mode === 'over') A.pause(false); };
-  const ready2 = () => { if (G.BELLS) Gr.peek(true); run(); if (away || document.hidden) G.pause(); };
+  const ready2 = () => { if (G.BELLS) peekOn(); run(); if (away || document.hidden) G.pause(); };
 
   // ---------- 설정 ----------
   const keep = () => { try { localStorage.setItem('gugu3', JSON.stringify(opt)); } catch (e) { /* 저장 못 해도 됨 */ } };

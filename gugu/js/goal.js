@@ -16,7 +16,8 @@
   const make = k => { const id = k.replace('!', ''), T = G.TYPES[id]; if (k[0] === '!' && !seen[id]) { seen[id] = 1; c.card(T.name, T.tip); } return id; };
 
   // ---------- 열차 ----------
-  const STAY = [46, 50, 54], GAP = 2.6, DOORS = [12, 21, 30, 39], HALL = [[24.5, 30.2, 'n'], [30.4, 30.9, 'n'], [20, 30.9, 'r'], [32, 21, 'n'], [21.5, 22.6, 'n'], [15, 21, 'n']]; let n = 0, phase = '', queue = [], qt = 0, lost = 0, k = 0;
+  // HALL: 첫 열차 전에 와 있는 비둘기 [x, z, 종류]. 기둥과 개찰구에 몸이 닿지 않는 자리여야 한다(닿으면 끼었다가 천장으로 튄다)
+  const STAY = [46, 50, 54], GAP = 2.6, DOORS = [12, 21, 30, 39], HALL = [[24.5, 30.2, 'n'], [30.4, 30.9, 'n'], [20, 30.9, 'r'], [32, 21, 'n'], [22.2, 22.6, 'n'], [15, 21, 'n']]; let n = 0, phase = '', queue = [], qt = 0, lost = 0, k = 0;
   X.DOORS = DOORS;
   const riders = () => c.all().filter(e => e.ride && e.st !== 'dead' && !e.gone);
   function trainStart() {

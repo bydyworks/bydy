@@ -64,6 +64,6 @@
       if (Math.abs(d) < 26) for (let i = 0; i < 2; i++) if (R() < dt * 30) FX.p(P.x + (R() - 0.5) * 18, R() * 2.6, X.wall + R() * 1.5, (R() - 0.5) * 0.5, 0.35, -1.5, 1.7, 1, 0.7, 0.7, 0.66, 0.4, 1, -0.05, 1.3);
       G.shared.fogD.value += clamp(d + 1, 0, 3) * 0.09;
     }
-    draw(); $('road').classList.toggle('hidden', X.i >= n && !end);
+    draw(); $('road').classList.toggle('hidden', X.i >= n);
   };
 })();
