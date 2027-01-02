@@ -91,7 +91,7 @@
   const PRESS = {
     8: { over: 1, hurt: 0.4, wake: 16, sight: 16, quiet: 1.6, fly: 3, dmg: 6, spit: 6 },   // 단지 앞
     7: { over: 0, hurt: 0.36, wake: 18, sight: 18, quiet: 0.9, fly: 4, dmg: 7, spit: 4 },   // 역 가는 길
-    1: { over: 3, hurt: 0.3, wake: 18, sight: 18, quiet: 0.8, fly: 4, dmg: 7, spit: 3.8 },   // 지하철역
+    1: { over: 3, hurt: 0.25, wake: 18, sight: 18, quiet: 0.8, fly: 4, dmg: 7, spit: 3.8 },   // 지하철역
     10: { over: 3, hurt: 0.6, wake: 18, sight: 18, quiet: 0.9, fly: 4, dmg: 7, spit: 3.8 },   // 사무실
     0: { over: 2, hurt: 0.19, wake: 18, sight: 18, quiet: 0.7, fly: 4, dmg: 8, spit: 3.8 },   // 빌딩숲
     2: { over: 4, hurt: 0.3, wake: 22, sight: 18, quiet: 1.2, fly: 3, dmg: 6, spit: 3.6 },   // 먹자골목
