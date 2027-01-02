@@ -6,7 +6,7 @@
   if (I.touch) document.body.classList.add('touch');
   const K = I.keys; let mouseFire = false, mouseMop = false, edge = 0, move = null; const looks = new Map(), fires = new Set();
   const knob = $('knob'), stick = $('stick'), fire = $('fire'), pad = $('pad'), dot = pad.firstChild; let px = 0, py = 0, pw = '';
-  I.reset = () => { for (const k in K) K[k] = false; mouseFire = mouseMop = I.meleeOn = false; edge = 0; move = null; looks.clear(); fires.clear(); I.jump = false; I.melee = false; I.bomb = I.spk = false; I.touchF = I.touchS = 0; for (const b of ['fire', 'jump', 'mop', 'swap', 'bomb', 'spk']) $(b).classList.remove('on'); knob.style.transform = ''; stick.style.cssText = ''; };
+  I.reset = () => { for (const k in K) K[k] = false; mouseFire = mouseMop = I.meleeOn = false; tapOnce = false; edge = 0; move = null; looks.clear(); fires.clear(); I.jump = false; I.melee = false; I.bomb = I.spk = false; I.touchF = I.touchS = 0; for (const b of ['fire', 'jump', 'mop', 'swap', 'gunB', 'bomb', 'spk']) $(b).classList.remove('on'); knob.style.transform = ''; stick.style.cssText = ''; };
   I.touchF = I.touchS = 0; I.shot = () => { tapFire = 0; };
   // 화면 돌리기 표시(#pad): 손가락을 미는 동안 가운데 동그라미가 그쪽으로 쏠렸다가 돌아온다. 누르는 단추가 아니라 미는 자리라서, 오른쪽 어디를 밀어도 똑같이 움직인다
   function padStep(dt) { const k = Math.exp(-7 * dt), v = [...looks.values()].some(o => o.slid || !o.act && (!o.fire || o.moved >= 4)) ? 'on' : ''; px *= k; py *= k; if (Math.abs(px) < 0.3) px = 0; if (Math.abs(py) < 0.3) py = 0; const q = px.toFixed(1) + 'px,' + py.toFixed(1) + 'px'; if (q !== pw) { pw = q; dot.style.transform = 'translate(' + q + ')'; } if (pad.className !== v) pad.className = v; }
@@ -14,13 +14,14 @@
     padStep(dt);
     I.f = (K.KeyW ? 1 : 0) - (K.KeyS ? 1 : 0) + I.touchF; I.s = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0) + I.touchS;
     // 자동 발사일 때 발사 버튼은 가만히 누르면 쏘고, 밀면 시야만 움직인다
-    const now = performance.now(); let btn = now < tapFire; for (const id of fires) { const o = looks.get(id); if (!I.auto || !o || !o.slid && now - o.t0 > HOLD) btn = true; }
+    const now = performance.now(); let btn = now < tapFire || tapOnce; tapOnce = false; for (const id of fires) { const o = looks.get(id); if (!I.auto || !o || !o.slid && now - o.t0 > HOLD) btn = true; }
     for (const o of looks.values()) if (o.act && o.act !== 'swap' && o.act !== 'rack' && !o.did && !o.slid && (o.n = (o.n || 0) + 1) > 3 && now - o.b0 > PRESS) press(o);   // n: 화면이 버벅여도 밀기를 먼저 알아채게
     I.fire = mouseFire || !!K.KeyF || btn; I.meleeOn = I.mash && (mouseMop || !!K.KeyV || !!K.KeyE || [...looks.values()].some(mashing));
     I.dyaw += ((K.ArrowLeft ? 1 : 0) - (K.ArrowRight ? 1 : 0) - edge) * 2.4 * dt; I.dpitch += ((K.ArrowUp ? 1 : 0) - (K.ArrowDown ? 1 : 0)) * 1.6 * dt;
   };
   // ----- 터치 -----
-  const wrap = $('wrap'), LOOK = 0.007; let tapT = 0, tapFire = 0; const HOLD = 170, PRESS = 140, SLIP = 8;
+  const wrap = $('wrap'), LOOK = 0.007; let tapT = 0, tapFire = 0, tapOnce = false;   // tapOnce: 화면이 버벅여 그 짧은 틈을 놓쳐도 톡 친 한 발은 나간다
+  const HOLD = 170, PRESS = 140, SLIP = 8;
   // 버튼은 누른 채 가만히 있거나 톡 뗄 때만 눌린다. 그 위에서 손가락을 밀면 시선만 움직인다. 무기는 톡 뗄 때만 바뀐다
   // mash: 너구리굴에서는 대걸레를 누르고 있는 동안 계속 휘두른다. 누른 채 밀면 시선도 돈다
   const mashing = o => I.mash && o.act === 'mop';
@@ -41,9 +42,10 @@
     const live = new Set([...e.touches].map(t => t.identifier));
     if (move && !live.has(move.id)) stickEnd(); for (const id of looks.keys()) if (!live.has(id)) looks.delete(id); for (const id of fires) if (!live.has(id)) fires.delete(id);
     for (const t of e.changedTouches) {
-      const el = t.target.closest ? t.target.closest('button') : null, o = { x: t.clientX, y: t.clientY, t: performance.now(), x0: t.clientX, y0: t.clientY, b0: performance.now() };
-      if (el === fire) { fires.add(t.identifier); looks.set(t.identifier, { ...o, fire: true, t0: o.t }); fire.classList.add('on'); }
+      const el = t.target.closest ? t.target.closest('button') : null, o = { x: t.clientX, y: t.clientY, t: performance.now(), x0: t.clientX, y0: t.clientY, b0: performance.now(), e0: e.timeStamp };   // e0: 손가락이 닿은 진짜 때. 화면이 버벅여도 톡과 누르기를 안 헷갈린다
+      if (el === fire) { fires.add(t.identifier); if (!I.auto) tapOnce = true; looks.set(t.identifier, { ...o, fire: true, t0: o.t }); fire.classList.add('on'); }
       else if (el && (el.id === 'jump' || el.id === 'mop' || el.id === 'swap' || el.id === 'bomb' || el.id === 'spk')) { el.classList.add('on'); looks.set(t.identifier, { ...o, act: el.id, el }); }
+      else if (el && el.id === 'gunB') { el.classList.add('on'); looks.set(t.identifier, { ...o, act: 'swap', el }); }
       else if (el && el.dataset.w) looks.set(t.identifier, { ...o, act: 'rack', w: +el.dataset.w, el });
       else if (t.clientX < innerWidth * 0.45 && !move) { move = { id: t.identifier, x: t.clientX, y: t.clientY }; stick.style.left = t.clientX - 58 + 'px'; stick.style.top = t.clientY - 58 + 'px'; stick.style.bottom = 'auto'; }
       else looks.set(t.identifier, o);
@@ -66,7 +68,7 @@
   const end = e => {
     for (const t of e.changedTouches) {
       if (move && t.identifier === move.id) stickEnd(); if (fires.delete(t.identifier) && !fires.size) fire.classList.remove('on');
-      const o = looks.get(t.identifier); if (o && o.fire && I.auto && !o.slid && performance.now() - o.t0 <= HOLD) tapFire = performance.now() + 90; if (o && o.act) { if (!o.did && !o.slid && e.type === 'touchend' && (o.act !== 'swap' && o.act !== 'rack' || performance.now() - o.b0 < 500)) press(o); o.el.classList.remove('on'); } if (o && !o.fire && !o.act && performance.now() - o.b0 < 230 && (o.moved || 0) < 9) { const n = performance.now(); if (I.free && n - tapT < 280) I.level = true; tapT = n; if (I.auto) tapFire = n + 110; }
+      const o = looks.get(t.identifier); if (o && o.fire && I.auto && !o.slid && performance.now() - o.t0 <= HOLD) { tapFire = performance.now() + 90; tapOnce = true; } if (o && o.act) { if (!o.did && !o.slid && e.type === 'touchend' && (o.act !== 'swap' && o.act !== 'rack' || performance.now() - o.b0 < 500)) press(o); o.el.classList.remove('on'); } if (o && !o.fire && !o.act && e.timeStamp - o.e0 < (I.easy ? 600 : 230) && (o.moved || 0) < (I.easy ? 18 : 9)) { const n = performance.now(); if (I.free && n - tapT < 280) I.level = true; tapT = n; if (I.auto) { tapFire = n + 110; tapOnce = true; } }
       looks.delete(t.identifier);
     }
   };
