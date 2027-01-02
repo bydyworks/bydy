@@ -82,18 +82,52 @@
   const procHydrant = () => assemble([{ g: cyl(0.17, 0.2, 0.62), c: 16, at: [0, 0.36, 0], k: 'a' }, { g: new THREE.SphereGeometry(0.19, 8, 5, 0, 7, 0, PI / 2), c: 16, at: [0, 0.66, 0], k: 'a' }, { g: cyl(0.26, 0.26, 0.07), c: 16, at: [0, 0.035, 0], k: 'a' }, { g: cyl(0.09, 0.09, 0.52), c: 12, at: [0, 0.48, 0], rot: new THREE.Euler(0, 0, PI / 2), k: 'a' }, { g: cyl(0.11, 0.11, 0.16), c: 12, at: [0, 0.45, 0.2], rot: Zr, k: 'a' }, { g: cyl(0.05, 0.06, 0.1, 5), c: 12, at: [0, 0.88, 0], k: 'a' }], still, [0, 0, 0]);
 
   const b64 = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
+  // 눌러 담은 자료(deflate) 풀기. 오래된 아이폰에는 브라우저가 풀어 주는 기능이 없어서 직접 푼다
+  const LB = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258], DB = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+  const huff = L => { const n = new Uint16Array(16), at = new Uint16Array(16), sym = new Uint16Array(L.length); for (const l of L) n[l]++; n[0] = 0; for (let i = 1; i < 15; i++) at[i + 1] = at[i] + n[i]; L.forEach((l, i) => { if (l) sym[at[l]++] = i; }); return { n, sym }; };
+  function inflate(s, size) {
+    const o = new Uint8Array(size); let p = 0, hold = 0, cnt = 0, w = 0, last = 0;
+    const bits = n => { while (cnt < n) { hold |= s[p++] << cnt; cnt += 8; } const v = hold & (1 << n) - 1; hold >>>= n; cnt -= n; return v; };
+    const dec = h => { let code = 0, a = 0, i = 0; for (let l = 1; l < 16; l++) { if (!cnt) { hold = s[p++]; cnt = 8; } code |= hold & 1; hold >>>= 1; cnt--; const n = h.n[l]; if (code - n < a) return h.sym[i + code - a]; i += n; a = a + n << 1; code <<= 1; } throw new Error('bad data'); };
+    while (!last) {
+      last = bits(1); const kind = bits(2); let lit, dist;
+      if (kind === 0) { hold = cnt = 0; const n = s[p] | s[p + 1] << 8; p += 4; o.set(s.subarray(p, p + n), w); p += n; w += n; continue; }
+      if (kind === 1) { lit = huff([...Array(288)].map((_, i) => i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8)); dist = huff(Array(30).fill(5)); }
+      else if (kind === 2) {
+        const nl = bits(5) + 257, nd = bits(5) + 1, nc = bits(4) + 4, L = Array(19).fill(0); for (let i = 0; i < nc; i++) L[[16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15][i]] = bits(3);
+        const h = huff(L), all = []; while (all.length < nl + nd) { const q = dec(h); if (q < 16) all.push(q); else { const v = q === 16 ? all[all.length - 1] : 0; for (let n = q === 16 ? 3 + bits(2) : q === 17 ? 3 + bits(3) : 11 + bits(7); n--;) all.push(v); } } lit = huff(all.slice(0, nl)); dist = huff(all.slice(nl));
+      } else throw new Error('bad data');
+      for (;;) { const q = dec(lit); if (q < 256) o[w++] = q; else if (q === 256) break; else { const i = q - 257, n = LB[i] + bits(i < 8 || i > 27 ? 0 : (i >> 2) - 1), j = dec(dist), d = DB[j] + bits(j < 4 ? 0 : (j >> 1) - 1); for (let k = 0; k < n; k++, w++) o[w] = o[w - d]; } }
+    }
+    return o;
+  }
+  // tools/slim.py가 줄인 모델을 푼다. 차례: 면, 겹치는 점 번호, 점마다 섞는 양(C), 대표 움직임(V), 평균 자세, 그림 자리
+  function slim(d) {
+    const { nv, count: nf, nu, k: K, ni } = d, T = nf * 3, N = ni + nv + K * nu + K * T + T + nv * 2, b = inflate(b64(d.z, Uint8Array), N * 2); let p = 0; const next = () => { const v = b[p] | b[p + N] << 8; p++; return v & 1 ? -(v + 1 >> 1) : v >> 1; };
+    const high = n => { const a = new Uint16Array(n); for (let i = 0, top = 0; i < n; i++) { const v = a[i] = top - next(); if (v === top) top++; } return a; }, idx = high(ni), at = high(nv), C = new Float32Array(K * nu), B = new Float32Array(K * T), mu = new Float32Array(T), uv = new Float32Array(nv * 2);
+    for (let k = 0; k < K; k++) for (let i = 0, v = 0; i < nu; i++) C[i * K + k] = (v += next()) * d.tc;
+    for (let k = 0; k < K; k++) for (let c = 0; c < 3; c++) for (let f = 0, v = 0; f < nf; f++) B[(f * 3 + c) * K + k] = (v += next()) * d.sb[k];
+    for (let c = 0; c < 3; c++) for (let f = 0, v = 0; f < nf; f++) mu[f * 3 + c] = (v += next()) * 1e-4; for (let c = 0; c < 2; c++) for (let i = 0, v = 0; i < nv; i++) uv[i * 2 + c] = (v += next()) / d.ub;
+    const frames = [], q = new Float32Array(nu * 3); for (let f = 0; f < nf; f++) {
+      const x = f * 3 * K, y = x + K, z = y + K; for (let i = 0, c = 0; i < nu * 3; i += 3) { let a = mu[f * 3], e = mu[f * 3 + 1], g = mu[f * 3 + 2]; for (let k = 0; k < K; k++, c++) { const w = C[c]; a += w * B[x + k]; e += w * B[y + k]; g += w * B[z + k]; } q[i] = a; q[i + 1] = e; q[i + 2] = g; }
+      const a = new Float32Array(nv * 3); for (let i = 0, o = 0; i < nv; i++) { const m = at[i] * 3; a[o++] = q[m]; a[o++] = q[m + 1]; a[o++] = q[m + 2]; } frames.push(a);
+    }
+    return { frames, uv, idx };
+  }
+  // 줄이기 전의 모델(정점 위치를 프레임마다 그대로 적은 것)
+  function plain(d) {
+    const q = b64(d.pos, Int16Array), frames = [], u = b64(d.uv, Uint16Array), uv = new Float32Array(u.length); for (let i = 0; i < u.length; i++) uv[i] = u[i] / 65535;
+    for (let f = 0; f < d.count; f++) { const a = new Float32Array(d.nv * 3); for (let i = 0; i < a.length; i++) a[i] = q[f * a.length + i] * d.scale; frames.push(a); } return { frames, uv, idx: b64(d.idx, Uint16Array) };
+  }
   async function unpack(d) {
-    const q = b64(d.pos, Int16Array), frames = [];
-    for (let f = 0; f < d.count; f++) { const a = new Float32Array(d.nv * 3); for (let i = 0; i < a.length; i++) a[i] = q[f * a.length + i] * d.scale; frames.push(a); }
-    const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = d.tex; });
+    const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = d.tex; }), q = d.v === 2 ? slim(d) : plain(d);
     const map = new THREE.CanvasTexture(im); map.magFilter = THREE.NearestFilter; map.minFilter = THREE.NearestMipmapLinearFilter; map.colorSpace = THREE.NoColorSpace; map.flipY = false;
-    const u = b64(d.uv, Uint16Array), uv = new Float32Array(u.length); for (let i = 0; i < u.length; i++) uv[i] = u[i] / 65535;
-    return wrap({ nv: d.nv, frames, uv, idx: b64(d.idx, Uint16Array), clips: d.clips, map, mouth: d.mouth, mouths: d.mouths });
+    return wrap({ nv: d.nv, ...q, clips: d.clips, map, mouth: d.mouth, mouths: d.mouths });
   }
   // 모델은 하나씩 따로 받는다(assets/m/이름.js). 처음에는 1단계에 나오는 것만 받고, 나머지는 첫 화면이 뜬 뒤에 받아 둔다.
   // 멈추거나 실패하면 한 번 더 받아 보고, 그래도 안 되면 대신 쓸 모양으로 게임을 이어 간다
   const D = window.GUGU_MODELS = window.GUGU_MODELS || {}, got = {}, WAIT = 40000;
-  const tag = n => new Promise(ok => { const s = document.createElement('script'), end = v => { clearTimeout(t); ok(v); }, t = setTimeout(() => end(false), WAIT); s.onload = () => end(true); s.onerror = () => end(false); s.src = 'assets/m/' + n + '.js'; document.head.append(s); });
+  const tag = n => { const p = G.pre && G.pre[n]; if (p) { delete G.pre[n]; return Promise.race([p, new Promise(ok => setTimeout(() => ok(false), WAIT))]); } return new Promise(ok => { const s = document.createElement('script'), end = v => { clearTimeout(t); ok(v); }, t = setTimeout(() => end(false), WAIT); s.onload = () => end(true); s.onerror = () => end(false); s.src = 'assets/m/' + n + '.js'; document.head.append(s); }); };   // pre: index.html이 먼저 받기 시작한 것
   // 새 물총과 스프링클러는 한 파일에 총과 따로 움직이는 부품이 함께 들어 있다 [대신 쓸 모양]
   const GUNS = { cooker: ['weight'], tub: ['duck'], sprink: ['sprinkh'], bubble: ['wand', 'fan'], gat: ['gatb'] }, FILE = {}; for (const g in GUNS) for (const q of GUNS[g]) FILE[q] = g;
   const fetchF = n => got[n] = got[n] || (async () => { for (let i = 0; i < 2 && !D[n]; i++) { if (i) await new Promise(r => setTimeout(r, 600)); await tag(n); } got[n] = null; })(), fetchM = async n => { if (!D[n]) await fetchF(FILE[n] || n); return !!D[n]; };
@@ -101,25 +135,23 @@
   // 받아서 푼다. 푼 뒤에는 받은 글자를 버린다
   const load = n => open[n] = open[n] || (async () => { try { if (!has(n) && await fetchM(n)) { G.MODELS[n] = await unpack(D[n]); D[n] = 0; } } catch (e) { console.error(n, e); } open[n] = null; })();
   // 단계에 나오는 캐릭터와 흡연구역 사람들
-  const cast = i => { const s = G.STAGES[i], b = (G.MAPS[s.map] || {}).BOOTH, w = [...s.waves.flat().map(q => q[1].replace('!', '')), ...(s.den ? [...(s.mobs || ['d1', 'd2', 'd3', 'd4']), s.boss] : [])], k = [...w, ...w.flatMap(q => (G.TYPES[q].calls || []).flatMap(c => c[2])), ...(b ? b.who || ['p1', 'p2', 'p3', 'p4'] : [])]; return [...new Set(k.map(q => G.TYPES[q].model))]; };
+  const booth = i => { const b = (G.MAPS[G.STAGES[i].map] || {}).BOOTH; return b ? b.who || ['p1', 'p2', 'p3', 'p4'] : []; }, cast = i => { const s = G.STAGES[i], w = [...s.waves.flat().map(q => q[1].replace('!', '')), ...(s.den ? [...(s.mobs || ['d1', 'd2', 'd3', 'd4']), s.boss] : [])], k = [...w, ...w.flatMap(q => (G.TYPES[q].calls || []).flatMap(c => c[2])), ...booth(i)]; return [...new Set(k.map(q => G.TYPES[q].model))]; };
   async function need(names, step) {
     await Promise.all(names.map(async n => { await load(n); if (step) step(); }));
     for (const n of names) if (!G.MODELS[n]) { const s = n.startsWith('man') && Object.keys(G.MODELS).find(k => k.startsWith('man')) || 'pigeon'; G.MODELS[n] = { ...G.MODELS[s], sub: true }; }
   }
-  G.stageModels = (i, step) => { const L = cast(i).filter(n => !has(n)); let k = 0; return L.length ? need(L, () => step && step(++k / L.length)) : null; };
+  // 첫 화면과 오프닝 뒤(few)에는 흡연구역 사람만 있으면 된다
+  G.stageModels = (i, step, few) => { const L = (few ? [...new Set(booth(i).map(q => G.TYPES[q].model))] : cast(i)).filter(n => !has(n)); let k = 0; return L.length ? need(L, () => step && step(++k / L.length)) : null; };
   G.allModels = async () => { for (const i of G.ORDER) await G.stageModels(i); };
   // 새 물총: 나오는 단계에서 처음 연다
   G.gunModel = async id => { let ok = true; for (const n of [id, ...GUNS[id] || []]) if (!has(n)) { if (ok) await load(n); ok = ok && has(n); if (!G.MODELS[n]) G.MODELS[n] = { ...G.MODELS[n === 'duck' ? 'bird' : n === id && id !== 'sprink' ? 'pump' : 'candy'], sub: true }; } };
   // 나머지는 차례로 하나씩 받아만 둔다. 푸는 일은 그 단계를 열 때 한다(노는 중에 끊기지 않게)
   G.restModels = async () => { for (const i of G.ORDER) for (const n of cast(i)) if (!has(n) && !D[n]) await fetchM(n); for (const n of Object.keys(GUNS)) if (!has(n) && !D[n]) await fetchM(n); };
-  G.loadModels = async step => {
-    const mk = { pigeon: procPigeon, bird: procBird, hydrant: procHydrant, candy: procCandy, mop: procMop, ...procGun };
-    G.MODELS = {}; mk.truck = () => assemble([{ g: bx(2, 2.2, 5.2), c: 9, at: [0, 1.2, 0], k: 'a' }], still, [0, 0, 0]);
-    const real = ['pigeon', 'pump', 'rifle', 'ext', 'hydrant', 'truck', 'mop'], first = cast(G.ORDER[0]).filter(n => !mk[n]), all = real.length + first.length; let k = 0; const up = () => step && step(++k / all);
-    await Promise.all(real.map(async n => { await load(n); up(); }));
-    for (const n in mk) if (!G.MODELS[n]) G.MODELS[n] = mk[n]();
-    await need(first, up);
-  };
+  // 첫 화면에 꼭 필요한 것만 기다린다. 소총과 소화기는 G.laterModels로 그다음에, 트럭은 예전 동네 지도(#town)를 쓸 때만 받는다
+  const mk = { pigeon: procPigeon, bird: procBird, hydrant: procHydrant, candy: procCandy, mop: procMop, truck: () => assemble([{ g: bx(2, 2.2, 5.2), c: 9, at: [0, 1.2, 0], k: 'a' }], still, [0, 0, 0]), ...procGun }, LATER = ['rifle', 'ext'];
+  const open1 = async L => { await Promise.all(L.map(load)); for (const n of L) if (!G.MODELS[n]) G.MODELS[n] = mk[n](); };
+  G.loadModels = async () => { G.MODELS = {}; await open1(['pigeon', 'pump', 'hydrant', 'mop', ...(G.STAGES.some(s => s.map === 'town') ? ['truck'] : [])]); for (const n in mk) if (!G.MODELS[n] && !LATER.includes(n)) G.MODELS[n] = mk[n](); };
+  let later = null; G.laterModels = () => later ||= open1(LATER);
 
   const VERT = `attribute vec3 posB; uniform float k; uniform vec2 shp; varying vec2 vU; varying vec3 vW,vP; varying float vD; void main(){ vU=uv; vec3 p=mix(position,posB,k); vP=p; float cx=1.-smoothstep(.22,.34,abs(p.x)); p=mix(p,vec3(0.,1.4,0.)+(p-vec3(0.,1.4,0.))*shp.x,smoothstep(1.36,1.44,p.y)*cx); p.xz*=1.+shp.y*exp(-pow((p.y-.95)/.2,2.))*cx; vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; vec4 e=viewMatrix*w; vD=-e.z; gl_Position=projectionMatrix*e; }`;
   // 감전될 때 비치는 뼈
