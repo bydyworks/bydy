@@ -53,6 +53,10 @@
 
   // 처음 온 사람: 검은 화면. 한 번 눌러야 브라우저가 소리를 낼 수 있다
   X.black = () => { $('dark').className = 'ui'; };
+  // 준비가 덜 됐을 때 누르면 엘리베이터가 내려오는 층수를 보여 준다
+  X.call = () => { $('dark').className = 'ui call'; };
+  // 셰이더를 미리 만들 때만 잠깐 보이게 한다(gfx.js의 warm)
+  X.show = v => { if (!room) build(); room.visible = v; }; X.room = () => room;
   X.start = ctx => {
     c = ctx; if (!room) build(); $('dark').className = 'ui hidden'; A.hush(true); A.muffle(true); foe = null; moved = 0; gun = null;
     room.visible = true; slide(0); gate(0); lamp(0.8); cab.userData.num('▼5'); $('opW').style.opacity = 1; Object.assign(c.P, { vx: 0, vy: 0, vz: 0 }); stand(c.P); G.end.mk = -1; go('lift');
@@ -78,10 +82,11 @@
       if (on(2.6)) { foe = c.foe(FOE[0], FOE[1], 0); foe.a.play('idle'); } if (on(3.4)) A.play('ding2'); if (on(3.65)) A.play('ldoor'); slide(ease((t - 3.7) / 0.7));
       if (t > 4.2) { lamp(1); cab.position.y = 0.02; cab.rotation.z = 0; go('walk'); }
     } else if (X.at === 'walk') {
-      // 내려서 공동현관으로 걸어간다. 유리문 밖에는 벌써 연기가 고여 있다
+      // 내려서 공동현관으로 걸어간다. 유리문 밖에는 벌써 연기가 고여 있다. 바깥이 덜 준비됐으면 유리문 앞에서 조금 기다린다
       slide(ease((t + 0.5) / 0.7)); const k = ease(t / 1.35); stand(P, LB + CZ + (IN - LB - CZ) * k); P.y += Math.abs(Math.sin(k * 9)) * 0.03; if (on(0.35) || on(0.75) || on(1.1)) A.play('step'); E.mk = -1 + 1.6 * ease(t); E.haze(P);
       for (let i = 0; i < 2; i++) FX.p(28.8 + R() * 2.4, 0.2 + R() * 2, EXIT - 0.5 - R() * 0.8, (R() - 0.5) * 0.5, 0.2 + R() * 0.3, 0.1, 1.3, 0.5, 0.8, 0.79, 0.76, 0.42, 1, -0.02, 0.6);
-      if (t > 1.5) { go('smoke'); A.play('gate'); A.muffle(false); foe.a.play(foe.a.m.clips.blow ? 'blow' : 'idle', true); }
+      if (on(4) && !c.out()) c.say('문이 왜 이렇게 뻑뻑해…', 3);
+      if (t > 1.5 && c.out()) { go('smoke'); A.play('gate'); A.muffle(false); foe.a.play(foe.a.m.clips.blow ? 'blow' : 'idle', true); }
     } else if (X.at === 'smoke') {
       // 문이 열리는 순간 연기가 확 밀려 들어와 화면을 덮는다
       gate(ease(t / 0.5)); stand(P, IN + 0.35 * ease((t - 0.45) / 0.4)); if (on(0.12)) { A.play('burst2'); c.playE(foe, 'puff'); }

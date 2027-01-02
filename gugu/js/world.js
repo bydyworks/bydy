@@ -3,7 +3,7 @@
   'use strict';
   const G = window.GUGU;
   // 지금 쓰는 지도. compile이 만든 묶음을 use가 바꿔 끼운다
-  let solid, N, A, ON, OA, faces, AH, lmData, lmTex, grid, sunG; const LUX = 0.5, AW = 1024; let GW = 52, GH = 40;
+  let solid, N, A, ON, OA, CG, faces, AH, lmData, lmTex, grid, sunG; const LUX = 0.5, AW = 1024; let GW = 52, GH = 40;
   // 면 6개: 축, 방향, 이름
   const FACES = [[0, 1, 'right'], [0, -1, 'left'], [1, 1, 'top'], [2, 1, 'front'], [2, -1, 'back'], [1, -1, 'bottom']];
   function compile(B, SX, SZ) {
@@ -32,7 +32,7 @@
   const lmData = new Uint8Array(AW * AH * 4), lmTex = new THREE.DataTexture(lmData, AW, AH);
   lmTex.magFilter = lmTex.minFilter = THREE.LinearFilter; lmTex.colorSpace = THREE.NoColorSpace;
 
-  return { solid, N, A, ON, OA, faces, AH, lmData, lmTex, GW: Math.max(52, SX), GH: Math.max(40, SZ), grid: new Float32Array(Math.max(52, SX) * Math.max(40, SZ) * 3), sunG: new Float32Array(Math.max(52, SX) * Math.max(40, SZ)) };
+  return { solid, N, A, ON, OA, CG: cells(OA, ON), faces, AH, lmData, lmTex, GW: Math.max(52, SX), GH: Math.max(40, SZ), grid: new Float32Array(Math.max(52, SX) * Math.max(40, SZ) * 3), sunG: new Float32Array(Math.max(52, SX) * Math.max(40, SZ)) };
   }
 
   // 지나가는 급행이 시선과 물줄기를 막는 구간 [x0, x1]. 몸이 닿는 것은 game.js stepTrain이 따로 처리한다
@@ -86,17 +86,33 @@
     return hit;
   }
   const sees = (ax, ay, az, bx, by, bz) => { const dx = bx - ax, dy = by - ay, dz = bz - az, d = Math.hypot(dx, dy, dz); return !blockedRay(ax, ay, az, dx / d, dy / d, dz / d, d); };
+  // 빛을 구울 때 몇십만 번 부르므로, 2m 칸마다 걸리는 상자만 적어 두고 광선이 지나는 칸만 본다. 넓은 상자(wide)는 칸에 안 적고 늘 본다
+  const CS = 2, slab = (k, ox, oy, oz, ix, iy, iz, max) => {
+    let a = (OA[k] - ox) * ix, b = (OA[k + 3] - ox) * ix, t; if (a > b) { t = a; a = b; b = t; }
+    let c = (OA[k + 1] - oy) * iy, d = (OA[k + 4] - oy) * iy; if (c > d) { t = c; c = d; d = t; }
+    if (c > a) a = c; if (d < b) b = d; if (a > b) return false;
+    c = (OA[k + 2] - oz) * iz; d = (OA[k + 5] - oz) * iz; if (c > d) { t = c; c = d; d = t; }
+    if (c > a) a = c; if (d < b) b = d;
+    return a <= b && b > 0.001 && a < max;
+  };
+  function cells(OA, ON) {
+    let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9, top = -1e9; for (let k = 0; k < ON * 6; k += 6) { x0 = Math.min(x0, OA[k]); x1 = Math.max(x1, OA[k + 3]); z0 = Math.min(z0, OA[k + 2]); z1 = Math.max(z1, OA[k + 5]); }
+    x0 -= 0.01; z0 -= 0.01; const nx = Math.max(1, Math.floor((x1 - x0) / CS) + 1), nz = Math.max(1, Math.floor((z1 - z0) / CS) + 1), at = Array.from({ length: nx * nz }, () => []), wide = [];
+    for (let k = 0; k < ON * 6; k += 6) { const a = Math.floor((OA[k] - x0) / CS), b = Math.floor((OA[k + 3] - x0) / CS), c = Math.floor((OA[k + 2] - z0) / CS), d = Math.floor((OA[k + 5] - z0) / CS); if ((b - a + 1) * (d - c + 1) > nx * nz / 5) { wide.push(k); continue; } top = Math.max(top, OA[k + 4]); for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) at[j * nx + i].push(k); }
+    return { x0, z0, x1: x0 + nx * CS, z1: z0 + nz * CS, nx, nz, at, wide, top, seen: new Uint32Array(ON), n: 0 };
+  }
   function blockedRay(ox, oy, oz, dx, dy, dz, max) {
-    const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9);
-    for (let i = 0, k = 0; i < ON; i++, k += 6) {
-      let a = (OA[k] - ox) * ix, b = (OA[k + 3] - ox) * ix, t; if (a > b) { t = a; a = b; b = t; }
-      let c = (OA[k + 1] - oy) * iy, d = (OA[k + 4] - oy) * iy; if (c > d) { t = c; c = d; d = t; }
-      if (c > a) a = c; if (d < b) b = d; if (a > b) continue;
-      c = (OA[k + 2] - oz) * iz; d = (OA[k + 5] - oz) * iz; if (c > d) { t = c; c = d; d = t; }
-      if (c > a) a = c; if (d < b) b = d;
-      if (a <= b && b > 0.001 && a < max) return true;
+    const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9), q = CG, { at, wide, seen, nx, nz } = q;
+    for (let i = 0; i < wide.length; i++) if (slab(wide[i], ox, oy, oz, ix, iy, iz, max)) return true;
+    // 칸이 있는 네모 안을 지나는 구간만. 가장 높은 상자 위로 올라가면 더 볼 것이 없다
+    let s = 0, e = Math.max(0, max); { let a = (q.x0 - ox) * ix, b = (q.x1 - ox) * ix; if (a > b) { const t = a; a = b; b = t; } if (a > s) s = a; if (b < e) e = b; a = (q.z0 - oz) * iz; b = (q.z1 - oz) * iz; if (a > b) { const t = a; a = b; b = t; } if (a > s) s = a; if (b < e) e = b; if (dy > 1e-6) { b = (q.top + 0.01 - oy) * iy; if (b < e) e = b; } } if (s > e) return false;
+    const m = q.n = q.n > 4e9 ? (seen.fill(0), 1) : q.n + 1, clampI = (v, n) => v < 0 ? 0 : v >= n ? n - 1 : v;
+    let i = clampI(Math.floor((ox + dx * s - q.x0) / CS), nx), j = clampI(Math.floor((oz + dz * s - q.z0) / CS), nz); const si = ix > 0 ? 1 : -1, sj = iz > 0 ? 1 : -1, di = Math.abs(CS * ix), dj = Math.abs(CS * iz);
+    let ti = (q.x0 + (i + (ix > 0 ? 1 : 0)) * CS - ox) * ix, tj = (q.z0 + (j + (iz > 0 ? 1 : 0)) * CS - oz) * iz;
+    for (;;) {
+      const L = at[j * nx + i]; for (let n = 0; n < L.length; n++) { const k = L[n], b = k / 6; if (seen[b] === m) continue; seen[b] = m; if (slab(k, ox, oy, oz, ix, iy, iz, max)) return true; }
+      if (ti < tj) { if (ti > e) return false; i += si; if (i < 0 || i >= nx) return false; ti += di; } else { if (tj > e) return false; j += sj; if (j < 0 || j >= nz) return false; tj += dj; }
     }
-    return false;
   }
   // ---------- 길찾기 ----------
   // 반 미터 칸마다 바닥 높이를 재 두고, 목표에서 거꾸로 번져 나간 거리로 어느 지도에서나 길을 찾는다
@@ -174,7 +190,7 @@
         const k = ((f.ly + j) * AW + f.lx + i) * 4;
         for (let q = 0; q < 3; q++) lmData[k + q] = Math.min(255, c[q] * 127); lmData[k + 3] = c[3] * 255;   // 마지막 칸은 햇빛이 닿는 정도. gfx.js가 햇빛만 떼어 내 고운 그림자로 바꾼다
       }
-      if (performance.now() - t0 > 40) { progress(fi / faces.length * 0.9); await new Promise(r => setTimeout(r)); t0 = performance.now(); }
+      if (performance.now() - t0 > (G.playing ? 9 : 40)) { progress(fi / faces.length * 0.9); await new Promise(r => setTimeout(r)); t0 = performance.now(); }
     }
     for (let z = 0; z < GH; z++) for (let x = 0; x < GW; x++) { const fy = Math.max(0, floorAt(x + 0.5, z + 0.5)); light(st, lights, x + 0.5, fy + 1.1, z + 0.5, undefined, undefined, undefined, c); grid[(z * GW + x) * 3] = c[0]; grid[(z * GW + x) * 3 + 1] = c[1]; grid[(z * GW + x) * 3 + 2] = c[2]; sunG[z * GW + x] = c[3] > 0 ? 1 : 0; }
     lmTex.needsUpdate = true; progress(1);
@@ -226,7 +242,7 @@
   }
   // 지도 바꾸기: 충돌, 빛, 자리표가 한꺼번에 바뀐다
   function use(name) {
-    const m = G.MAPS[name]; m.c ||= compile(m.BRUSHES, ...m.SIZE); ({ solid, N, A, ON, OA, faces, AH, lmData, lmTex, grid, sunG, GW, GH } = m.c); FW = GW * 2; FH = GH * 2; G.useKeys(name); G.MAP = name; gi = solid.findIndex(b => b.gate); gate(0, 0); if (gi >= 0) gateY(-99, -98); doors = solid.map((b, i) => b.door ? i : -1).filter(i => i >= 0); for (const i of doors) door(solid[i].door, false); flow = null; if (doors.length) flowInit();
+    const m = G.MAPS[name]; m.c ||= compile(m.BRUSHES, ...m.SIZE); ({ solid, N, A, ON, OA, CG, faces, AH, lmData, lmTex, grid, sunG, GW, GH } = m.c); FW = GW * 2; FH = GH * 2; G.useKeys(name); G.MAP = name; gi = solid.findIndex(b => b.gate); gate(0, 0); if (gi >= 0) gateY(-99, -98); doors = solid.map((b, i) => b.door ? i : -1).filter(i => i >= 0); for (const i of doors) door(solid[i].door, false); flow = null; if (doors.length) flowInit();
     for (const k in G.MAPS) if (G.MAPS[k].group) G.MAPS[k].group.visible = k === name; Object.assign(G.world, { solid, faces: faces.length, atlas: [AW, AH] });
   }
   G.world = { overlap, move, ray, sees, floorAt, bake, build, fallback, use, gate, door, flowTo, flowNext, field, walkable, open: (x, z) => { if (!flow) flowInit(); const c = near(cell(x, z)); return c < 0 ? [x, z] : [(c % FW + 0.5) * FN, ((c / FW | 0) + 0.5) * FN]; }, get flow() { if (!flow) flowInit(); return flow; } }; use('town');
