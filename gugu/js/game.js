@@ -793,7 +793,7 @@
   }
 
   // ---------- 튜토리얼 ----------
-  // 1단계를 시작할 때마다 여섯 걸음을 직접 해 본다: 걷기, 화면 돌리기, 쏘기, 일회용 물총 줍기, 물총 바꾸기, 물 채우기. 앞의 셋은 오프닝에서 물총까지 걸어가 첫 담배를 끄는 것으로 대신하고, 오프닝을 건너뛰면 여기서 한다.
+  // 1단계를 시작할 때마다 여덟 걸음을 직접 해 본다: 걷기, 화면 돌리기, 톡 눌러 쏘기, 비둘기 맞추기, 일회용 물총 줍기, 물총 바꾸기, 물 채우기, 침 닦기. 앞의 넷은 오프닝에서 물총까지 걸어가 첫 담배를 끄는 것으로 대신하고, 오프닝을 건너뛰면 여기서 한다.
   // 휴대폰 게임이나 1인칭 게임을 안 해 본 사람도 알게: 어느 화면에 손가락을 대는지 먼저 비추고(#zone), 한 번에 한 가지만 가르치고, 겨누기를 배우기 전에는 물이 안 나간다(hush)
   // 해내면 바로 다음으로 넘어가고, 그동안은 목숨이 줄지 않고 비둘기도 덤비지 않는다.
   // 끝낸 사람에게도 늘 나온다. 한 번만 나오게 했더니 두 번째에는 안내 없는 오프닝이 나와 "튜토리얼이 예전 것으로 돌아갔다"로 보였다(2027-01-02 DY). 안 보려면 설정에서 끈다(OFF).
@@ -834,12 +834,20 @@
     { id: 'move', t: () => (les.op ? '물총' : '빛') + '까지 걷기', d: () => I.touch ? '<em>왼쪽 화면</em>에 손가락을 대고 밀면 걸어갑니다' : key('W', 'A', 'S', 'D') + ' 를 누르면 걸어갑니다', on() { const q = ahead(7); les.go = [q[0], W.floorAt(...q), q[1]]; }, ok: () => atGo() },
     // 오른쪽 한 번, 왼쪽 한 번. 표시는 나를 따라다녀 걸어도 그 자리에 있다
     { id: 'look', t: '화면 돌리기', d: () => les.n ? '잘했어요! 이번에는 <em>반대쪽</em>' : I.touch ? '<em>오른쪽 화면</em>에 손가락을 대고 밀면 화면이 돌아갑니다' : mouse('mv') + ' 를 움직이면 화면이 돌아갑니다', on() { les.n = 0; les.y0 = P.yaw; }, ok: () => { const a = les.y0 + (les.n ? 0.8 : -1) * (cam.aspect < 1 ? 0.6 : 0.45); les.at = [P.x - Math.sin(a) * 4, eye.y - 1, P.z - Math.cos(a) * 4]; if (Math.abs(turn(les.at[0], les.at[2])) > 0.1) return false; if (les.n++) return true; line(); play('pick'); buzz(20); return false; } },
-    { id: 'aim', t: '물총 쏘기', d: () => les.n === 2 ? '도망갔다! 화면을 돌려 <em>다시 맞추세요</em>' : I.touch && I.auto ? les.n ? '맞추고 있으면 <em>계속</em> 나갑니다' : '화면을 돌려 가운데 ' + XH + ' 를 비둘기에 맞추면 <em>저절로 발사!</em>' : I.touch ? '가운데 ' + XH + ' 를 비둘기에 맞추고 <em>발사 버튼</em>' : mouse('mv') + ' 로 가운데 ' + XH + ' 를 비둘기에 맞추고 ' + mouse('lb') + ' 클릭', on() { S.w = nextW = 0; les.n = 0; les.mute = 0.8; les.s = les.op ? -1 : 1; les.foe = les.op ? Op.foe() : dummy(...(aside(1) || ahead(6, SIDE())), 'still', 0); les.foe.hp = BAIT; les.foe.coy = COY; }, ok: () => { aimStep(); return !left(); } },
+    // 물총은 톡 눌러도 나간다. 물총이 아직 준비 중일 때 누른 것도 기억했다가 쏴 준다(les.q), 처음 해 보는 사람은 길게 누르기도 하니 조금 길어도 톡으로 친다(I.easy). 비둘기에 맞추면 저절로 나가는 것은 그다음이라, 여기서는 저절로 안 나간다. 오프닝의 비둘기는 지나가다 맞아도 안 깎인다
+    { id: 'tap', t: '물총 쏘기', d: () => les.n ? '한 번 더!' : !I.touch ? mouse('lb') + ' 를 클릭하면 물이 나갑니다' : I.auto ? '<em>오른쪽 화면</em>을 톡 누르면 물이 나갑니다' : '<em>발사 버튼</em>을 누르면 물이 나갑니다', on() { S.w = nextW = 0; les.n = les.q = 0; les.w = S.shots; }, ok: () => { const e = les.op && Op.foe(); if (e) e.coy = e.hp; S.water = Math.max(S.water, 60); const n = S.shots - les.w; if (n > les.n) { les.n = n; line(); } return n > 1; } },
+    { id: 'aim', t: '비둘기 맞추기', d: () => les.n === 2 ? '도망갔다! 화면을 돌려 <em>다시 맞추세요</em>' : I.touch && I.auto ? les.n ? '맞추고 있으면 <em>계속</em> 나갑니다' : '화면을 돌려 가운데 ' + XH + ' 를 비둘기에 맞추면 <em>저절로 발사!</em>' : I.touch ? '가운데 ' + XH + ' 를 비둘기에 맞추고 <em>발사 버튼</em>' : mouse('mv') + ' 로 가운데 ' + XH + ' 를 비둘기에 맞추고 ' + mouse('lb') + ' 클릭', on() { S.w = nextW = 0; les.n = 0; les.mute = 0.8; les.s = les.op ? -1 : 1; les.foe = les.op ? Op.foe() : dummy(...(aside(1) || ahead(6, SIDE())), 'still', 0); les.foe.hp = BAIT; les.foe.coy = COY; }, ok: () => { aimStep(); return !left(); } },
     { id: 'gun', t: '새 물총 줍기', d: () => '빛나는 <em>' + WEAPONS[BUB].name + '</em>까지 걸어가세요', yes: [WEAPONS[BUB].name + '!', '일회용이라 다 쓰면 사라진다'], on() { items = items.filter(i => i.kind !== 'bubble' || (i.a.free(), false)); const q = ahead(5.5); les.at = [q[0], W.floorAt(...q), q[1]]; item('bubble', les.at); }, ok: () => S.owned[BUB] },
-    { id: 'swap', t: '물총 바꾸기', d: () => les.n ? '한 번 더!' : I.touch ? '화살표 아래 <em>물총을 톡</em> 누르세요' : key('Q') + ' 또는 ' + mouse('wh') + ' 휠', on() { les.n = 0; les.w = nextW; }, ok: () => { S.left[BUB] = Math.max(S.left[BUB], 50); if (nextW !== les.w) { les.w = nextW; les.n++; line(); } return les.n > 1; } },
+    { id: 'swap', t: '물총 바꾸기', d: () => les.n ? '한 번 더!' : I.touch ? '화면 아래 <em>무기 그림을 톡</em> 누르세요' : key('Q') + ' 또는 ' + mouse('wh') + ' 휠', on() { les.n = 0; les.w = nextW; }, ok: () => { S.left[BUB] = Math.max(S.left[BUB], 50); if (nextW !== les.w) { les.w = nextW; les.n++; line(); } return les.n > 1; } },
     // 가깝고, 곧장 걸어갈 수 있고, 고개를 덜 돌려도 보이는 소화전을 켠다. 총의 물통이 눈앞에서 바닥나고, 진짜로 물이 떨어졌을 때와 같은 알림(#gunMsg)이 뜬다
     { id: 'fill', t: '물 채우기', d: () => '기본 물총의 물이 떨어졌다! <em>소화전</em>으로', yes: ['물 가득!', '소화전은 다른 자리에 또 솟는다'], on() { if (S.w || nextW) { take(0); play('swap'); toast(WEAPONS[0].name, 'info', 0.9); } const q = h => hydD(h) + (W.walkable(P.x, P.z, h.at[0], h.at[2]) ? 0 : 30) + 3 * Math.acos(clamp((-Math.sin(P.yaw) * (h.at[0] - P.x) - Math.cos(P.yaw) * (h.at[2] - P.z)) / hydD(h), -1, 1)), h = hyd.filter(h => h.at[1] < 0.3 && hydD(h) > 5).sort((a, b) => q(a) - q(b))[0]; h.on = true; les.dry = false; hydTold = true; }, ok: dt => { if (les.dry) return S.water > 95; S.water = Math.max(0, S.water - dt * 140); les.dry = !S.water; return false; } },
+    // 비둘기 한 마리가 얼굴에 침을 뱉는다. 대걸레를 휘두를 때까지 붙어 있다. 피했거나 쏘아 떨어뜨렸으면 그냥 붙인다
+    { id: 'mop', t: '침 닦기', d: () => !les.n ? '비둘기가 침을 뱉는다!' : I.touch ? '<em>대걸레</em>를 눌러 얼굴의 침을 닦으세요' : mouse('rb') + ' 를 클릭해 <em>대걸레</em>로 닦으세요', yes: ['깨끗!', '바닥의 침도 물이나 대걸레로 닦는다'], on() { les.n = les.spat = 0; les.w = S.time; les.foe = dummy(...ahead(5.5, 0.25), 'still', 400); playE(les.foe, 'hawk', 1.5, 0.75); }, ok: () => {
+      const e = les.foe, t = S.time - les.w; if (les.n) { for (const g of goos) g.t = Math.min(g.t, 1.5); return !goos.length; }
+      if (!les.spat && t > 0.9 && e.st !== 'dead') { les.spat = 1; playE(e, 'ptui', 1.4); e.a.mouth(tmp); H.glob(tmp.clone(), P.x, P.z, { from: e, big: true, dmg: 1, time: 0.75 }); }
+      if (!goos.length && t > 2.4) { play('goo'); goo(); } if (goos.length) { les.n = 1; line(); } return false; } },
   ];
+  const [LOOK, TAP, AIM] = ['look', 'tap', 'aim'].map(k => LES.findIndex(l => l.id === k));
   const atGo = () => Math.hypot(P.x - les.go[0], P.z - les.go[2]) < 1.4, left = () => E.some(e => e.dummy && e.st !== 'dead');
   function dummy(x, z, kind, hp, up) { const e = spawn('plaza', 'n', !!up), y = W.floorAt(x, z); Object.assign(e, { x, z, y: y + (up || 0), home: [x, z], dummy: kind, hp, spT: 1e9, cool: 1e9, yaw: Math.atan2(P.x - x, P.z - z) }); return e; }
   const noFoe = () => { for (const e of E) if (!e.legal && !e.gone) { e.a.free(); e.gone = true; } E = E.filter(e => !e.gone); pend = []; };
@@ -861,21 +869,24 @@
     les.go = les.at = null; LES[les.i + 1].on(); panel(les.i + 1);
     gate.visible = !!les.go; gate.children[1].visible = true; if (les.go) gate.position.set(...les.go);
   }
+  // 톡 누를 자리에 손끝을 맞춘다. 단추 자리는 화면마다 다르므로 그 단추에서 잰다
+  let handK = ''; function handTo(id) { const k = id + innerWidth + 'x' + innerHeight; if (k === handK) return; const r = $(id).getBoundingClientRect(); if (!r.width) return; handK = k; show('hand', '--hx', Math.round(r.left + r.width / 2) + 'px'); show('hand', '--hy', Math.round(r.top + r.height / 2 + (id === 'pad' ? 14 : 0)) + 'px'); }   // 화면 돌리기 글자는 안 가린다
   // 손 그림(#hand)과 손을 댈 자리(#zone): 어디를 어떻게 미는지 보여 주고, 따라 하는 동안에는 비켜 있는다. 걷는 걸음에서 한참 가만히 있으면 두 자리를 다 비춘다
   function handStep(raw) {
     const k = document.body.dataset.learn, go = Math.abs(I.f) + Math.abs(I.s) > 0.2, see = Math.abs(P.yaw - les.yaw) > 0.002; les.yaw = P.yaw; les.mute -= raw; les.idle = (k === 'move' ? go : k === 'look' || k === 'aim' ? see : go || see) ? 0 : les.idle + raw;
     const q = k === 'look' ? les.at : k === 'aim' && les.foe && les.foe.st !== 'dead' ? [les.foe.x, 0, les.foe.z] : null, a = q ? turn(q[0], q[2]) : 0, on = I.touch && les.idle > 1.2, side = Math.abs(a) < 0.1 ? '' : a > 0 ? 'right' : 'left';
-    show('hand', 'cls', !on ? '' : k === 'move' ? 'up' : k === 'swap' ? 'tap' : side); show('zone', 'cls', !on ? '' : k === 'move' ? 'l' : side ? 'r' : (k === 'gun' || k === 'fill') && les.idle > 3 ? 'l r' : '');
+    const press = I.touch && (k === 'tap' ? I.auto ? 'pad' : 'fire' : k === 'mop' && les.n ? 'mop' : ''); if (press) handTo(press);
+    show('hand', 'cls', press ? 'tap' : !on ? '' : k === 'move' ? 'up' : side); show('zone', 'cls', !on ? '' : k === 'move' ? 'l' : side || k === 'tap' && I.auto ? 'r' : (k === 'gun' || k === 'fill') && les.idle > 3 ? 'l r' : '');
   }
-  // 오프닝의 세 장면(물총까지 걷기, 화면 돌리기, 첫 담배 끄기)이 첫 세 걸음이다. 제목이 터지기 전에 비켜 준다
-  const OPAT = { gun: 0, look: 1, aim: 2, title: 3 };
+  // 오프닝의 네 장면(물총까지 걷기, 화면 돌리기, 쏴 보기, 첫 담배 끄기)이 첫 네 걸음이다. 제목이 터지기 전에 비켜 준다
+  const OPAT = { gun: 0, look: 1, tap: 2, aim: 3, title: 4 };
   function openLearn(raw) {
-    const k = OPAT[Op.at] ?? -1; if (k > les.to) { if (k) { if (les.i < k - 1) panel(k - 1); cheer(k !== 2); } les.to = k; les.wait = [0.25, 0.9, 0.9, 0.45][k]; }
-    if (les.wait > 0) { if ((les.wait -= raw) <= 0) { if (k > 2) { $('learn').className = 'hidden'; delete document.body.dataset.learn; } else { if (k) LES[k].on(); panel(k); } } return; }
-    if (k === 1 && LES[1].ok()) Op.aim(); else if (k === 2) aimStep();
+    const k = OPAT[Op.at] ?? -1; if (k > les.to) { if (k) { if (les.i < k - 1) panel(k - 1); cheer(k < 2 || k > AIM); } les.to = k; les.wait = [0.25, 0.9, 0.9, 0.9, 0.45][k]; }
+    if (les.wait > 0) { if ((les.wait -= raw) <= 0) { if (k > AIM) { $('learn').className = 'hidden'; delete document.body.dataset.learn; } else { if (k) LES[k].on(); panel(k); } } return; }
+    if (k === LOOK && LES[k].ok()) Op.tap(); else if (k === TAP && LES[k].ok()) Op.aim(); else if (k === AIM) aimStep();
   }
   // 화면 돌리기를 배우는 동안과 쏘기 설명을 읽을 잠깐은 물이 안 나간다
-  const hush = () => les && (les.op ? Op.bare() || les.teach && (les.i < 2 || les.mute > 0) : les.i === 1 || les.i === 2 && les.mute > 0);
+  const hush = () => les && (les.op ? Op.bare() || les.teach && (les.i < TAP || les.mute > 0) : les.i === LOOK || les.i === AIM && les.mute > 0);
   function stepLearn(dt, raw) {
     S.air = 100; if (les.op) { if (les.teach) { openLearn(raw); handStep(raw); } return Op.step(dt, raw); }
     handStep(raw); gate.scale.setScalar(1 + Math.sin(S.time * 5) * 0.06); if (les.wait > 0) { if ((les.wait -= raw) <= 0) nextLes(); return; }
@@ -883,17 +894,17 @@
   }
   function learnOff() { les = null; if (gate) gate.visible = false; $('learn').className = 'hidden'; show('hand', 'cls', ''); show('zone', 'cls', ''); delete document.body.dataset.learn; }
   // 2단계에서 소총을 받는 순간, 물총 바꾸기를 한 번 해 보게 한다. 바꾸거나 한참 지나면 사라지고, 그동안은 아프지도 않고 비둘기도 덤비지 않는다. 한 번 해 봤으면(opt.sw) 처음부터 소총을 들고 시작한다
-  let tip = null; const tipOff = () => { if (!tip) return; tip = null; $('learn').className = 'hidden'; show('hand', 'cls', ''); delete document.body.dataset.learn; };
+  let tip = null; const tipOff = () => { if (!tip) return; tip = null; $('learn').className = 'hidden'; delete document.body.dataset.learn; };
   function stepTip(dt) {
     if (!tip) return; S.air = Math.max(S.air, tip.air ??= S.air); Rd.t = Math.min(Rd.t, 2); for (const e of E) if (!e.legal) e.cool = Math.max(e.cool, 1.5);
-    if (!tip.t) { document.body.dataset.learn = 'swap'; $('learn').className = ''; $('learnT').textContent = WEAPONS[1].name + '을 받았다!'; $('learnS').innerHTML = I.touch ? '화살표 아래 <em>물총을 톡</em> 누르면 바뀐다' : key('Q') + ' 또는 ' + mouse('wh') + ' 휠로 바꾼다'; $('learnD').innerHTML = ''; }
-    tip.t += dt; show('hand', 'cls', I.touch && !tip.ok && tip.t > 1 ? 'tap' : ''); if (tip.ok) return void ((tip.ok -= dt) <= 0 && tipOff());
+    if (!tip.t) { document.body.dataset.learn = 'swap'; $('learn').className = ''; $('learnT').textContent = WEAPONS[1].name + '을 받았다!'; $('learnS').innerHTML = I.touch ? '화면 아래 <em>무기 그림을 톡</em> 누르면 바뀐다' : key('Q') + ' 또는 ' + mouse('wh') + ' 휠로 바꾼다'; $('learnD').innerHTML = ''; }
+    tip.t += dt; if (tip.ok) return void ((tip.ok -= dt) <= 0 && tipOff());
     if (nextW === 1) { tip.ok = 1; document.body.dataset.learn = 'ok'; $('learn').className = 'ok'; $('learnT').textContent = '좋아요!'; play('pick'); buzz(30); opt.sw = true; keep(); } else if (tip.t > 10) tipOff();
   }
   let taught = false;
   function endLearn() {
-    const tale = les.tale; learnOff(); noFoe(); H.clear(); if (lesson()) { opt.tut = false; opt.tv = TV; } keep(); taught = true;
-    Object.assign(S, { air: 100, water: 100, time: 0, total: 0, killed: 0, shots: 0, hits: 0, combo: 0 }); quiet = 0; fount.on = 0; fount.t = 7; for (const j of fount.jets) j.visible = false; if (hydT.length || hyd.some(h => h.on)) hydFillUp(); else hydStart();
+    const tale = les.tale; learnOff(); noFoe(); H.clear(); ungoo(true); if (lesson()) { opt.tut = false; opt.tv = TV; } keep(); taught = true;
+    Object.assign(S, { air: 100, water: 100, time: 0, total: 0, killed: 0, shots: 0, hits: 0, combo: 0, spitN: 0, spitC: 0 }); quiet = 0; fount.on = 0; fount.t = 7; for (const j of fount.jets) j.visible = false; if (hydT.length || hyd.some(h => h.on)) hydFillUp(); else hydStart();
     bombReset(); dropReset(G.DROPS[FIRST]); wave(true); play('wave'); card('이제 진짜다!', '연기를 피해라. 깎인 숫자는 다시 차지 않는다'); if (tale) later(0.7, () => say(tale));
   }
   // 오프닝을 건너뛴 손가락이 한 번 더 닿아 튜토리얼까지 넘겨 버리지 않게 잠깐 막는다
@@ -980,16 +991,16 @@
     show('arrowW', 'cls', 'arrow water ' + (G.playing && low && near && !near.on ? near.right ? 'r' : 'l' : 'hidden'));
     let seen = false, ne = null; for (const e of E) if (!e.legal && !e.hide && e.st !== 'dead') { const p = proj(e.x, e.y + 1, e.z); if (p.on && p.d < 26) seen = true; if (!ne || p.d < ne.d) ne = p; } noSee = seen ? 0 : noSee + dt;
     const go = les ? les.op ? Op.arrow() || les.at : les.go || les.at : home && !home.t ? home.at : Go.arrow() || Rd.goal(), gp = go ? proj(go[0], go[1] + 1, go[2]) : null; show('arrowG', 'cls', 'arrow goal ' + (G.playing && gp && !gp.on ? gp.right ? 'r' : 'l' : 'hidden'));
-    show('arrowT', 'cls', 'arrow target ' + (G.playing && ne && !ne.on && !X.on && !(les && (les.i === 1 || Op.at === 'look')) && (noSee > (les ? 0.6 : 2.5)) ? ne.right ? 'r' : 'l' : 'hidden'));
+    show('arrowT', 'cls', 'arrow target ' + (G.playing && ne && !ne.on && !X.on && !(les && (les.i === LOOK || les.i === TAP || Op.at === 'look')) && (noSee > (les ? 0.6 : 2.5)) ? ne.right ? 'r' : 'l' : 'hidden'));
     let warn = null; for (const e of E) if ((e.st === 'wind' && e.plan !== 'spit' || e.st === 'lunge' || e.st === 'beam') && !facing(e)) warn = e; show('arrowA', 'cls', 'arrow attack ' + (G.playing && warn ? Math.cos(P.yaw) * (warn.x - P.x) - Math.sin(P.yaw) * (warn.z - P.z) > 0 ? 'r' : 'l' : 'hidden'));
-    const lm = les && document.body.dataset.learn === 'look' && les.at ? proj(les.at[0], les.at[1] + 1, les.at[2]) : null; show('lookM', 'cls', lm && lm.on ? 'on' : ''); if (lm) { $('lookM').style.left = lm.x + '%'; $('lookM').style.top = lm.y + '%'; const x = lm.x * innerWidth / 100; show('lookM', '--dx', Math.round(clamp(x, 76, cam.aspect < 1 ? innerWidth - 76 : ($('pad').offsetLeft || innerWidth) - 72) - x) + 'px'); } show('autoM', 'cls', les && les.i === 2 && autoT > 0 && !hush() && I.touch && I.auto && G.playing ? 'on' : '');
+    const lm = les && document.body.dataset.learn === 'look' && les.at ? proj(les.at[0], les.at[1] + 1, les.at[2]) : null; show('lookM', 'cls', lm && lm.on ? 'on' : ''); if (lm) { $('lookM').style.left = lm.x + '%'; $('lookM').style.top = lm.y + '%'; const x = lm.x * innerWidth / 100; show('lookM', '--dx', Math.round(clamp(x, 76, cam.aspect < 1 ? innerWidth - 76 : ($('pad').offsetLeft || innerWidth) - 72) - x) + 'px'); } show('autoM', 'cls', les && les.i === AIM && autoT > 0 && !hush() && I.touch && I.auto && G.playing ? 'on' : '');
     smearT = Math.max(0, smearT - dt * 1.1); show('smear', 'opacity', smearT.toFixed(2));
     // 총 위의 알림: 물이 바닥나면 소화전을 찾게 하고, 소화기를 들면 한 번 쓰고 버리는 것임을 잠깐 알린다
     const wp = WEAPONS[S.w]; if (canW !== S.w) { canW = S.w; canT = 0; document.body.classList.toggle('side', !!wp.side); } canT = single(wp) && swapT >= 0.14 && rackT <= 0 ? canT + dt : 0; const gm = mode !== 'play' || X.on ? '' : !Sw.on && !single(wp) && S.water < wp.cost && !filled ? 'dry' : canT > 0 && canT < 3.2 && !les && !(Sw.on && Sw.can > 1) ? 'can' : ''; show('gunMsg', 'cls', gm && 'on ' + gm); if (gm) { const t = gm === 'can' ? wp.can ? ['일회용 소화기!', '다 뿜으면 끝'] : ['일회용 ' + wp.tag + '!', '다 쓰면 끝'] : ['물 충전 필요!', hyd.some(h => h.on) ? '소화전을 찾아' : '소화전이 곧 다시 나온다']; if (gmT !== t.join()) { gmT = t.join(); $('gunMsg').firstChild.textContent = t[0]; $('gunMsg').lastChild.textContent = t[1]; } }
     const fi = S.air < 20 ? 4 : S.air < 40 ? 3 : S.air < 65 ? 2 : S.air < 88 ? 1 : 0; show('face', 'background-position', fi * 25 + '% 0');
     const lk = lockE && lockE.st !== 'dead' && !lockE.gone && G.playing ? proj(lockE.x, lockE.y + lockE.h * 0.62, lockE.z) : null, lo = lk && lk.on && Math.abs(lk.y - 50) > 7; show('lock', 'opacity', lo ? '1' : '0'); if (lo) { $('lock').style.left = lk.x + '%'; $('lock').style.top = lk.y + '%'; } show('fury', 'opacity', (S.air < 45 ? (45 - S.air) / 45 * (0.75 + 0.25 * Math.sin(S.time * (S.air < 20 ? 11 : 6))) : 0).toFixed(2));
     for (const o of pops) { o.t += dt; if (o.t < 1) { const p = proj(o.v.x, o.v.y + o.t * 0.9, o.v.z); o.s.style.opacity = p.on ? 1 - o.t * o.t : 0; o.s.style.left = p.x + '%'; o.s.style.top = p.y + '%'; } else if (o.s.style.opacity !== '0') o.s.style.opacity = 0; }
-    show('air', 'text', Math.max(mode === 'play' ? 1 : 0, Math.ceil(S.air)) + ''); const ext = single(wp) && !filled; show('water', 'text', Math.ceil(ext ? wp.odd ? (S.left[S.w] - (wp.scrap || 0)) / wp.cost - 1e-4 : S.ext : S.water) + ''); show('waterL', 'text', ext ? wp.tag || wp.name : '물'); show('airM', 'cls', 'num' + (S.air < 25 ? ' danger' : S.air < 50 ? ' warn' : '')); show('waterM', 'cls', 'num' + (ext ? S.left[S.w] < 25 ? ' danger' : ' can' : low && !fillOn ? ' danger' : filled ? ' fill' : '')); const sw = swapT < 0.3 ? nextW : S.w; if (sw !== swW) { swW = sw; $('gunI').className = ''; void $('gunI').offsetWidth; $('gunI').className = 'w' + sw + ' turn'; } $('swap').classList.toggle('hidden', !S.owned.some((v, i) => i && v && can(i)));
+    show('air', 'text', Math.max(mode === 'play' ? 1 : 0, Math.ceil(S.air)) + ''); const ext = single(wp) && !filled; show('water', 'text', Math.ceil(ext ? wp.odd ? (S.left[S.w] - (wp.scrap || 0)) / wp.cost - 1e-4 : S.ext : S.water) + ''); show('waterL', 'text', ext ? wp.tag || wp.name : '물'); show('airM', 'cls', 'num' + (S.air < 25 ? ' danger' : S.air < 50 ? ' warn' : '')); show('waterM', 'cls', 'num' + (ext ? S.left[S.w] < 25 ? ' danger' : ' can' : low && !fillOn ? ' danger' : filled ? ' fill' : '')); const sw = swapT < 0.3 ? nextW : S.w; if (sw !== swW) { swW = sw; $('gunI').className = ''; void $('gunI').offsetWidth; $('gunI').className = 'w' + sw + ' turn'; } { const n = WEAPONS.some((_, i) => i && can(i)); $('swap').classList.toggle('hidden', !n); show('gunB', 'cls', n ? 'can' : ''); }
     if (boss) show('bossF', 'width', clamp(boss.hp / boss.T.hp * 100, 0, 100).toFixed(1) + '%');
     hitT -= dt; show('hit', 'cls', hitT > 0 ? 'on ' + hitKind : ''); show('haze', 'opacity', haze.toFixed(2)); hintLock -= dt; if (!tip) cardT -= dt; if (cardT <= 0) { show('card', 'cls', ''); if (boss) $('boss').classList.remove('hidden'); } else shown.cardcls = 'on'; toastT -= dt; if (toastT <= 0) $('toast').className = '';
     if (!(G.tick % 3) && !$('map').classList.contains('hidden')) drawMap();
@@ -1011,13 +1022,13 @@
     let room = pend.length ? CAP - illegal() : 0; for (const q of pend) if ((q.t -= dt) <= 0 && room-- > 0) { q.done = true; const e = spawn(q.z, q.k, true); e.alert = R() < 0.7; } pend = pend.filter(q => !q.done);
     heatT -= dt; if (heatT < 0) { heatT = 0.25; let n = 0; for (const e of E) if (e.alert && !e.legal && !e.dummy && e.st !== 'dead' && Math.hypot(e.x - P.x, e.z - P.z) < 22) n++; A.heat = n > 5 || S.air < 35 ? 3 : n > 2 ? 2 : n || les ? 1 : 0; A.boss = !!boss; }
     view(dt); // 총알이 나갈 방향을 먼저 정한다
-    if (hush()) { I.fire = false; autoT = 0; cd = 0.3; } const w = WEAPONS[S.w], hand = I.fire, edge = hand && !handWas; handWas = hand; autoT -= dt; if (autoT > 0 && I.touch && I.auto && (!single(w) || ammo(w) > 0)) I.fire = true; cd -= dt; emptyT -= dt; mopT += dt; if (I.meleeOn) { if (w.can && swapT >= 0.3 && Sw.ahead()) I.fire = true; else I.melee = true; } if (I.melee) { I.melee = false; if (mopT > mopC.cd && swapT >= 0.3) swing(); } if (!mopHit && mopT >= MOP.hit) mop(); lastFire += dt; const p0 = pumpT; pumpT += dt; if (S.w === 0 && p0 < 0.26 && pumpT >= 0.26) { play('rack'); rec.vz -= 1.3; rec.vr -= 1.8; }
+    I.easy = !!les && les.i === TAP; if (hush()) { I.fire = false; autoT = 0; cd = 0.3; } const w = WEAPONS[S.w], hand = I.fire, edge = hand && !handWas; handWas = hand; autoT -= dt; if (autoT > 0 && I.touch && I.auto && (!single(w) || ammo(w) > 0)) I.fire = true; cd -= dt; if (les && les.i === TAP) { if (edge) les.q = 1; if (les.q && cd <= 0) { I.fire = true; les.q = 0; } } emptyT -= dt; mopT += dt; if (I.meleeOn) { if (w.can && swapT >= 0.3 && Sw.ahead()) I.fire = true; else I.melee = true; } if (I.melee) { I.melee = false; if (mopT > mopC.cd && swapT >= 0.3) swing(); } if (!mopHit && mopT >= MOP.hit) mop(); lastFire += dt; const p0 = pumpT; pumpT += dt; if (S.w === 0 && p0 < 0.26 && pumpT >= 0.26) { play('rack'); rec.vz -= 1.3; rec.vr -= 1.8; }
     if (swapT < 0.3) { const q = swapT; swapT += dt; if (q < 0.14 && swapT >= 0.14) S.w = nextW; }
     else if (I.fire && cd <= 0 && mopT > 0.34 && !(w.odd && Ar.wait(w, autoT > 0 && !hand, edge, lastA))) { if (single(w) ? ammo(w) > 0 : S.water >= w.cost * 0.9) fire(w); else if (!single(w) && emptyT <= 0) dribble(); }
     for (const i of ONE) if (S.owned[i] && !(S.left[i] > 0)) { if (i !== S.w) { S.owned[i] = false; if (rackT > 0) rack(); } else if (swapT >= 0.3 && lastFire > 0.45) dropCan(i); }   // 새 물총은 마지막 한 발이 나가는 것을 보고 버린다
     if (S.water > 20) dryT = 0;
     // 조준점 색과 감속
-    lookT -= raw; if (lookT <= 0) { lookT = 0.06; const a = lastA = assist(w), h = a && !I.free ? null : trace(eye.x, eye.y, eye.z, fwd.x, fwd.y, fwd.z, W.ray(eye.x, eye.y, eye.z, fwd.x, fwd.y, fwd.z, rng(w)).t); aimW = h && !(den && h.t > sight()) ? (h.e.legal ? 'no' : 'yes') : a ? 'yes' : 'none'; lockE = a && a[3]; I.slow = aimW === 'yes' && !a?.[5] ? 0.62 : 1; if (I.touch && I.auto) { autoN = autoAim(w, a) ? autoN + 1 : 0; if (autoN > 1) autoT = 0.14; else if (w.id === 'cooker') autoT = 0; } show('cross', 'cls', aimW); }
+    lookT -= raw; if (lookT <= 0) { lookT = 0.06; const a = lastA = assist(w), h = a && !I.free ? null : trace(eye.x, eye.y, eye.z, fwd.x, fwd.y, fwd.z, W.ray(eye.x, eye.y, eye.z, fwd.x, fwd.y, fwd.z, rng(w)).t); aimW = h && !(den && h.t > sight()) ? (h.e.legal ? 'no' : 'yes') : a ? 'yes' : 'none'; lockE = a && a[3]; I.slow = aimW === 'yes' && !a?.[5] ? 0.62 : 1; if (I.touch && I.auto && !(les && les.i === TAP)) { autoN = autoAim(w, a) ? autoN + 1 : 0; if (autoN > 1) autoT = 0.14; else if (w.id === 'cooker') autoT = 0; } show('cross', 'cls', aimW); }
     if (G.FLOW && (flowT -= dt) < 0) { flowT = 0.3; W.flowTo(P.x, P.z); }
     flyIn(dt); for (const e of E) think(e, dt); E = E.filter(e => !e.gone);
     stepBirds(dt);
@@ -1160,7 +1171,7 @@
   const keep = () => { try { localStorage.setItem('gugu3', JSON.stringify(opt)); } catch (e) { /* 저장 못 해도 됨 */ } };
   function setup() {
     const L = { q: ['화질 낮음', '화질 보통', '화질 높음'], sens: { 0.7: '감도 느림', 1: '감도 보통', 1.5: '감도 빠름' } };
-    const sync = () => { $('oq').textContent = L.q[opt.q]; $('os').textContent = L.sens[opt.sens] || '감도 보통'; $('oi').textContent = opt.free ? '조준 자유' : '조준 좌우만'; $('oa').textContent = '소리 ' + (opt.snd ? '켬' : '끔'); $('om').textContent = '음악 ' + (opt.mus ? '켬' : '끔'); $('ol').textContent = '시작 ' + (G.no(startAt) ? G.no(startAt) + '단계' : '보너스'); $('ot').textContent = '튜토리얼 ' + (lesson() ? '켬' : '끔'); $('ot').classList.toggle('hidden', mode !== 'title' && mode !== 'load' || startAt !== FIRST); I.sens = opt.sens; I.free = !!opt.free; I.auto = opt.auto !== false; $('of').textContent = '발사 ' + (I.auto ? '자동' : '수동'); document.body.classList.toggle('manual', !I.auto); document.querySelector('#keys .ph').textContent = '왼쪽은 걷기 · 오른쪽은 화면 돌리기 · ' + (I.auto ? '비둘기에 맞추면 저절로 발사 · 톡 치면 한 발' : '발사 버튼으로 발사') + ' · 총을 톡 치면 무기 바꾸기'; A.on = opt.snd; A.music = opt.mus; A.set(); resize(); keep(); if (les && document.body.dataset.learn && document.body.dataset.learn !== 'ok') line(); };
+    const sync = () => { $('oq').textContent = L.q[opt.q]; $('os').textContent = L.sens[opt.sens] || '감도 보통'; $('oi').textContent = opt.free ? '조준 자유' : '조준 좌우만'; $('oa').textContent = '소리 ' + (opt.snd ? '켬' : '끔'); $('om').textContent = '음악 ' + (opt.mus ? '켬' : '끔'); $('ol').textContent = '시작 ' + (G.no(startAt) ? G.no(startAt) + '단계' : '보너스'); $('ot').textContent = '튜토리얼 ' + (lesson() ? '켬' : '끔'); $('ot').classList.toggle('hidden', mode !== 'title' && mode !== 'load' || startAt !== FIRST); I.sens = opt.sens; I.free = !!opt.free; I.auto = opt.auto !== false; $('of').textContent = '발사 ' + (I.auto ? '자동' : '수동'); document.body.classList.toggle('manual', !I.auto); document.querySelector('#keys .ph').textContent = '왼쪽은 걷기 · 오른쪽은 화면 돌리기 · ' + (I.auto ? '비둘기에 맞추면 저절로 발사 · 톡 치면 한 발' : '발사 버튼으로 발사') + ' · 아래 무기 그림을 톡 치면 무기 바꾸기'; A.on = opt.snd; A.music = opt.mus; A.set(); resize(); keep(); if (les && document.body.dataset.learn && document.body.dataset.learn !== 'ok') line(); };
     const on = (id, f) => $(id).addEventListener('click', e => { e.stopPropagation(); f(); sync(); }); on('ol', () => { startAt = G.ORDER[(G.ORDER.indexOf(startAt) + 1) % G.ORDER.length]; }); on('ot', () => { if (lesson()) { opt.tut = false; opt.tv = OFF; } else { opt.tut = true; opt.sw = false; } }); $('learnX').addEventListener('click', () => { $('learnX').blur(); G.skipLearn(); }); on('oq', () => { opt.q = (opt.q + 1) % 3; G.gfx.start(opt.q); if (mode !== 'load') G.gfx.enter(G.STAGES[S.stage]); }); on('os', () => { opt.sens = { 0.7: 1, 1: 1.5, 1.5: 0.7 }[opt.sens] || 1; }); on('of', () => { opt.auto = opt.auto === false; }); on('oi', () => { opt.free = !opt.free; }); on('oa', () => { opt.snd = !opt.snd; }); on('om', () => { opt.mus = !opt.mus; }); sync();
     // 시험판 단추 둘(첫 화면과 처음 온 사람의 검은 화면). 공개 주소에서는 아예 만들지 않는다
     if (!G.PUB) for (const [id, to] of [['bonB', 'acts'], ['bonD', 'dark']]) { const b = document.createElement('button'); b.id = id; b.type = 'button'; b.textContent = '보너스'; $(to).append(b); b.addEventListener('click', e => { e.stopPropagation(); startAt = G.ORDER.find(i => G.STAGES[i].special); sync(); if (id === 'bonD') { act = begin1; lockUntil = 0; $('dark').className = 'ui hidden'; } G.go(); }); }

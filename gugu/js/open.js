@@ -59,14 +59,15 @@
   };
   // 이 장면에서 할 수 있는 것만 남긴다: 엘리베이터에서 내릴 때까지는 저절로 움직이고, 총을 줍기 전에는 걷기와 둘러보기만
   X.input = () => {
-    const s = X.at, walk = s === 'gun' || s === 'look' || s === 'aim'; moved += Math.abs(I.f) + Math.abs(I.s) > 0.2 && walk ? 1 : 0; if (!walk) { I.f = I.s = 0; } if (X.rail()) I.dyaw = I.dpitch = 0; if (s !== 'aim') I.fire = false; I.jump = I.melee = I.bomb = I.spk = false;
+    const s = X.at, walk = /^(gun|look|tap|aim)$/.test(s); moved += Math.abs(I.f) + Math.abs(I.s) > 0.2 && walk ? 1 : 0; if (!walk) { I.f = I.s = 0; } if (X.rail()) I.dyaw = I.dpitch = 0; if (s !== 'aim' && s !== 'tap') I.fire = false; I.jump = I.melee = I.bomb = I.spk = false;
     const P = c.P; if (walk) { const inn = room.visible, w = inn ? 0.72 : 6; P.x = Math.max(30 - w, Math.min(30 + w, P.x)); P.z = Math.max(33.4, Math.min(inn ? 40.6 : 37.8, P.z)); if (inn && P.z < EXIT - 0.4) room.visible = false; }
   };
-  X.bare = () => X.at !== 'look' && X.at !== 'aim' && X.at !== 'title';
+  X.bare = () => !/^(look|tap|aim|title)$/.test(X.at);
   X.arrow = () => X.at === 'gun' && t > 1 ? [GUN[0], 0, GUN[1]] : null;
-  // 튜토리얼이 쓰는 것: 첫 비둘기, 화면 돌리기가 끝나 쏘기로. 조준점 바로 앞에 서 있으면 겨눌 틈 없이 맞으니 옆으로 비킨다
+  // 튜토리얼이 쓰는 것: 첫 비둘기, 화면 돌리기가 끝나면 쏴 보기로, 그다음 비둘기 맞추기로. 조준점 바로 앞에 서 있으면 겨눌 틈 없이 맞으니 옆으로 비킨다
   X.foe = () => foe; X.way = (e, s, turn) => { const v = q => { const a = turn(...q); return Math.abs(Math.abs(a) - 0.9) + (a * s < 0 ? 0.3 : 0) + (Math.hypot(q[0] - e.x, q[1] - e.z) < 2 ? 9 : 0); }, q = [...SPOT].sort((a, b) => v(a) - v(b))[0]; return G.world.walkable(e.x, e.z, ...q) ? [q] : [MID, q]; };
-  X.aim = () => { if (X.at !== 'look') return; go('aim'); if (c.near(foe)) c.flee(foe, -1); };
+  X.tap = () => { if (X.at === 'look') go('tap'); };
+  X.aim = () => { if (X.at !== 'tap') return; go('aim'); if (c.near(foe)) c.flee(foe, -1); };
   X.step = (dt, raw) => {
     const E = G.end, P = c.P, t0 = t; t += dt; const on = v => t0 < v && t >= v, touch = I.touch; E.air(0, 0);
     if (X.at === 'lift') {
@@ -90,7 +91,7 @@
       if (t > 2.3) { gun = c.gun(GUN[0], GUN[1]); go('gun'); A.play('swap'); moved = 0; }
     } else if (X.at === 'gun') {
       E.haze(P); gun.step(dt); if (t > 0.9 && moved < 8) help(touch ? '◀ 왼쪽을 밀어 걷기' : 'W A S D로 걷기'); else help(''); if (Math.hypot(P.x - GUN[0], P.z - GUN[1]) < 1.15) { gun.free(); c.arm(); help(''); if (c.teach()) { go('look'); c.flee(foe, -1); } else go('aim'); c.say('그래, 이걸로 끄면 되겠군.', 2.2); }
-    } else if (X.at === 'look') { E.haze(P);
+    } else if (X.at === 'look' || X.at === 'tap') { E.haze(P);
     } else if (X.at === 'aim') {
       E.haze(P); if (t > 1.6) help(touch ? '오른쪽을 밀어 겨누면 물이 나간다' : '비둘기를 겨누고 클릭'); if (foe && foe.st === 'smoke' && on(3)) c.playE(foe, 'puff'); c.S.water = Math.max(c.S.water, 60);
     } else if (X.at === 'title') { E.haze(P); }
