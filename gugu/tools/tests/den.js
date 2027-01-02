@@ -1,4 +1,4 @@
-// 너구리굴(보너스 단계, 무쌍): 문이 차례로 터지고, 대걸레를 누르고 있으면 떼를 쓸고, 물폭탄이 차고, 두목을 끄면 끝나나. node den.js [가로x세로] [화질 0~5 또는 -] [몇 가지만: 정규식, pic이면 사진만]
+// 구구 소굴(보너스 단계, 무쌍): 문이 차례로 터지고, 대걸레를 누르고 있으면 떼를 쓸고, 물폭탄이 차고, 두목을 끄면 끝나나. node den.js [가로x세로] [화질 0~5 또는 -] [몇 가지만: 정규식, pic이면 사진만]
 const {chromium}=require('playwright'),path=require('path'),fs=require('fs');const D=__dirname+'/out/';fs.mkdirSync(D,{recursive:true});const [W,H]=(process.argv[2]||'832x384').split('x').map(Number),TIER=process.argv[3]&&process.argv[3]!=='-'?+process.argv[3]:0,PIC=process.argv[4]==='pic',ONLY=process.argv[4]&&!PIC&&new RegExp(process.argv[4]),NAME='den_'+W+'_';
 (async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),c=await b.newContext({viewport:{width:W,height:H},hasTouch:W<1000,isMobile:W<1000,deviceScaleFactor:+process.env.DSF||1}),p=await c.newPage();let bad=0;
 p.on('pageerror',e=>{bad++;console.log('ERR',e.stack.slice(0,600))});p.on('console',m=>m.type()==='error'&&!/ERR_FILE/.test(m.text())&&(bad++,console.log('C',m.text().slice(0,500))));

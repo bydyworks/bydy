@@ -128,7 +128,7 @@
   const X = G.end, endC = { P, get decor() { return decor; }, get last() { return G.ORDER.at(-1) === S.stage; }, foes: () => E.filter(e => !e.legal && e.st !== 'dead'), douse: (e, at) => kill(e, e.x - at[0], e.z - at[2], 4, false, false, true), sky: k => setSky(k), bird: (x, y, z, d) => { if (birds.length < 18) bird(x, y, z, d); }, done: () => endC.last && !G.STAGES[S.stage].fin ? homecoming() : finish('clear'), hold: () => { if (!Rd.far()) return false; hint('지하철역으로 내려가자'); return true; } };
   // 나아가는 단계(js/road.js)가 쓰는 것들
   const Rd = G.road, roadC = { P, S, late: () => finish('late'), shed: z => { for (const e of E) if (!e.legal && !e.T.boss && e.st !== 'dead' && e.z > z) { FX.feathers(e.x, e.y + 1, e.z, 0, 0, 6); e.a.free(); e.gone = true; } E = E.filter(e => !e.gone); }, left: () => illegal() + pend.length, toast: (...a) => toast(...a), hint: t => hint(t), breath: v => H.on.breath(v), next: name => { for (const h of hyd) if (!Rd.inside(h.at[2])) h.on = h.run = false; hydT = []; hydLast = null; hydRise(); hydRise(); nextWave(); toast(name, 'info', 2); } };
-  // 너구리굴의 떼(js/swarm.js)가 쓰는 것들
+  // 구구 소굴의 떼(js/swarm.js)가 쓰는 것들
   const swarmC = { P, S, foes: () => E.filter(e => !e.legal && e.st !== 'dead' && !e.gone), mob: (k, x, z) => mobAt(k, x, z), hurt: (...a) => hurt(...a), toast: (...a) => toast(...a), pop: (x, y, z, s) => pop(tmp.set(x, y, z), s, true), cheer: s => pop(tmp.copy(eye).addScaledVector(fwd, 2.2), s, true), shake: v => { shake = Math.max(shake, v); }, buzz: p => buzz(p), nudge: b => nudge(b),
     ext: () => items.find(i => i.kind === 'ext' && !i.gone), bomb: () => bomb, drop: (k, x, z) => { const y = W.floorAt(x, z); if (k === 'bomb') { bombOff(); bombRise([x, z]); } else { for (const i of items) if (i.kind === 'ext') { i.a.free(); i.gone = true; } items = items.filter(i => !i.gone); const at = [x, y, z]; item('ext', at); beacon(items[items.length - 1].a, at); } FX.splash(x, y + 0.6, z, 0, 1, 0, 14, 1.2); play('drop'); } };
   function bird(x, y, z, d) { const b = { a: new G.Actor('bird'), x, y, z, d, t: 0 }; b.a.mesh.scale.setScalar(1.3); scene.add(b.a.mesh); birds.push(b); }
@@ -366,7 +366,7 @@
     for (; i < 40; i++) { cigI.setMatrixAt(i, off); tipI.setMatrixAt(i, off); } cigI.instanceMatrix.needsUpdate = tipI.instanceMatrix.needsUpdate = true; if (tipI.instanceColor) tipI.instanceColor.needsUpdate = true; if (cigI.instanceColor) cigI.instanceColor.needsUpdate = true;
   }
 
-  // 너구리굴: 연기 너머로 번지는 담뱃불. 종류마다 색과 크기가 다르고, 뿜기 직전에 확 밝아진다
+  // 구구 소굴: 연기 너머로 번지는 담뱃불. 종류마다 색과 크기가 다르고, 뿜기 직전에 확 밝아진다
   function drawHalos() {
     haloI.visible = !!den && !den.open; if (!haloI.visible) return; let i = 0; const m = Math.min(1, den.smoke * 2);
     for (const e of E) {
@@ -434,7 +434,7 @@
     for (let i = 0; i < (w.id === 'pump' ? 9 : 2); i++) FX.p(mz.x, mz.y, mz.z, fwd.x * 5 + (R() - 0.5) * 3 + P.vx, fwd.y * 5 + (R() - 0.3) * 2.5, fwd.z * 5 + (R() - 0.5) * 3 + P.vz, 0.22, 0.022, 0.75, 0.96, 1);
     const lock = assist(w); if (w.odd) return Ar.fire(w, mz, lock);
     const hit0 = I.free && trace(eye.x, eye.y, eye.z, fwd.x, fwd.y, fwd.z, rng(w)); let ax = fwd.x, ay = fwd.y, az = fwd.z; if (!hit0 && lock) [ax, ay, az] = lock;
-    if (w.cone) { const wide = Sw.on ? Sw.rule.can : w.cone;   // 너구리굴에서는 방 한쪽을 통째로 쓸 만큼 넓게 퍼진다
+    if (w.cone) { const wide = Sw.on ? Sw.rule.can : w.cone;   // 구구 소굴에서는 방 한쪽을 통째로 쓸 만큼 넓게 퍼진다
       jet(mz, ax, ay, az, w.range); rollShoot(ax, ay, az, Math.min(w.range, jetL + 0.6), 0.95); G.gear.shoot(eye, ax, ay, az, Math.min(w.range, jetL), 0.8);
       for (const e of [...E]) { if (e.st === 'dead' || e.legal && lock && lock[3]) continue; const px = e.x - eye.x, py = e.y + e.h * 0.6 - eye.y, pz = e.z - eye.z, d = Math.hypot(px, py, pz); if (d > w.range || (Sw.on ? (px * ax + pz * az) / (Math.hypot(px, pz) * Math.hypot(ax, az) || 1) : (px * ax + py * ay + pz * az) / d) < Math.cos(e.legal ? 0.12 : wide) || W.ray(eye.x, eye.y, eye.z, px / d, py / d, pz / d, d).i >= 0) continue; hurt(e, w.dmg * (e.T.boss || e.T.mini ? w.weak : 1) * (1 - 0.45 * clamp((d - 5) / (w.range - 5), 0, 1)), px / d, 0, pz / d, w.knock, e.x - px / d * 0.3, e.y + e.h * 0.65, e.z - pz / d * 0.3, false); if (R() < 0.3) play('splat'); if (mode !== 'play') return; }
       H.cone(eye, tmp2.set(ax, ay, az), w.range, Math.cos(wide)); if (S.ext <= 0) dropCan(); return;
@@ -495,7 +495,7 @@
   const oddLoad = () => Promise.all([Ar.load([3, 4, 5]), Ar.spkLoad().then(() => { spkOn = true; })]);   // 줍는 것들의 모양. 여러 번 불러도 한 번만 연다
   const facingAt = q => { const x = q[0] - P.x, z = q[1] - P.z; return (-Math.sin(P.yaw) * x - Math.cos(P.yaw) * z) / (Math.hypot(x, z) || 1); };   // 보고 있는 쪽이면 1
   let flashV = 0, hitKind = '';
-  let mopC = MOP;   // 지금 휘두르는 법. 너구리굴에서만 떼를 쓸어버리는 것으로 바뀐다(swarm.js)
+  let mopC = MOP;   // 지금 휘두르는 법. 구구 소굴에서만 떼를 쓸어버리는 것으로 바뀐다(swarm.js)
   function swing() { mopC = Sw.on ? Sw.swing() : MOP; mopT = 0; mopHit = false; play('swing'); if (ungoo()) play('wipe'); if (!Sw.on) buzz(12); rec.vr += 1.2; }
   function mop() {
     mopHit = true; const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), M = mopC; let n = 0;
@@ -733,7 +733,7 @@
 
   // ---------- 물폭탄 ----------
   // 맵에 하나씩 나타난다. 주우면 얼마 뒤 떨어진 다른 자리에 다시 생기고, 두 개까지 든다. 던지면 터지며 둘레를 모두 적신다
-  const BOMB = { max: 2, r: 4.6, dmg: 170, v: 14 }; let bomb = null, bombT = 0, bombLast = null, bombG = null, flying = [], blasts = []; const bombMax = () => Sw.on ? Sw.rule.bombs : BOMB.max, bombR = () => Sw.on ? Sw.rule.blast : BOMB.r;   // 너구리굴에서는 더 많이 들고, 더 크게 터진다
+  const BOMB = { max: 2, r: 4.6, dmg: 170, v: 14 }; let bomb = null, bombT = 0, bombLast = null, bombG = null, flying = [], blasts = []; const bombMax = () => Sw.on ? Sw.rule.bombs : BOMB.max, bombR = () => Sw.on ? Sw.rule.blast : BOMB.r;   // 구구 소굴에서는 더 많이 들고, 더 크게 터진다
   function bombMesh() {
     if (!bombG) { const m = c => G.fogMat(new THREE.MeshBasicMaterial({ color: c })); bombG = [[new THREE.IcosahedronGeometry(0.27, 1), m(0x9a5cff)], [new THREE.SphereGeometry(0.085, 6, 5).translate(-0.1, 0.13, 0.2), m(0xf2e6ff)], [new THREE.ConeGeometry(0.1, 0.16, 7).translate(0, 0.31, 0), m(0x6a2fd0)]]; }
     const g = new THREE.Group(); for (const q of bombG) g.add(new THREE.Mesh(...q)); return g;
@@ -913,7 +913,7 @@
   G.skipLearn = () => { if (Gr.peeking()) { if (G.playing) peekOff(); return; } if (tip && G.playing) { opt.sw = true; keep(); return tipOff(); } if (!les || !G.playing) return; if (les.op) Op.end(true); else if (performance.now() - les.t0 > 600) endLearn(); };
 
   // ---------- 떼가 몰려나오는 단계 ----------
-  // 빌딩숲(open)은 길에 직장인이 쏟아지고, 너구리굴(보너스 단계)은 좁은 방의 문에서 떼가 터져 나온다(누가 언제 나오는지는 swarm.js). 너구리굴은 25마리마다 환풍기가 하나씩 돌아 연기가 뭉텅 빠진다
+  // 빌딩숲(open)은 길에 직장인이 쏟아지고, 구구 소굴(보너스 단계)은 좁은 방의 문에서 떼가 터져 나온다(누가 언제 나오는지는 swarm.js). 구구 소굴은 25마리마다 환풍기가 하나씩 돌아 연기가 뭉텅 빠진다
   let den = null; const fans = [], rays = [], SMOKE = [[0, 0.46], [24, 0.42], [25, 0.3], [49, 0.26], [50, 0.18], [74, 0.14], [75, 0.07], [99, 0.04], [100, 0]], fogA = new THREE.Color(), fogB = new THREE.Color(0xb9c9cc);
   function denBuild(m) {
     const bl = G.fogMat(new THREE.MeshBasicMaterial({ color: 0x15181c, side: THREE.DoubleSide })), rim = G.fogMat(new THREE.MeshBasicMaterial({ color: 0x3c4148 }));
@@ -929,9 +929,9 @@
     if (!far.length) return; den.made++; const q = far[R() * far.length | 0], e = spawn('den', type); const y = W.floorAt(q[0], q[1]); Object.assign(e, { x: q[0], z: q[1], y, home: q, alert: true, cool: 1 + R() * 3 });
     if (first !== true) { e.y = y + (den.open ? 9 : 2.3); e.st = 'drop'; if (!den.open) for (let i = 0; i < 5; i++) FX.smoke(e.x + R() - 0.5, 3.2, e.z + R() - 0.5, 2.4, 0.5); if (R() < 0.4) play('wings'); }
   }
-  // 너구리굴의 문에서 나오는 한 마리. 마지막 백 번째는 두목 몫으로 비워 둔다
+  // 구구 소굴의 문에서 나오는 한 마리. 마지막 백 번째는 두목 몫으로 비워 둔다
   function mobAt(k, x, z) { if (!den || den.made >= den.total - 1) return null; den.made++; return Object.assign(spawn('den', k), { x, z, y: W.floorAt(x, z), home: [x, z], alert: true, see: true }); }
-  // 대장: 빌딩숲은 70마리를 다 끄면, 너구리굴은 80마리를 끄면 남은 떼와 함께 나온다. 쓰러뜨리면 끝난다
+  // 대장: 빌딩숲은 70마리를 다 끄면, 구구 소굴은 80마리를 끄면 남은 떼와 함께 나온다. 쓰러뜨리면 끝난다
   function denBoss() {
     if (!den || mode !== 'play') return; const far = G.ZONES.den.filter(q => { const d = Math.hypot(q[0] - P.x, q[1] - P.z); return d > 8 && d < 20; }), q = (far.length ? far : G.ZONES.den)[R() * (far.length || G.ZONES.den.length) | 0], e = spawn('den', G.STAGES[S.stage].boss); Object.assign(e, { x: q[0], z: q[1], y: W.floorAt(q[0], q[1]) + (den.open ? 9 : 2.4), home: q, st: 'drop', alert: true, cool: 1.6 }); den.boss = 2; boss = e; $('den').classList.add('hidden'); if (!den.open) { den.puff = 0.3; for (let i = 0; i < 24; i++) FX.smoke(e.x + (R() - 0.5) * 2.4, 3.3, e.z + (R() - 0.5) * 2.4, 2.4, 0.6); play('bomb'); } show('bossN', 'text', e.T.name); card(e.T.name, e.T.line); play('wave'); shake = 1;
   }
@@ -1115,7 +1115,7 @@
     if (Math.hypot(P.x - home.at[0], P.z - home.at[2]) < 2.2) { home.t = 0.01; Op.homeward(P); play('win'); say('다녀왔습니다!'); $('word').textContent = '집 도착!'; $('word').className = 'on'; for (let i = 0; i < 6; i++) { const x = 25 + R() * 10; bird(x, 0.3, 30 + R() * 4, R() * 6.3); } }
   }
   function setSky(k) { G.skyTop.material.color.set(G.SKY[k][0]); if (skyM.material.map) skyM.material.map.dispose(); const t = new THREE.CanvasTexture(G.skyCanvas(k)); t.magFilter = THREE.NearestFilter; t.wrapS = THREE.RepeatWrapping; t.repeat.x = 2; t.colorSpace = THREE.NoColorSpace; skyM.material.map = t; skyM.material.needsUpdate = true; }
-  // 너구리굴은 쉴 틈이 없어서, 도중에 처음 나오는 것(소화기, 빛기둥, 물폭탄, 물줄기)을 불러오는 화면 뒤에서 한 번 그려 둔다. 안 그러면 처음 나오는 순간 멈칫한다
+  // 구구 소굴은 쉴 틈이 없어서, 도중에 처음 나오는 것(소화기, 빛기둥, 물폭탄, 물줄기)을 불러오는 화면 뒤에서 한 번 그려 둔다. 안 그러면 처음 나오는 순간 멈칫한다
   function warm() {
     const off = [], x = P.x - Math.sin(P.yaw) * 3, z = P.z - Math.cos(P.yaw) * 3, at = [x, W.floorAt(x, z), z]; let it = null;
     try {
@@ -1167,7 +1167,7 @@
   // 종료(DY 2027-01-02: 정지 버튼 옆에). 잘못 눌러도 안 끝나게 한 번 묻고, 화면 아무 데나 누르면 이어서 한다. PC는 마우스가 잡혀 있어 멈춤 화면의 종료로 나간다
   function ask() { overlay('게임을 끝낼까요?', '첫 화면으로 나갑니다. 지금까지 한 것은 남지 않습니다.', '계속하기', run, false, ['종료', quit]); $('overlay').classList.add('ask'); }
   G.exit = () => { if (!G.playing) return; stop('pause'); A.pause(true); ask(); };
-  async function quit() { Op.quit(); Gd.clear(); away = false; fresh(); $('word').className = ''; await loadStage(0, true); A.pause(document.hidden); title(); }
+  async function quit() { Op.quit(); Gd.clear(); crowd = null; away = false; fresh(); $('word').className = ''; await loadStage(0, true); A.pause(document.hidden); title(); }
   function title() { mode = 'title'; overlay('구구', '', '시작', begin1); }
   const fresh = () => Object.assign(S, { air: 100, water: 100, killed: 0, owned: bare(), w: 0, shots: 0, hits: 0, total: 0, bomb: 0, spk: 0, left: WEAPONS.map(() => 0) });
   const stats = got => '끈 담배 <b>' + S.killed + '개</b> · ' + Math.floor(S.total / 60) + '분 ' + Math.floor(S.total % 60) + '초' + (got ? '' : '<br>남은 비둘기 ' + (den ? den.total - den.killed : illegal() + pend.length) + ' · 민원 ' + S.complaints + '/' + MAXC + ' · 침 자국 ' + H.spits.length);
@@ -1209,10 +1209,12 @@
   function setup() {
     const L = { q: ['화질 낮음', '화질 보통', '화질 높음'], sens: { 0.7: '감도 느림', 1: '감도 보통', 1.5: '감도 빠름' } };
     const sync = () => { $('oq').textContent = L.q[opt.q]; $('os').textContent = L.sens[opt.sens] || '감도 보통'; $('oi').textContent = opt.free ? '조준 자유' : '조준 좌우만'; $('oa').textContent = '소리 ' + (opt.snd ? '켬' : '끔'); $('om').textContent = '음악 ' + (opt.mus ? '켬' : '끔'); $('ol').textContent = '시작 ' + G.no(startAt) + '단계'; $('ot').textContent = '튜토리얼 ' + (lesson() ? '켬' : '끔'); $('ot').classList.toggle('hidden', mode !== 'title' && mode !== 'load' || startAt !== FIRST); I.sens = opt.sens; I.free = !!opt.free; document.body.classList.toggle('free', I.free); I.auto = opt.auto !== false; $('of').textContent = '발사 ' + (I.auto ? '자동' : '수동'); document.body.classList.toggle('manual', !I.auto); document.querySelector('#keys .ph').textContent = '왼쪽은 걷기 · 오른쪽은 화면 돌리기 · ' + (I.auto ? '비둘기에 맞추면 저절로 발사 · 톡 치면 한 발' : '발사 버튼으로 발사') + ' · 아래 무기 그림을 톡 치면 무기 바꾸기'; A.on = opt.snd; document.body.classList.toggle('nosnd', !opt.snd); A.music = opt.mus; A.set(); resize(); keep(); if (les && document.body.dataset.learn && document.body.dataset.learn !== 'ok') line(); };
-    const on = (id, f) => $(id).addEventListener('click', e => { e.stopPropagation(); f(); sync(); }); on('ol', () => { const o = G.ORDER.filter(i => !G.STAGES[i].special); startAt = o[(o.indexOf(startAt) + 1) % o.length]; });   // 보너스 단계는 고를 수 없다. 순서대로 깨야 나온다(DY)
+    const on = (id, f) => $(id).addEventListener('click', e => { e.stopPropagation(); f(); sync(); }); on('ol', () => { const o = G.ORDER.filter(i => !G.STAGES[i].special); startAt = o[(o.indexOf(startAt) + 1) % o.length]; });   // 보너스 단계는 첫 화면의 단추로 들어간다
+    // 첫 화면의 '시작' 옆에 보너스 단계마다 그 이름을 단 단추를 하나씩 둔다. 순서표에 special 단계를 넣으면 저절로 생긴다
+    $('go').after(...G.ORDER.filter(i => G.STAGES[i].special).map(i => { const b = document.createElement('button'); b.className = 'bon'; b.type = 'button'; b.textContent = G.STAGES[i].name; b.addEventListener('click', e => { e.stopPropagation(); if (mode !== 'title' || !act || performance.now() < lockUntil) return; act = () => begin1(i); G.go(); }); return b; }));
     on('ot', () => { if (lesson()) { opt.tut = false; opt.tv = OFF; } else { opt.tut = true; opt.sw = false; } }); $('learnX').addEventListener('click', () => { $('learnX').blur(); G.skipLearn(); }); on('oq', () => { opt.q = (opt.q + 1) % 3; G.gfx.start(opt.q); if (mode !== 'load') G.gfx.enter(G.STAGES[S.stage]); }); on('os', () => { opt.sens = { 0.7: 1, 1: 1.5, 1.5: 0.7 }[opt.sens] || 1; }); on('of', () => { opt.auto = opt.auto === false; }); on('oi', () => { opt.free = !opt.free; }); on('oa', () => { opt.snd = !opt.snd; }); on('om', () => { opt.mus = !opt.mus; }); sync();
-    $('view').addEventListener('webglcontextlost', () => G.pause()); $('story').addEventListener('click', e => turnPage(e.target.id === 'skip')); let ox = 0, oy = 0; $('overlay').addEventListener('touchstart', e => { ox = e.changedTouches[0].clientX; oy = e.changedTouches[0].clientY; }, { passive: true }); $('overlay').addEventListener('click', e => { if (!e.target.closest('#opts, #setB, #alt')) G.go(); }); $('alt').addEventListener('click', e => { e.stopPropagation(); goAlt(); }); $('setB').addEventListener('click', e => { e.stopPropagation(); $('opts').classList.toggle('hidden'); }); $('mapB').addEventListener('click', () => G.toggleMap()); $('pause').addEventListener('click', G.pause); $('pause').addEventListener('touchend', e => { e.preventDefault(); G.pause(); }); $('exitB').addEventListener('click', G.exit); $('exitB').addEventListener('touchend', e => { e.preventDefault(); G.exit(); });
-    $('overlay').addEventListener('touchend', e => { if (e.target.closest('#opts, #setB, #alt')) return; e.preventDefault(); const t = e.changedTouches[0]; if (Math.hypot(t.clientX - ox, t.clientY - oy) < 14) G.go(); }); addEventListener('resize', resize);
+    $('view').addEventListener('webglcontextlost', () => G.pause()); $('story').addEventListener('click', e => turnPage(e.target.id === 'skip')); let ox = 0, oy = 0; $('overlay').addEventListener('touchstart', e => { ox = e.changedTouches[0].clientX; oy = e.changedTouches[0].clientY; }, { passive: true }); $('overlay').addEventListener('click', e => { if (!e.target.closest('#opts, #setB, #alt, .bon')) G.go(); }); $('alt').addEventListener('click', e => { e.stopPropagation(); goAlt(); }); $('setB').addEventListener('click', e => { e.stopPropagation(); $('opts').classList.toggle('hidden'); }); $('mapB').addEventListener('click', () => G.toggleMap()); $('pause').addEventListener('click', G.pause); $('pause').addEventListener('touchend', e => { e.preventDefault(); G.pause(); }); $('exitB').addEventListener('click', G.exit); $('exitB').addEventListener('touchend', e => { e.preventDefault(); G.exit(); });
+    $('overlay').addEventListener('touchend', e => { if (e.target.closest('#opts, #setB, #alt, .bon')) return; e.preventDefault(); const t = e.changedTouches[0]; if (Math.hypot(t.clientX - ox, t.clientY - oy) < 14) G.go(); }); addEventListener('resize', resize);
   }
   // 표지 화면: 금연 표지판 앞에서 한 마리가 버젓이 피우다가 물벼락을 맞는다
   let star = null, starT = 0; A.ear = () => [P.x, P.z, P.yaw];
@@ -1226,8 +1228,8 @@
     if (p0 < hit + 1.3 && starT >= hit + 1.3) e.a.play('idle'); if (starT > hit + 2.6) starT = 0;
   }
   // 시작: 1단계는 오프닝(js/open.js)부터, 뒤 단계는 바로 들어간다
-  const begin1 = async () => {
-    away = false; dark = 0; $('dark').className = 'ui hidden'; dropStar(); if (startAt !== FIRST) { fresh(); gear(startAt); await loadStage(startAt); ready2(); return toast(G.STAGES[startAt].name, 'info', 1.6); }
+  const begin1 = async (s = startAt) => {
+    away = false; dark = 0; $('dark').className = 'ui hidden'; dropStar(); if (s !== FIRST) { fresh(); gear(s); await loadStage(s); ready2(); return toast(G.STAGES[s].name, 'info', 1.6); }
     fresh(); await loadStage(FIRST, true); openGo();
   };
   // 처음 온 사람에게는 검은 화면부터. 꼭 필요한 것만 받으면 바로 띄우고, 나머지는 그 뒤에서 준비한다(그동안 게임은 그리지 않는다)

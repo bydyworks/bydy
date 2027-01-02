@@ -23,7 +23,7 @@
   const wrap = $('wrap'), LOOK = 0.007; let tapT = 0, tapFire = 0, tapOnce = false;   // tapOnce: 화면이 버벅여 그 짧은 틈을 놓쳐도 톡 친 한 발은 나간다
   const HOLD = 170, PRESS = 140, SLIP = 8;
   // 버튼은 누른 채 가만히 있거나 톡 뗄 때만 눌린다. 그 위에서 손가락을 밀면 시선만 움직인다. 무기는 톡 뗄 때만 바뀐다
-  // mash: 너구리굴에서는 대걸레를 누르고 있는 동안 계속 휘두른다. 누른 채 밀면 시선도 돈다
+  // mash: 구구 소굴에서는 대걸레를 누르고 있는 동안 계속 휘두른다. 누른 채 밀면 시선도 돈다
   const mashing = o => I.mash && o.act === 'mop';
   function press(o) { o.did = true; if (o.act === 'jump') I.jump = true; else if (o.act === 'mop') I.melee = true; else if (o.act === 'bomb') I.bomb = true; else if (o.act === 'spk') I.spk = true; else if (o.act === 'rack') G.setWeapon(o.w); else G.nextWeapon(); }
   function look(t, o, onFire) {
