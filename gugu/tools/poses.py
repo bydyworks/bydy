@@ -68,7 +68,7 @@ def recover(d, name):
                 M = (M - M.mean(0)).reshape(-1, m); q = np.einsum('fba,fvb->fva', R[:, b], X[:, v]).mean(1); q = (q - q.mean(0)).reshape(-1); A += len(v) * M.T @ M; B += len(v) * M.T @ q
             reg = np.r_[np.full(NB * 3, .5), np.full(F * 3, 1e-4)]; A[np.diag_indices(m)] += reg; B += reg * np.r_[off.reshape(-1), root.reshape(-1)]; x = np.linalg.solve(A, B); off = x[:NB * 3].reshape(NB, 3); root = x[NB * 3:].reshape(F, 3); off[0] = 0
         return last, off, T, Y, E
-    k = min((fit(OFF0 * q, 14)[:2] for q in (1, .92, .84, .76, .68)), key=lambda q: q[0]); last, off, T, Y, E = fit(k[1], 60)
+    k = min((fit(OFF0 * q, 18)[:2] for q in (1, .92, .84, .76, .68)), key=lambda q: q[0]); last, off, T, Y, E = fit(k[1], 60)
     near = {b: {b} | ({P[b]} if P[b] >= 0 else set()) | {c for c in range(NB) if P[c] == b} for b in range(NB)}; W = np.zeros((V, 4)); J = np.zeros((V, 4), int); YY = np.zeros((V, 4, 3)); res = np.zeros(V); lam = .25 * np.sqrt(F)
     for v in range(V):   # 무게: 가까운 뼈 셋 안에서 (w*y, w)를 함께 푼다
         b0 = E[v].argmin(); cand = [c for c in sorted(near[b0] | set(np.argsort(E[v])[:2]), key=lambda b: E[v, b])[:5] if c != b0]; best = None

@@ -22,6 +22,7 @@
 | school | 높은 뒷마당, 세 칸 스탠드, 낮은 운동장, 조회대, 체육창고 | 물로 굴리는 큰 공 `ROLLS` |
 | alley | 골목 두 줄과 사거리, 뚫고 지나는 노래방과 고깃집 | 던지는 스프링클러가 처음 나온다 |
 | den | 문 넷 달린 좁은 반지하 사무실(보너스 단계) | 문마다 쏟아지는 100마리, 꾹 누르는 대걸레 `SWARM`, 환풍기 |
+| back | 강남역 옆 빌딩 뒤편의 곧은 골목 하나, 나는 옥상에 서 있다(보너스 단계, 시험 중) | 망원경 세 단계와 저격 `NEST` |
 | roof | 높이가 다른 옥상 여섯과 다리 | 낭떠러지 `VOID` (바닥 없는 곳은 floorAt이 -9) |
 | plant | 가마를 도는 넓은 홀과 높은 난간길 | 컨베이어 `BELTS` |
 
@@ -34,6 +35,7 @@
 ## 파일
 - `js/level.js`(동네, 역) `js/level2.js`(빌딩숲, 골목) `js/level3.js`(옥상, 공장) `js/level4.js`(학교) `js/level5.js`(역까지 가는 길, 규칙은 `js/road.js`) 지도(`G.MAPS`): 상자로 짓는다. `FLOW`를 켜면 길찾기가 자동으로 된다. 바닥은 0 이상 2.9 이하, 층을 겹치지 않는다.
 - `js/level9.js`(구구 소굴, 규칙은 `js/swarm.js`)
+- `js/level10.js`(뒷골목 저격, 규칙은 `js/snipe.js`. 아직 순서표에 없고 첫 화면의 단추로만 들어간다)
 - `js/world.js` 충돌·빛 굽기·길찾기, `js/cast.js` 비둘기·단계·이야기, `js/hazards.js` 연기 공격, `js/game.js` 진행
 - `js/water.js` 총의 투명 물통과 바닥났을 때 떨어지는 물방울
 - `js/models.js` 3D, `js/fx.js` 효과, `js/audio.js` 소리, `js/textures.js` 벽 그림과 간판

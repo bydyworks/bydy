@@ -83,6 +83,9 @@
     goal: 'seek', hide: 'n w n x n r b', mates: 'n r n x r b w n r x n b g r', waves: ['', 'plumb@plaza w@top n@lot x@street n@plaza n@deck'].map(q => q ? w(q) : []) });
   // 돌아온 집 앞(11): 공장을 끝낸 뒤 맑아진 단지를 걸어 현관까지 간다. 싸움은 없다. 순서표에는 넣지 않는다(game.js의 homecoming)
   G.STAGES.push({ name: '맑아진 집 앞', fin: true, open: true, look: { sky: 'day', a: [0.44, 0.5, 0.58], s: [1.35, 1.2, 0.95], lit: 0.05 }, say: '다 껐다… 이제 진짜 집이다.', map: 'home', air: 'school', sky: 'day', amb: [0.52, 0.56, 0.64], sun: [1.2, 1.06, 0.82], dir: [0.5, 0.62, -0.4], fog: 0xc4dbe8, dens: 0.003, lamp: 0, neon: 0.3, glow: 0, waves: [[]] });
+  // 뒷골목 저격(보너스): 옥상에서 골목의 비둘기 24마리를 저격한다(js/snipe.js). 아직 본편 순서에는 없고 첫 화면의 단추로만 들어간다(G.TRY)
+  G.STAGES.push({ name: '뒷골목 저격', special: true, snipe: true, map: 'back', air: 'alley', sky: 'night', amb: [0.24, 0.24, 0.34], sun: [0.16, 0.19, 0.34], dir: [0.3, 0.8, 0.4], fog: 0x23243a, dens: 0.008, lamp: 0.85, neon: 1.4, glow: 0.08, waves: [[]] });
+  G.TRY = [12];
   // 공개 주소인가. 시험판에만 둘 것이 생기면 이것으로 가른다(지금은 없다)
   G.PUB = /github[.-]io/.test(location.hostname);
   G.ORDER = location.hash === '#town' ? [1, 2, 3, 4] : [8, 7, 1, 10, 5, 0, 2, 9, 3, 4]; G.no = i => G.STAGES[i].special ? 0 : G.ORDER.filter(k => !G.STAGES[k].special).indexOf(i) + 1;   // 화면에 보이는 단계 번호. 특별 단계는 0

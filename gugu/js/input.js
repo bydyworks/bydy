@@ -2,11 +2,11 @@
 (() => {
   'use strict';
   const G = window.GUGU, $ = id => document.getElementById(id), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  const I = G.input = { f: 0, s: 0, fire: false, jump: false, melee: false, meleeOn: false, mash: false, bomb: false, spk: false, dyaw: 0, dpitch: 0, touch: matchMedia('(pointer: coarse)').matches, slow: 1, sens: 1, invert: false, auto: true, free: false, keys: Object.create(null), level: false };
+  const I = G.input = { f: 0, s: 0, fire: false, jump: false, melee: false, meleeOn: false, mash: false, bomb: false, spk: false, dyaw: 0, dpitch: 0, touch: matchMedia('(pointer: coarse)').matches, slow: 1, sens: 1, invert: false, auto: true, free: false, keys: Object.create(null), level: false, snipe: false, trig: 0, zoom: -1, rad: 0.002, kz: 1 };
   if (I.touch) document.body.classList.add('touch');
   const K = I.keys; let mouseFire = false, mouseMop = false, edge = 0, move = null; const looks = new Map(), fires = new Set();
   const knob = $('knob'), stick = $('stick'), fire = $('fire'), pad = $('pad'), dot = pad.firstChild; let px = 0, py = 0, pw = '';
-  I.reset = () => { for (const k in K) K[k] = false; mouseFire = mouseMop = I.meleeOn = false; tapOnce = false; edge = 0; move = null; looks.clear(); fires.clear(); I.jump = false; I.melee = false; I.bomb = I.spk = false; I.touchF = I.touchS = 0; for (const b of ['fire', 'jump', 'mop', 'swap', 'gunB', 'bomb', 'spk']) $(b).classList.remove('on'); knob.style.transform = ''; stick.style.cssText = ''; };
+  I.reset = () => { for (const k in K) K[k] = false; mouseFire = mouseMop = I.meleeOn = false; tapOnce = false; edge = 0; move = null; looks.clear(); fires.clear(); I.jump = false; I.melee = false; I.bomb = I.spk = false; I.trig = 0; I.zoom = -1; I.touchF = I.touchS = 0; for (const b of ['fire', 'jump', 'mop', 'swap', 'gunB', 'bomb', 'spk']) $(b).classList.remove('on'); knob.style.transform = ''; stick.style.cssText = ''; };
   I.touchF = I.touchS = 0; I.shot = () => { tapFire = 0; };
   // 화면 돌리기 표시(#pad): 손가락을 미는 동안 가운데 동그라미가 그쪽으로 쏠렸다가 돌아온다. 누르는 단추가 아니라 미는 자리라서, 오른쪽 어디를 밀어도 똑같이 움직인다
   function padStep(dt) { const k = Math.exp(-7 * dt), v = [...looks.values()].some(o => o.slid || !o.act && (!o.fire || o.moved >= 4)) ? 'on' : ''; px *= k; py *= k; if (Math.abs(px) < 0.3) px = 0; if (Math.abs(py) < 0.3) py = 0; const q = px.toFixed(1) + 'px,' + py.toFixed(1) + 'px'; if (q !== pw) { pw = q; dot.style.transform = 'translate(' + q + ')'; } if (pad.className !== v) pad.className = v; }
@@ -17,7 +17,7 @@
     const now = performance.now(); let btn = now < tapFire || tapOnce; tapOnce = false; for (const id of fires) { const o = looks.get(id); if (!I.auto || !o || !o.slid && now - o.t0 > HOLD) btn = true; }
     for (const o of looks.values()) if (o.act && o.act !== 'swap' && o.act !== 'rack' && !o.did && !o.slid && (o.n = (o.n || 0) + 1) > 3 && now - o.b0 > PRESS) press(o);   // n: 화면이 버벅여도 밀기를 먼저 알아채게
     I.fire = mouseFire || !!K.KeyF || btn; I.meleeOn = I.mash && (mouseMop || !!K.KeyV || !!K.KeyE || [...looks.values()].some(mashing));
-    I.dyaw += ((K.ArrowLeft ? 1 : 0) - (K.ArrowRight ? 1 : 0) - edge) * 2.4 * dt; I.dpitch += ((K.ArrowUp ? 1 : 0) - (K.ArrowDown ? 1 : 0)) * 1.6 * dt;
+    I.dyaw += ((K.ArrowLeft ? 1 : 0) - (K.ArrowRight ? 1 : 0) - edge) * 2.4 * dt * I.kz; I.dpitch += ((K.ArrowUp ? 1 : 0) - (K.ArrowDown ? 1 : 0)) * 1.6 * dt * I.kz;
   };
   // ----- 터치 -----
   const wrap = $('wrap'), LOOK = 0.007; let tapT = 0, tapFire = 0, tapOnce = false;   // tapOnce: 화면이 버벅여 그 짧은 틈을 놓쳐도 톡 친 한 발은 나간다
@@ -26,7 +26,13 @@
   // mash: 구구 소굴에서는 대걸레를 누르고 있는 동안 계속 휘두른다. 누른 채 밀면 시선도 돈다
   const mashing = o => I.mash && o.act === 'mop';
   function press(o) { o.did = true; if (o.act === 'jump') I.jump = true; else if (o.act === 'mop') I.melee = true; else if (o.act === 'bomb') I.bomb = true; else if (o.act === 'spk') I.spk = true; else if (o.act === 'rack') G.setWeapon(o.w); else G.nextWeapon(); }
+  // 저격(snipe.js): 화면의 한 점이 눈앞의 한 점이 되게 맞춘다. 천천히 밀면 머리 하나를 고르고, 빨리 밀면 골목 끝까지 간다. 머리 위에서는 느려진다(I.slow)
+  function aim(t, o) {
+    const now = performance.now(), dx = t.clientX - o.x, dy = t.clientY - o.y, v = Math.hypot(dx, dy) / Math.max(4, now - o.t); o.x = t.clientX; o.y = t.clientY; o.t = now; o.moved = (o.moved || 0) + Math.abs(dx) + Math.abs(dy);
+    let k = clamp((v - 0.2) / 1.3, 0, 1); k = k * k * (3 - 2 * k); const g = I.rad * I.sens * (1.1 + 2.3 * k) * (v > 1 ? 1 : I.slow); px = clamp(px + dx, -24, 24); py = clamp(py + dy, -24, 24); I.dyaw -= dx * g; I.dpitch -= dy * g * (I.invert ? -1 : 1);
+  }
   function look(t, o, onFire) {
+    if (I.snipe) return aim(t, o);
     if (o.act && !o.slid && !mashing(o)) { if (Math.hypot(t.clientX - o.x0, t.clientY - o.y0) < SLIP) return; o.slid = true; o.el.classList.remove('on'); }
     if (onFire && I.auto) { if (!o.slid && Math.hypot(t.clientX - o.x0, t.clientY - o.y0) < 6) return; o.slid = true; onFire = false; }
     const now = performance.now(), dx = t.clientX - o.x, dy = t.clientY - o.y, v = Math.hypot(dx, dy) / Math.max(4, now - o.t);
@@ -43,6 +49,8 @@
     if (move && !live.has(move.id)) stickEnd(); for (const id of looks.keys()) if (!live.has(id)) looks.delete(id); for (const id of fires) if (!live.has(id)) fires.delete(id);
     for (const t of e.changedTouches) {
       const el = t.target.closest ? t.target.closest('button') : null, o = { x: t.clientX, y: t.clientY, t: performance.now(), x0: t.clientX, y0: t.clientY, b0: performance.now(), e0: e.timeStamp };   // e0: 손가락이 닿은 진짜 때. 화면이 버벅여도 톡과 누르기를 안 헷갈린다
+      // 저격: 발사 단추는 닿자마자 쏘고 시선을 안 건드린다. 망원경 칸 말고는 어디를 밀어도 시선이다
+      if (I.snipe) { if (el === fire) { fires.add(t.identifier); fire.classList.add('on'); I.trig = 1; } else if (el && el.dataset.z) I.zoom = +el.dataset.z; else looks.set(t.identifier, o); continue; }
       if (el === fire) { fires.add(t.identifier); if (!I.auto) tapOnce = true; looks.set(t.identifier, { ...o, fire: true, t0: o.t }); fire.classList.add('on'); }
       else if (el && (el.id === 'jump' || el.id === 'mop' || el.id === 'swap' || el.id === 'bomb' || el.id === 'spk')) { el.classList.add('on'); looks.set(t.identifier, { ...o, act: el.id, el }); }
       else if (el && el.id === 'gunB') { el.classList.add('on'); looks.set(t.identifier, { ...o, act: 'swap', el }); }
@@ -76,18 +84,21 @@
   // ----- 마우스 -----
   const locked = () => document.pointerLockElement === $('view'); let lx = 0, ly = 0;
   addEventListener('mousemove', e => {
-    if (!G.playing || I.touch) { lx = e.clientX; ly = e.clientY; return; } const k = (locked() ? 0.0024 : 0.004) * I.sens, dx = locked() ? e.movementX : e.clientX - lx, dy = locked() ? e.movementY : e.clientY - ly; lx = e.clientX; ly = e.clientY;
+    if (!G.playing || I.touch) { lx = e.clientX; ly = e.clientY; return; } const k = (locked() ? 0.0024 : 0.004) * I.sens * I.kz * (I.snipe ? I.slow : 1), dx = locked() ? e.movementX : e.clientX - lx, dy = locked() ? e.movementY : e.clientY - ly; lx = e.clientX; ly = e.clientY;
     I.dyaw -= dx * k; I.dpitch -= dy * k * (I.invert ? -1 : 1); const m = innerWidth * 0.08; edge = locked() ? 0 : e.clientX < m ? -1 : e.clientX > innerWidth - m ? 1 : 0;
   });
-  addEventListener('mousedown', e => { if (G.playing && !I.touch && e.button === 2) I.melee = mouseMop = true; if (G.playing && !I.touch && e.button === 0 && !e.target.closest('.ui')) { const g = e.target.closest('[data-w]'); if (g) return G.setWeapon(+g.dataset.w); mouseFire = true; lx = e.clientX; ly = e.clientY; } });
+  addEventListener('mousedown', e => {
+    if (I.snipe && G.playing && !I.touch) { if (e.target.closest('.ui')) return; const z = e.target.closest('[data-z]'); if (z) return G.snipe.cell(+z.dataset.z); if (e.button === 2) return G.snipe.flip(); if (e.button === 0) { I.trig = 1; lx = e.clientX; ly = e.clientY; } return; }
+    if (G.playing && !I.touch && e.button === 2) I.melee = mouseMop = true; if (G.playing && !I.touch && e.button === 0 && !e.target.closest('.ui')) { const g = e.target.closest('[data-w]'); if (g) return G.setWeapon(+g.dataset.w); mouseFire = true; lx = e.clientX; ly = e.clientY; } });
   addEventListener('mouseup', e => { if (e.button === 2) mouseMop = false; else mouseFire = false; }); document.addEventListener('mouseleave', () => { edge = 0; });
-  addEventListener('wheel', e => { if (G.playing) G.nextWeapon(e.deltaY < 0 ? -1 : 1); }, { passive: true });
+  addEventListener('wheel', e => { if (G.playing && I.snipe) return G.snipe.step(e.deltaY < 0 ? 1 : -1); if (G.playing) G.nextWeapon(e.deltaY < 0 ? -1 : 1); }, { passive: true });
   addEventListener('contextmenu', e => e.preventDefault());
   // ----- 키보드 -----
   addEventListener('keydown', e => {
     if (e.code === 'Escape' && G.playing) return G.pause(); if (/^(Space|Arrow)/.test(e.code) && (G.playing || !(e.target.closest && e.target.closest('button')))) e.preventDefault(); if (e.repeat) return;
     if (!G.playing) { const b = e.target.closest && e.target.closest('button'); if (b && b.id !== 'go') return; if (e.code === 'Enter' || e.code === 'Space') G.inStory() ? G.page() : G.go(); return; }
-    K[e.code] = true; if (e.code === 'Space') I.jump = true; if (e.code === 'KeyV' || e.code === 'KeyE') I.melee = true; if (e.code === 'Tab' || e.code === 'KeyM') { e.preventDefault(); G.toggleMap(); } if (e.code === 'KeyQ') G.nextWeapon(); if (e.code === 'KeyG') I.bomb = true; if (e.code === 'KeyR') I.spk = true; if (e.code === 'KeyN') G.skipLearn(); if (e.code === 'Home') I.level = true; if (e.code === 'KeyP') G.pause();
+    K[e.code] = true; if (I.snipe) { const z = /^Digit([1-3])$/.exec(e.code); if (z) G.snipe.zoom(+z[1] - 1); else if (e.code === 'KeyQ') G.snipe.cycle(); else if (e.code === 'Space' || e.code === 'KeyF') I.trig = 1; else if (e.code === 'KeyP') G.pause(); else if (e.code === 'Tab') e.preventDefault(); return; }
+    if (e.code === 'Space') I.jump = true; if (e.code === 'KeyV' || e.code === 'KeyE') I.melee = true; if (e.code === 'Tab' || e.code === 'KeyM') { e.preventDefault(); G.toggleMap(); } if (e.code === 'KeyQ') G.nextWeapon(); if (e.code === 'KeyG') I.bomb = true; if (e.code === 'KeyR') I.spk = true; if (e.code === 'KeyN') G.skipLearn(); if (e.code === 'Home') I.level = true; if (e.code === 'KeyP') G.pause();
     const n = /^Digit([1-7])$/.exec(e.code); if (n) G.setWeapon(+n[1] - 1);
   });
   addEventListener('keyup', e => { K[e.code] = false; });

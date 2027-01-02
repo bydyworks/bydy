@@ -170,9 +170,27 @@
     try { A.play(n, ...a); } finally { out = sfx; } if (g) setTimeout(() => g.disconnect(), 4000);
   };
 
+  // ---------- 뒷골목 저격(assets/snd/snipe.js, 굽는 법은 tools/snipe_snd.py) ----------
+  // 골목 끝에서 맞혀도 코앞처럼 또렷해야 하므로 거리로 줄이지 않고 좌우로만 가른다. 높이를 제멋대로 바꾸지도 않는다: 연속 헤드킬은 도레미파까지만 오른다(더 올리면 얇아져 덜 묵직하다)
+  const STEP = [0, 2, 4, 5], OLD = { shot: 'pump', bolt: 'rack', hit: 'crit', body: 'slap', miss: 'splat', all: 'win', coo: 'coo', in: 'click', out: 'click' };
+  function sn(k, v = 1, p = 1, dl = 0, pan = 0, to = pan) {
+    const b = pickN(k, bank.snipe[k]), s = C.createBufferSource(), g = C.createGain(), t = C.currentTime + dl; if (b.on === undefined) { const x = b.getChannelData(0); let m = 0, i = 0; for (const q of x) m = Math.max(m, Math.abs(q)); while (i < x.length && Math.abs(x[i]) < m * 0.04) i++; b.on = Math.max(0, i / b.sampleRate - 0.0015); }   // mp3 앞에 붙는 빈틈을 건너뛰어 누르자마자 난다
+    s.buffer = b; s.playbackRate.value = p; g.gain.value = v; s.connect(g); if (pan !== 0 && C.createStereoPanner) { const q = C.createStereoPanner(); q.pan.setValueAtTime(pan, t); if (to !== pan) q.pan.linearRampToValueAtTime(to, t + 1.2); g.connect(q).connect(sfx); } else g.connect(sfx); s.start(t, b.on);
+  }
+  const SN = {
+    shot: () => { duck(0.5, 0.16); sn('shot', 1, 0.985 + R() * 0.03); }, bolt: () => sn('bolt'), in: () => sn('in'), out: () => sn('out'), miss: o => sn('miss', o.v || 1, 0.94 + R() * 0.12, 0, o.pan), coo: o => sn('coo', 1, 0.95 + R() * 0.15, 0.12, o.pan),
+    // 머리: 딱! 하고 나서 치이익, 그리고 날갯짓이 옆으로 멀어진다
+    hit: o => { const i = Math.min((o.k || 1) - 1, 3), a = o.pan || 0.001, up = 2 ** (STEP[i] / 12); duck(0.22, 0.42); sn('hit', 1, up); sn('hiss', 1, 1 + 0.02 * i, 0.07, a * 0.7); sn('wings', 1, 0.97 + R() * 0.1, 0.16, a, a < 0 ? -0.9 : 0.9); if (!o.last && R() < 0.35) sn('coo', 1, 0.95 + R() * 0.25, 0.8, a); },
+    body: o => { sn('body', 1, 0.95 + R() * 0.1, 0, o.pan); }, all: () => { duck(0.05, 2.6); sn('all'); }, load: () => { sn('bolt', 1.3, 0.94, 0.5); sn('bolt', 1.3, 1.02, 0.78); },
+  };
+  A.snipe = (n, o = {}) => {
+    if (n === 'load') return void get('snipe').then(() => C && A.on && C.state === 'running' && bank.snipe && SN.load()); if (!C || !A.on || C.state !== 'running') return;
+    try { if (bank.snipe) SN[n](o); else if (OLD[n]) A.play(OLD[n]); } catch (e) { A.err = 'snipe ' + n + ': ' + e; }
+  };
+
   // 배경 음악: 직접 지은 곡. 근음 바로 위 반음과 트라이톤으로 조이고, 상황에 따라 마디마다 층이 쌓인다
   // 0 아무도 못 봄: 낮은 첼로와 심장 같은 북 / 1 들켰다: 짧게 끊는 첼로 / 2 셋 이상: 큰북과 호른 / 3 여섯 이상이나 목숨이 35 밑: 16분음과 높은 현
-  let next = 0, beat = 0, lv = 0, calm = 0; const KEY = [[138, 0], [142, 2], [134, -2], [146, 3], [150, 1], [152, 4], [140, 1], [148, -1], [132, 5], [144, -2], [136, 2], [138, 0]], _ = null;   // 단계별 빠르기와 근음(D에서 반음)
+  let next = 0, beat = 0, lv = 0, calm = 0; const KEY = [[138, 0], [142, 2], [134, -2], [146, 3], [150, 1], [152, 4], [140, 1], [148, -1], [132, 5], [144, -2], [136, 2], [138, 0], [124, -3]], _ = null;   // 단계별 빠르기와 근음(D에서 반음)
   const RIFF = [[0, _, 0, 0, _, 1, 0, _, 0, 0, _, 6, _, 5, 1, _], [0, _, 0, 0, _, 1, 0, _, 3, _, 4, _, 5, _, 6, 6], [0, 0, _, 0, 0, _, 3, _, 1, 1, _, 1, 0, _, 6, 5], [0, 0, _, 0, 0, _, 1, _, 8, _, 6, _, 5, _, 1, _]], FORM = [0, 0, 0, 1, 0, 0, 0, 1, 2, 2, 2, 3, 2, 2, 3, 1];
   const KICK = { 0: 1, 3: 1, 6: 1, 8: 1, 11: 1 }, key = () => KEY[G.S && G.S.stage || 0] || KEY[0], root = () => 73.42 * 2 ** ((key()[1] + (A.boss ? 1 : 0)) / 12);
   A.level = () => lv;
