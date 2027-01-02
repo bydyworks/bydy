@@ -301,7 +301,7 @@
   gx.px = () => gx.on ? LEVEL[gx.lv].px : 0;
   function skins(only, wait) {
     const L = G.MAPS[MAP].group.children.filter(o => o.userData.lm && !(only && o.userData.hi && !only.includes(o.userData.tex))).map(o => [o, worldMat(o.userData.tex, o.userData.glass, o.userData.lm)]);
-    const put = () => { for (const [o, m] of L) { if (o.userData.hi) o.userData.hi.dispose(); o.userData.hi = m; o.userData.lo ||= o.material; if (gx.on) o.material = m; } }; if (!wait) return put(); return [L.map(([o, m]) => Object.create(o, { material: { value: m } })), put];
+    const map = MAP, put = () => { for (const [o, m] of L) { if (o.userData.hi) o.userData.hi.dispose(); o.userData.hi = m; o.userData.lo ||= o.material; if (gx.on && MAP === map) o.material = m; } }; if (!wait) return put(); return [L.map(([o, m]) => Object.create(o, { material: { value: m } })), put];
   }
   // 고운 그림은 그 지도에 나오는 것만 받는다. 못 받으면 예전 그림을 부드럽게 해서 쓴다
   const got = {}; const one = k => got[k] ||= new Promise(ok => { const s = document.createElement('script'); s.onload = () => { const i = new Image(), q = window.GUGU_T2 && window.GUGU_T2[k]; if (!q) return ok(); i.onload = () => { const c = new T3.CanvasTexture(i); c.wrapS = c.wrapT = T3.RepeatWrapping; c.anisotropy = fine ? 8 : 3; c.colorSpace = T3.NoColorSpace; NEW[k] = c; if (k === 'marble') NEW.white = c; delete window.GUGU_T2[k]; ok(k); }; i.onerror = () => ok(); i.src = q; }; s.onerror = () => { got[k] = null; ok(); }; s.src = 'assets/t2/' + k + '.js'; document.head.append(s); });
@@ -310,7 +310,7 @@
   // 오프닝 뒤에서 바깥을 준비할 때(game.js의 outside)는 넉넉히 기다린다: 검은 화면이면 8초, 엘리베이터에 탔으면 4.5초쯤
   gx.wait = () => new Promise(ok => { let t = 0; const k = setInterval(() => { t += G.hurry() ? 0.045 : 0.025; if (t > 2) { clearInterval(k); ok(); } }, 100); });
   gx.ready = name => Promise.race([gx.fetch(name), new Promise(ok => setTimeout(ok, 2500))]);
-  function late(name) { gx.dressed = gx.fetch(name).then(async k => { k = k && k.filter(Boolean); if (!k || !k.length || !SET[name] || MAP !== name) return; if (k.includes('marble')) k.push('white'); if (k.includes('asphalt')) k.push('cross'); const [L, put] = skins(k, true); await compile(L, cam, scene); if (MAP === name) put(); }); }   // 셰이더가 다 된 뒤에 갈아입힌다(하는 도중에 멈칫하지 않게)
+  function late(name) { gx.dressed = gx.fetch(name).then(async k => { k = k && k.filter(Boolean); if (!k || !k.length || !SET[name] || MAP !== name) return; if (k.includes('marble')) k.push('white'); if (k.includes('asphalt')) k.push('cross'); const [L, put] = skins(k, true); await compile(L, cam, scene); put(); }); }   // 셰이더가 다 된 뒤에 갈아입힌다(하는 도중에 멈칫하지 않게)
   gx.enter = st => {
     const want = LOOK[G.MAP] && !gx.dead && gx.lv < LEVEL.length; if (!want) return gx.leave();
     if (gx.on && MAP !== G.MAP) hush(); MAP = G.MAP; const k = { ...LOOK[MAP], ...st.look }, M = G.MAPS[MAP].group;
@@ -332,15 +332,15 @@
   // 내려도 빨라지지 않으면(배터리 절약으로 30번만 그리는 폰) 그림 탓이 아니니 되돌리고 그대로 둔다
   let slow = 0, last = 0, avg = 16, calm = 0, was = 0, keep = false;
   function pace(now) {
-    const d = now - last; last = now; if (keep || d > 250 || d <= 0 || window.GUGU_TIER !== undefined) return; if (!G.playing) { calm = 0; return; } if ((calm += d) < 2500) { avg = d; return; } avg += (d - avg) * 0.03; slow = avg > 23 ? slow + d : Math.max(0, slow - d * 2); if (slow < 2200) return; slow = 0; calm = 0; if (was && avg > was * 0.93 && was < 36) { keep = true; gx.lv--; return G.resize(); } was = avg; gx.lv++; if (gx.lv >= LEVEL.length) gx.leave(); else G.resize();
+    const d = now - last; last = now; if (keep || d > 250 || d <= 0 || window.GUGU_TIER !== undefined) return; if (!G.playing || gx.busy) { calm = slow = 0; return; } if ((calm += d) < 2500) { avg = d; return; } avg += (d - avg) * 0.03; slow = avg > 23 ? slow + d : Math.max(0, slow - d * 2); if (slow < 2200) return; slow = 0; calm = 0; if (was && avg > was * 0.93 && was < 36) { keep = true; gx.lv--; return G.resize(); } was = avg; gx.lv++; if (gx.lv >= LEVEL.length) gx.leave(); else G.resize();
   }
   // 처음 그리는 순간에 셰이더를 한꺼번에 만드느라 화면이 몇 초씩 굳는다. 그래서 불러오는 동안 미리 만든다(되는 기기에서는 뒤에서 만들어 막대와 터치가 멈추지 않는다)
   // 오프닝에서 바깥을 아직 그리지 않을 때 지도와 하늘을 감춘다
   gx.veil = v => { G.MAPS[G.MAP].group.visible = !v; if (dome) dome.visible = !v && gx.on; if (G.sky) G.sky.visible = !v && !gx.on; };
-  gx.dressed = gx.relight = null;
+  gx.dressed = gx.relight = null; gx.busy = false;   // busy: 오프닝 뒤에서 바깥을 준비하는 동안에는 느려도 화질을 안 내린다
   const nap = ms => new Promise(ok => setTimeout(ok, ms)), onto = () => rd.setRenderTarget(gx.on ? main : null);
   async function compile(L, c, s) {
-    onto(); const ms = rd.compile({ traverse: f => L.forEach(f), traverseVisible() {} }, c, s), end = performance.now() + 8000;
+    onto(); const ms = rd.compile({ traverse: f => L.forEach(f), traverseVisible() {} }, c, s), end = performance.now() + 8000; rd.setRenderTarget(null);   // 기다리는 동안 그리는 화면이 작은 도화지로 새지 않게
     for (;;) { for (const m of ms) { const p = rd.properties.get(m).currentProgram; if (!p || p.isReady()) ms.delete(m); } if (!ms.size || performance.now() > end) return; await nap(16); }
   }
   // 그래픽칩이 밀린 일을 끝낼 때까지 기다린다. 화면은 붙잡지 않는다
@@ -355,7 +355,7 @@
     let n = 0, k = 0, many = 2; const end = performance.now() + 15000; for (const [o, c, put] of all) {
       n++; if (performance.now() > end) break; if (!o.parent) continue; const m = o.material, p = rd.properties.get(m).currentProgram, q = m.uniforms && m.uniforms.map && m.uniforms.map.value || m.map, id = (p ? p.id : m.uuid) + '|' + m.side + m.blending + m.transparent + (q ? q.uuid : ''); if (seen.has(id)) continue; seen.add(id);
       const v = o.visible, f = o.frustumCulled; if (put) put(); o.visible = true; o.frustumCulled = false; tmpS.children = [o]; for (const t of T) { rd.setRenderTarget(t); rd.render(tmpS, c); } tmpS.children = []; o.visible = v; o.frustumCulled = f;
-      if (++k >= many) { const at = performance.now(); await gx.settle(); k = 0; many = performance.now() - at < 12 ? Math.min(16, many * 2) : Math.max(1, many >> 1); step(n / all.length); }
+      if (++k >= many) { rd.setRenderTarget(null); const at = performance.now(); await gx.settle(); k = 0; many = performance.now() - at < 12 ? Math.min(16, many * 2) : Math.max(1, many >> 1); step(n / all.length); }
     }
     for (const t of T) t.dispose(); rd.setRenderTarget(null);
   };

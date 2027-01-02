@@ -1038,7 +1038,8 @@
     if (les) stepLearn(dt, raw); stepTip(dt); stepUp(dt); if (den) stepDen(dt); if (S.air <= 0 && !X.on) return finish('air');
     const st = G.STAGES[S.stage], last = st.waves.length - 1; if (les && !les.op) { X.air(dt, 1); X.haze(P); } if (!les) { X.air(dt, st.fin ? -1 : den ? den.boss ? 1 : 0.55 + 0.45 * den.killed / den.total : S.wave >= last ? 1 : 0.55 + 0.35 * S.wave / Math.max(1, last)); X.haze(P); if (!tip && sayT > 0 && (sayT -= dt) <= 0) say(st.say); } if (sayN > 0 && (sayN -= dt) <= 0) $('say').className = ''; if (Rd.on) Rd.step(dt, !!les); if (X.on) { S.air = Math.max(1, S.air); X.step(raw); return; } if (st.fin) return stepHome(dt); if (S.air <= 0) return finish('air');
     if (Go.on) return Go.step(dt);
-    if (waveT > 0) { waveT -= dt; if (waveT <= 0 && illegal() + pend.length === 0) nextWave(); }
+    if (crowd) { /* 둘째 떼부터의 모양을 아직 받는 중이다 */ }
+    else if (waveT > 0) { waveT -= dt; if (waveT <= 0 && illegal() + pend.length === 0) nextWave(); }
     // 몇 마리 안 남으면 쉴 틈 없이 다음 떼가 온다. 보스 앞에서만 한숨 돌린다
     else if (!den && !les && !G.ROAD && S.wave < last - 1 && S.time > waveAt + 6 && illegal() + pend.length <= PR.over[S.stage]) nextWave();
     // 처음 하는 사람에게 한 번씩 알려 준다
@@ -1113,18 +1114,18 @@
     for (const o of off) o.frustumCulled = true; if (it) it.a.free(); bombOff(); FX.jet(false, eye, fwd, 5, 9);
   }
   // 첫 장면에 나올 것을 불러오는 화면 뒤에서 미리 그려 둔다. 안 그러면 단계가 열리는 순간 몇 초씩 굳는다. lift: 오프닝의 엘리베이터 칸까지
-  const ride = new THREE.PerspectiveCamera(); async function ink(lift, step) {
+  const ride = new THREE.PerspectiveCamera(); let inkA = null; async function ink(lift, step) {
     try {
       let a = null; const x = P.x - Math.sin(P.yaw) * 4, z = P.z - Math.cos(P.yaw) * 4; FX.smoke(x, P.y + 1.4, z, 1); FX.splash(x, P.y + 1.2, z, 0, 0.3, 1, 8, 1); FX.step(0.001); const at = () => view(0); let list = [[scene, cam, false, at], [vs, vc, true, at]];
-      if (lift) { G.gfx.veil(true); Op.show(true); a = new G.Actor('pigeon'); a.mesh.position.set(30, 0, 39); scene.add(a.mesh); list = [[scene, cam, false, () => { cam.position.set(30, EYE, 42.2); cam.rotation.set(0, 0, 0); cam.updateMatrixWorld(); }], list[1]]; } await G.gfx.warm(list, step); view(0); paint(true); await G.gfx.settle(); if (lift) { Op.show(false); a.free(); }
+      if (lift) { G.gfx.veil(true); Op.show(true); a = inkA ||= new G.Actor('pigeon'); a.mesh.position.set(30, 0, 39); scene.add(a.mesh); list = [[scene, cam, false, () => { cam.position.set(30, EYE, 42.2); cam.rotation.set(0, 0, 0); cam.updateMatrixWorld(); }], list[1]]; } await G.gfx.warm(list, step); view(0); paint(true); await G.gfx.settle(); if (lift) { Op.show(false); a.mesh.removeFromParent(); }   // 버리면 셰이더도 함께 버려져서 그대로 둔다
     } catch (e) { G.shaderErrors.push('ink ' + e); } FX.clear();
   }
   // 엘리베이터에 타고 있는 동안 바깥(1단계 지도)을 준비한다: 빛 굽기, 고운 그림, 흡연구역 사람, 셰이더. 그동안 바깥은 그리지 않는다. 다 되면 land가 비고 공동현관 문이 열린다
   let land = null, loadN = 0;
   function outside(i, st) {
-    const n = loadN, here = () => n === loadN; G.gfx.veil(true); ride.copy(cam); ride.rotation.set(0, P.yaw, 0); ride.position.set(P.x, P.y + EYE, P.z); ride.updateMatrixWorld();
+    const n = loadN, here = () => n === loadN; G.gfx.busy = true; G.gfx.veil(true); ride.copy(cam); ride.rotation.set(0, P.yaw, 0); ride.position.set(P.x, P.y + EYE, P.z); ride.updateMatrixWorld();
     G.stageModels(i, null, true)?.then(() => here() && spawnLegal()) ?? spawnLegal(); const dress = Promise.race([G.gfx.dressed, G.gfx.wait()]);
-    return land = (async () => { try { await Promise.all([W.bake(st, () => {}), dress]); propLight(); if (G.gfx.relight) G.gfx.relight(); G.gfx.veil(false); const w = G.gfx.warm([[scene, ride]]); G.gfx.veil(true); await w; await G.gfx.settle(); } catch (e) { G.shaderErrors.push('outside ' + e); } G.gfx.veil(false); land = null; })();
+    return land = (async () => { try { await Promise.all([W.bake(st, () => {}), dress]); propLight(); if (G.gfx.relight) G.gfx.relight(); G.gfx.veil(false); const w = G.gfx.warm([[scene, ride]]); G.gfx.veil(true); await w; await G.gfx.settle(); } catch (e) { G.shaderErrors.push('outside ' + e); } G.gfx.veil(false); G.gfx.busy = false; land = null; })();
   }
   function propLight() { for (const p of props) { if (p.m !== G.MAP) continue; G.lightAt(p.at[0], p.at[1], lit); p.a.u.lit.value.set(lit[0] + 0.1, lit[1] + 0.1, lit[2] + 0.1); if (p.a.u.sunK) p.a.u.sunK.value = G.sunK; if (p.mat) p.mat.color.setRGB(...lit.map(v => Math.min(1.2, v + 0.1))); } }
   // show: 첫 화면(2단계 앞 거리)이나 오프닝에 쓸 때. 1단계를 show로 열면 엘리베이터만 준비해서 바로 타고, 바깥은 outside가 이어서 한다
@@ -1219,15 +1220,16 @@
   let dark = 0; G.hurry = () => dark !== 1; function black() { dark = 1; $('load').classList.add('hidden'); $('overlay').classList.add('hidden'); act = openGo; Op.black(); }
   // 소총과 소화기는 첫 화면 뒤에 받아 만든다
   const addGun = i => { const w = WEAPONS[i], a = guns[i] = new G.Actor(w.id, { view: true }); a.mesh.scale.setScalar(w.scale); a.mesh.frustumCulled = false; a.mesh.visible = false; vs.add(a.mesh); if (!w.can) a.jug = G.tank.onGun(a, w.id); };
+  let crowd = null;   // 1단계에 나올 비둘기를 받는 중. 다 받기 전에는 둘째 떼를 안 부른다(모양이 안 열린 채 나오지 않게)
   let gunP = null; const restGuns = () => gunP ||= G.laterModels().then(() => { addGun(1); addGun(2); });
   function openGo() {
-    dark = 0; Promise.resolve(land).then(() => { oddLoad(); G.stageModels(FIRST); });   // 오프닝을 보는 동안, 바깥 준비가 끝나면 뒤에서 연다
+    dark = 0; const me = crowd = Promise.resolve(land).then(() => { oddLoad(); return Promise.race([G.stageModels(FIRST), new Promise(r => setTimeout(r, 15000))]); }).then(() => { if (crowd === me) crowd = null; });   // 오프닝을 보는 동안, 바깥 준비가 끝나면 뒤에서 연다
     fresh(); noFoe(); for (const q of items) q.a.free(); items = []; hydOff(); bombOff(); spkReset(); les = { i: -1, op: true, go: null, wait: 0, teach: lesson(), to: -1, idle: 9, mute: 0 }; Op.start(openC); eyeY = P.y; ready2();
   }
   $('dark').addEventListener('click', () => G.go());
   // 오프닝이 끝난 그 자리에서 1단계가 시작된다
   function stageGo(skip) {
-    if (land) { mode = 'load'; G.playing = false; G.bar.open(G.STAGES[FIRST].name + ' 준비 중'); G.bar(0, 0.9); return void land.then(() => { $('load').classList.add('hidden'); ready2(); stageGo(skip); }); }   // 바깥이 준비되기 전에 오프닝을 건너뛰었다
+    if (land) { mode = 'load'; G.playing = false; sayN = 0; $('say').className = ''; G.bar.open(G.STAGES[FIRST].name + ' 준비 중'); G.bar(0, 0.9); return void land.then(() => { $('load').classList.add('hidden'); ready2(); stageGo(skip); }); }   // 바깥이 준비되기 전에 오프닝을 건너뛰었다
     const from = les && les.to > 0 ? les.to : 0; opt.op = 3; keep(); learnOff(); noFoe(); H.clear(); fresh(); Object.assign(S, { time: 0, complaints: 0, combo: 0, wave: 0, spitN: 0, spitC: 0 }); quiet = noiseT = waveT = 0; eyeY = P.y; hydStart(); bombReset(); spkReset(); dropReset(G.DROPS[FIRST]); sayT = 0; $('say').className = ''; const more = '뭐야, 한 마리가 아니었어?';
     if (skip) I.reset(); if (lesson() && !(skip && knew())) return startLearn(from, skip ? G.STAGES[FIRST].say : more); if (skip) say(G.STAGES[FIRST].say); wave(true); play('wave'); if (!skip) later(0.7, () => say(more));
   }
@@ -1241,7 +1243,7 @@
       hydBuild(G.MAPS[name]);
     }
     denBuild(G.MAPS.den); trainBuild(G.MAPS.sub); showBuild(); showBuild2(); rollBuild(); G.gear.build(gearC); W.use('town'); foliage(); strange(); cigI = new THREE.InstancedMesh(cigG, new THREE.MeshBasicMaterial({ color: 0xf4f1e6 }), 40); tipI = new THREE.InstancedMesh(tipG, new THREE.MeshBasicMaterial(), 40); cigI.frustumCulled = tipI.frustumCulled = false; scene.add(cigI, tipI); haloInit();
-    const cold = opt.op !== 3, seen = () => { G.loaded = true; $('loadS').textContent = ''; $('retry').classList.add('hidden'); A.load(); }; hudInit(); setup(); if (cold) { G.bar(1); black(); seen(); await new Promise(r => setTimeout(r, 60)); } await loadStage(cold ? FIRST : 0, true); for (const im of ['st5', 'st6']) new Image().src = 'art/' + im + '.webp'; mode = 'title'; ready = true; lockUntil = 0; Promise.resolve(land).then(restGuns).then(G.restModels);
+    const cold = opt.op !== 3, seen = () => { G.ok(); G.loaded = true; $('loadS').textContent = ''; $('retry').classList.add('hidden'); A.load(); }; hudInit(); setup(); if (cold) { G.bar(1); black(); seen(); await new Promise(r => setTimeout(r, 60)); } await loadStage(cold ? FIRST : 0, true); for (const im of ['st5', 'st6']) new Image().src = 'art/' + im + '.webp'; mode = 'title'; ready = true; lockUntil = 0; Promise.resolve(land).then(restGuns).then(G.restModels);
     if (cold) { if (dark === 2) { const f = act; act = null; f(); } return; } seen(); overlay('구구', '', '시작', begin1); lockUntil = 0;   // 처음 온 사람은 제목 대신 검은 화면에서 시작한다
   }
   // 나뭇잎 덩어리와 카페 파라솔
