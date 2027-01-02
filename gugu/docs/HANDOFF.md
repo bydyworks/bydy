@@ -99,7 +99,7 @@
 - **올린 게임이 폰에서 늘 새것으로 열리게:** GitHub Pages는 파일을 10분 동안 기억하라고 알린다. 그래서 공개 주소에서는 `index.html`이 글꼴과 `js/` 파일의 주소 뒤에 올린 때(`document.lastModified`)를 붙여 받고(`GUGU.tag`), 열 때와 다른 앱에서 돌아올 때 더 새로운 `index.html`이 있으면 첫 화면에서만 한 번 새로고침한다. 따로 적거나 올릴 것은 없다. 새 `js/` 파일은 `index.html` 맨 아래 목록에 이름을 넣는다. `lib/`, `assets/`, `art/`는 안 붙으니 같은 이름으로 내용을 바꾸면 10분쯤 예전 것이 나올 수 있다. 확인은 `node tools/tests/fresh.js`.
 - 공개 주소에서 빼는 것은 저장소 맨 위 `_config.yml`의 `exclude`에 있다(작업 문서, 도구, 안 쓰는 옛 그림 st1~st4, `concept`). 게임을 다시 닫으려면 거기에 `- gugu` 한 줄을 넣고 `main`에 합친다.
 - 카톡 미리보기는 `index.html` 맨 위의 og 줄과 `art/og.jpg`(제목 화면에서 물을 맞는 순간). 주소가 바뀌면 og 줄의 주소도 바꾼다.
-- GitHub Pages는 한 달 100GB쯤이 권장 한도다. @@TOTAL@@ 뽀드득처럼 Cloudflare Pages로 옮긴다.
+- GitHub Pages는 한 달 100GB쯤이 권장 한도다. 새로 온 사람 한 명이 모두 6.4MB쯤 받으니(2027-01-02 모델을 줄인 뒤. 전에는 18MB) 1만 5천 명을 넘길 것 같으면 뽀드득처럼 Cloudflare Pages로 옮긴다.
 
 ## 만드는 사람의 뜻
 - 답은 한국어로. 검토가 끝나면 고치고 바로 링크를 업데이트한다.
