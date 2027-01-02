@@ -26,15 +26,18 @@
   // mash: 구구 소굴에서는 대걸레를 누르고 있는 동안 계속 휘두른다. 누른 채 밀면 시선도 돈다
   const mashing = o => I.mash && o.act === 'mop';
   function press(o) { o.did = true; if (o.act === 'jump') I.jump = true; else if (o.act === 'mop') I.melee = true; else if (o.act === 'bomb') I.bomb = true; else if (o.act === 'spk') I.spk = true; else if (o.act === 'rack') G.setWeapon(o.w); else G.nextWeapon(); }
-  function look(t, o, onFire) {
+  // 손가락이 움직이는 데 걸린 시간. 화면이 버벅이면 이벤트가 늦게 한꺼번에 오므로, 받은 때가 아니라 손가락이 움직인 때(timeStamp)로 잰다. 받은 때로 재면 빨리 민 것이 천천히 민 것이 되어 절반쯤만 돈다
+  function pace(o, e) { const d = e.timeStamp - o.e1; o.e1 = e.timeStamp; return Math.max(4, d); }
+  function look(t, o, onFire, e) {
     if (o.act && !o.slid && !mashing(o)) { if (Math.hypot(t.clientX - o.x0, t.clientY - o.y0) < SLIP) return; o.slid = true; o.el.classList.remove('on'); }
     if (onFire && I.auto) { if (!o.slid && Math.hypot(t.clientX - o.x0, t.clientY - o.y0) < 6) return; o.slid = true; onFire = false; }
-    const now = performance.now(), dx = t.clientX - o.x, dy = t.clientY - o.y, v = Math.hypot(dx, dy) / Math.max(4, now - o.t);
-    o.x = t.clientX; o.y = t.clientY; o.t = now; o.moved = (o.moved || 0) + Math.abs(dx) + Math.abs(dy);
+    const dx = t.clientX - o.x, dy = t.clientY - o.y, v = Math.hypot(dx, dy) / pace(o, e);
+    o.x = t.clientX; o.y = t.clientY; o.moved = (o.moved || 0) + Math.abs(dx) + Math.abs(dy); o.ax = (o.ax || 0) + Math.abs(dx); o.ay = (o.ay || 0) + Math.abs(dy);
     if (onFire && o.moved < 4) return;
     let k = clamp((v - 0.25) / 1.25, 0, 1); k = k * k * (3 - 2 * k);
-    const g = LOOK * I.sens * (1 + k) * (onFire ? 0.85 : 1) * (v > 1.2 ? 1 : I.slow);
-    px = clamp(px + dx, -24, 24); if (I.free) py = clamp(py + dy, -24, 24); I.dyaw -= dx * g; I.dpitch -= dy * g * 0.8 * (I.invert ? -1 : 1);
+    // 비둘기 위에서 느려지는 것(I.slow)은 천천히 고를 때만. 옆으로 빨리 훑을 때는 엄지가 그리는 호 때문에 하늘이나 땅으로 새지 않게 위아래를 덜 움직인다(비스듬히 밀거나 천천히 밀면 그대로)
+    const g = LOOK * I.sens * (1 + k) * (onFire ? 0.85 : 1) * (I.slow + (1 - I.slow) * k), up = 1 - k * (1 - clamp((o.ay / (o.ax || 1) - 0.25) / 0.5, 0, 1));
+    px = clamp(px + dx, -24, 24); if (I.free) py = clamp(py + dy, -24, 24); I.dyaw -= dx * g; I.dpitch -= dy * g * 0.8 * up * (I.invert ? -1 : 1);
   }
   wrap.addEventListener('touchstart', e => {
     if (!I.touch) { I.touch = true; document.body.classList.add('touch'); }
@@ -42,7 +45,7 @@
     const live = new Set([...e.touches].map(t => t.identifier));
     if (move && !live.has(move.id)) stickEnd(); for (const id of looks.keys()) if (!live.has(id)) looks.delete(id); for (const id of fires) if (!live.has(id)) fires.delete(id);
     for (const t of e.changedTouches) {
-      const el = t.target.closest ? t.target.closest('button') : null, o = { x: t.clientX, y: t.clientY, t: performance.now(), x0: t.clientX, y0: t.clientY, b0: performance.now(), e0: e.timeStamp };   // e0: 손가락이 닿은 진짜 때. 화면이 버벅여도 톡과 누르기를 안 헷갈린다
+      const el = t.target.closest ? t.target.closest('button') : null, o = { x: t.clientX, y: t.clientY, t: performance.now(), x0: t.clientX, y0: t.clientY, b0: performance.now(), e0: e.timeStamp, e1: e.timeStamp };   // e0: 손가락이 닿은 진짜 때. 화면이 버벅여도 톡과 누르기를 안 헷갈린다
       if (el === fire) { fires.add(t.identifier); if (!I.auto) tapOnce = true; looks.set(t.identifier, { ...o, fire: true, t0: o.t }); fire.classList.add('on'); }
       else if (el && (el.id === 'jump' || el.id === 'mop' || el.id === 'swap' || el.id === 'bomb' || el.id === 'spk')) { el.classList.add('on'); looks.set(t.identifier, { ...o, act: el.id, el }); }
       else if (el && el.id === 'gunB') { el.classList.add('on'); looks.set(t.identifier, { ...o, act: 'swap', el }); }
@@ -61,7 +64,7 @@
         const m = clamp((d / RAD - 0.12) / 0.88, 0, 1) ** 1.2; I.touchS = d ? dx / d * m : 0; I.touchF = d ? -dy / d * m : 0; knob.style.transform = `translate(${dx}px,${dy}px)`;
       } else {
         const o = looks.get(t.identifier); if (o && o.act === 'rack' && !o.slid && !move && o.x0 < innerWidth * 0.45 && Math.hypot(t.clientX - o.x0, t.clientY - o.y0) >= SLIP) { looks.delete(t.identifier); move = { id: t.identifier, x: o.x0, y: o.y0 }; stick.style.left = o.x0 - 58 + 'px'; stick.style.top = o.y0 - 58 + 'px'; stick.style.bottom = 'auto'; }   // 왼쪽에 뜬 총 그림 위에서 밀면 걷기다
-        else if (o) look(t, o, o.fire);
+        else if (o) look(t, o, o.fire, e);
       }
     }
   }, { passive: false });
