@@ -13,7 +13,7 @@
 - 다른 게임의 이름·그림·맵·소리·캐릭터, 실제 상표는 쓰지 않는다.
 
 ## 순서
-단지 앞 → 역까지 가는 길(`road`) → 지하철역(`sub`) → 사무실 → (보너스: 너구리굴(`den`)) → 빌딩숲(`city`) → 먹자골목(`alley`) → 퇴근길 → 아파트 옥상(`roof`) → 담배 공장(`plant`). 순서표는 `js/cast.js`의 `G.ORDER`.
+단지 앞 → 역까지 가는 길(`road`) → 지하철역(`sub`) → 사무실 → (보너스: 구구 소굴(`den`)) → 빌딩숲(`city`) → 먹자골목(`alley`) → 퇴근길 → 아파트 옥상(`roof`) → 담배 공장(`plant`). 순서표는 `js/cast.js`의 `G.ORDER`.
 **맵도 캐릭터다**: 단계마다 구조가 다르고, 고유한 장치가 하나씩 있다. 같은 지도를 두 단계에 쓰지 않는다.
 | 지도 | 구조 | 장치 |
 |---|---|---|
@@ -33,7 +33,7 @@
 
 ## 파일
 - `js/level.js`(동네, 역) `js/level2.js`(빌딩숲, 골목) `js/level3.js`(옥상, 공장) `js/level4.js`(학교) `js/level5.js`(역까지 가는 길, 규칙은 `js/road.js`) 지도(`G.MAPS`): 상자로 짓는다. `FLOW`를 켜면 길찾기가 자동으로 된다. 바닥은 0 이상 2.9 이하, 층을 겹치지 않는다.
-- `js/level9.js`(너구리굴, 규칙은 `js/swarm.js`)
+- `js/level9.js`(구구 소굴, 규칙은 `js/swarm.js`)
 - `js/world.js` 충돌·빛 굽기·길찾기, `js/cast.js` 비둘기·단계·이야기, `js/hazards.js` 연기 공격, `js/game.js` 진행
 - `js/water.js` 총의 투명 물통과 바닥났을 때 떨어지는 물방울
 - `js/models.js` 3D, `js/fx.js` 효과, `js/audio.js` 소리, `js/textures.js` 벽 그림과 간판
@@ -45,7 +45,7 @@
 - `node tools/tests/<이름>.js` 검사(Playwright 필요). 스크린샷은 `tools/tests/out/`
 - `node tools/tests/maps.js home|night|office|den|city|sub|school|alley|roof|plant [x,y,z,yaw ...]` 지도 점검: 길이 다 이어지나, 끼는 곳이 없나, 사진
 - `node tools/tests/learn.js [L|R|P|K|S|H|W]` 튜토리얼을 진짜 터치와 마우스로 끝까지 해 보기(가로, 이미 끝낸 사람이 다시 온 세로, 세로, PC, 건너뛰기, 앞으로 꾹 누른 채 시작하기), `node tools/tests/fresh.js` 새로 올린 뒤 폰에서 예전 파일과 새 파일이 안 섞이나, `node tools/tests/learn3.js [몇 곳]` 튜토리얼 자리 검사(빨리 감기), `node tools/tests/open3.js [몇 판]` 오프닝 속 튜토리얼 검사(어디서 물총을 줍고 어디를 보든 비둘기가 눈앞에 있지 않고, 화면만 돌려도 맞는지), `node tools/tests/pad.js` 화면 돌리기 표시가 다른 단추와 안 겹치나, `node tools/tests/fixes.js` 낭떠러지·다리·보스 길 검사(빨리 감기)
-- `node tools/tests/exit.js [save|play|scene|aim|fit|pc]` 종료 단추와 위아래 시선: 한 번 묻고 첫 화면으로 나가나, 어느 장면에서 나가도 흔적이 없나, 예전 설정이 남은 폰도 위아래가 켜지나, 보너스 바로 가기가 없나, 위의 세 단추가 다른 글과 안 겹치나
+- `node tools/tests/exit.js [save|home|play|scene|aim|fit|pc]` 종료 단추와 위아래 시선: 한 번 묻고 첫 화면으로 나가나, 어느 장면에서 나가도 흔적이 없나, 예전 설정이 남은 폰도 위아래가 켜지나, 첫 화면의 보너스 단추로 들어갔다 나와도 '시작'은 1단계인가, 위의 세 단추가 다른 글과 안 겹치나
 - `node tools/tests/sound.js [fx|mus]` 소리 파일을 다 받나, 모든 소리가 오류 없이 나나, 크기가 넘치지 않나. 녹음은 `out/snd_*.wav`
 - `node tools/tests/water.js [가로x세로] [pc]` 소화전과 물통: 얼마 남았든 채워지나, 채우면 사라져 새 자리에 나오나, 총 위 알림이 뜨나, 바닥나면 찔끔 나오나
 - `node tools/tests/view.js <단계> <이름> "x,z,yaw,pitch;…" [화질]` 어느 단계든 정한 자리에서 그림 찍기
@@ -68,7 +68,7 @@
 - `node tools/tests/gat.js [가로x세로] [몇 가지만: 정규식]` 소나기 기관총과 보너스 단계: 단계마다 주는 충전식 물총, 2단계의 바꾸기 배우기, 보너스에서 기관총으로 바뀌기, 점점 빨라지기, 힘과 물, 소화전, 보너스의 상, 못 깼을 때 다음 단계로
 - `node tools/tests/spk.js` 던지는 스프링클러: 나오는 단계와 자리, 줍기, 던진 자리, 8초 동안 주는 힘, 벽과 낭떠러지, 단추와 R 키
 - `python3 tools/rifle.py`, `python3 tools/gatgun.py` 연발 소총과 소나기 기관총 모양 굽기(bpy가 든 파이썬). 보기는 `node tools/gunsheet.js rifle,gat 1400`
-- `node tools/tests/den.js [가로x세로] [화질] [pic 또는 정규식]` 너구리굴: 문이 차례로 터지나, 대걸레를 누르고 있으면 떼를 쓰나, 물폭탄이 차나, 소화기와 물폭탄이 번갈아 떨어지나, 두목을 끄면 끝나나, 못 깨도 다음 단계로 가나. `pic`은 사진만
+- `node tools/tests/den.js [가로x세로] [화질] [pic 또는 정규식]` 구구 소굴: 문이 차례로 터지나, 대걸레를 누르고 있으면 떼를 쓰나, 물폭탄이 차나, 소화기와 물폭탄이 번갈아 떨어지나, 두목을 끄면 끝나나, 못 깨도 다음 단계로 가나. `pic`은 사진만
 - `node tools/tests/school.js` 큰 공: 물, 대걸레, 몸, 스탠드, 보스가 찬 공, 지도 밖으로 안 나가나
 - `bash tools/tests/bots.sh "ST=1"` 자동 플레이로 난이도 재기
 - `node tools/tests/curve.js` 단계별 난이도를 한 줄로 견주기: 사람처럼 늦게 반응하고 빗나가는 로봇 셋(빠른, 보통, 느린)이 단계마다 체력을 얼마나 잃는지. 단계와 판 수는 `ST=8,7 SK=slow K=6`, 다른 폴더의 게임은 `ROOT=<폴더>`. 로봇은 맵에 나온 새 물총을 주워 다 쓸 때까지 쓴다. `GUN=1`은 연발 소총만, `GUN=3`~`5`는 그 총을 끝없이, `GUN=6`은 소나기 기관총

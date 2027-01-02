@@ -7,7 +7,7 @@
 // PURE=1이면 맵의 새 물총을 주워도 쓰지 않고 그 총만 쓴다(GUN=6 PURE=1: 소나기 기관총만)
 // 아픔: 한 판에 잃은 체력(100이면 한 번 쓰러질 만큼). 중간에 안 쓰러지고 끝까지 재서, 못 깨는 단계도 얼마나 모자란지 보인다
 const fs=require('fs'),path=require('path'),{fork}=require('child_process');
-const ORDER=[8,7,1,10,5,0,2,9,3,4],NAME={5:'너구리굴',8:'단지 앞',7:'역 가는 길',1:'지하철역',10:'사무실',0:'빌딩숲',2:'먹자골목',9:'퇴근길',3:'옥상',4:'공장'},SKILL={
+const ORDER=[8,7,1,10,5,0,2,9,3,4],NAME={5:'구구 소굴',8:'단지 앞',7:'역 가는 길',1:'지하철역',10:'사무실',0:'빌딩숲',2:'먹자골목',9:'퇴근길',3:'옥상',4:'공장'},SKILL={
   // rt 알아채는 시간, turn 돌아보는 빠르기, err 조준 흔들림, dodge 눈앞의 연기를 보고 피할 확률, sp 걷는 빠르기, mop 붙으면 대걸레를 쓸 확률(1초에), near 싸우는 거리, still 쏘는 동안 가만히 서 있는 때
   fast:{rt:.25,turn:5,err:.03,dodge:.85,sp:1,mop:3,near:8,still:0},mid:{rt:.45,turn:2.8,err:.07,dodge:.5,sp:.85,mop:1.2,near:9,still:.5},slow:{rt:.8,turn:1.7,err:.12,dodge:.2,sp:.65,mop:.4,near:10,still:.85}};
 if(!process.send){
