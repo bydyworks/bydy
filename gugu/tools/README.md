@@ -37,11 +37,12 @@
 - `js/world.js` 충돌·빛 굽기·길찾기, `js/cast.js` 비둘기·단계·이야기, `js/hazards.js` 연기 공격, `js/game.js` 진행
 - `js/water.js` 총의 투명 물통과 바닥났을 때 떨어지는 물방울
 - `js/models.js` 3D, `js/fx.js` 효과, `js/audio.js` 소리, `js/textures.js` 벽 그림과 간판
-- `assets/m/<이름>.js` 구운 3D 모델 하나씩(비둘기, 흡연구역 사람 man1~16, 무기, 소화전). 처음에는 1단계에 나오는 것만 받고 나머지는 뒤에서 받는다(`js/models.js`의 `G.stageModels`)
+- `assets/m/<이름>.js` 구운 3D 모델 하나씩(비둘기, 흡연구역 사람 man1~16, 무기, 소화전). `tools/slim.py`로 줄여 둔 것이고 푸는 쪽은 `js/models.js`의 `slim`. 처음에는 비둘기, 기본 물총, 대걸레, 소화전만 받고 나머지는 뒤에서 받는다(`G.stageModels`, `G.restModels`)
 
 ## 도구
 - `python3 tools/font.py` 화면 글자를 바꾼 뒤 꼭 실행
 - `python3 tools/cast.py <GLB 폴더> <이름>` 새 3D 악당 굽기
+- `python3 tools/slim.py [이름 ...]` 구운 모델과 벽 그림 줄이기. 모델을 새로 구운 뒤 꼭 실행(이미 줄인 것은 건너뛴다). `node tools/tests/slim.js <줄이기 전 게임 폴더>`는 모양이 그대로인지 점마다 재 본다
 - `node tools/tests/<이름>.js` 검사(Playwright 필요). 스크린샷은 `tools/tests/out/`
 - `node tools/tests/maps.js home|night|office|den|city|sub|school|alley|roof|plant [x,y,z,yaw ...]` 지도 점검: 길이 다 이어지나, 끼는 곳이 없나, 사진
 - `node tools/tests/learn.js [L|R|P|K|S|H|W]` 튜토리얼을 진짜 터치와 마우스로 끝까지 해 보기(가로, 이미 끝낸 사람이 다시 온 세로, 세로, PC, 건너뛰기, 앞으로 꾹 누른 채 시작하기), `node tools/tests/fresh.js` 새로 올린 뒤 폰에서 예전 파일과 새 파일이 안 섞이나, `node tools/tests/learn3.js [몇 곳]` 튜토리얼 자리 검사(빨리 감기), `node tools/tests/open3.js [몇 판]` 오프닝 속 튜토리얼 검사(어디서 물총을 줍고 어디를 보든 비둘기가 눈앞에 있지 않고, 화면만 돌려도 맞는지), `node tools/tests/pad.js` 화면 돌리기 표시가 다른 단추와 안 겹치나, `node tools/tests/fixes.js` 낭떠러지·다리·보스 길 검사(빨리 감기)
@@ -60,6 +61,7 @@
 - `node tools/tests/rack.js` 총 그림 줄(총이 셋 이상일 때 잠깐 뜨는 것): 그림 위에서 걷기 시작하고 총이 바뀌어도 손을 떼면 멈추는지, 다른 단추와 안 겹치는지, 톡 치면 바뀌는지. 갤럭시 네 크기
 - `PORT=8101 ST=<단계> W=<3~5> K=2 node tools/tests/bot.js` 로봇이 새 물총 하나만으로 단계를 해 본다
 - `node tools/tests/live.js <주소> <이름> <가로x세로> [pc]` 공개 주소를 새 브라우저로 열어 첫 화면, 시험판이 숨었는지, 전체 화면, 1단계, 물총, 받은 양, 오류를 본다. 올리기 전에는 `SITE=<Jekyll로 구운 폴더>`를 주면 그 파일을 공개 주소인 것처럼 연다
+- `node tools/tests/cold.js [A|S|B|Q|F|H|E|O|I]` 처음 온 사람의 첫 1분: 검은 화면까지 받는 양, 준비되기 전에 누르기, 타자마자 건너뛰기, 타는 중 화질 바꾸기, 파일 실패와 멈춤, 막대가 뒤로 안 가나, 아이폰 무음 모드 안내
 - `node tools/tests/loading.js` 느린 인터넷, 파일 실패, 3D를 못 켜는 기기에서도 '불러오는 중'에 갇히지 않나
 - `node tools/tests/boss.js` 단계마다 보스가 나오고, 공격하고, 지면 단계가 끝나나. 소화기 줍기와 버리기
 - `node tools/tests/brain.js [단계 번호...]` 보스가 피하고 이어 치고 빈틈을 보이나, 전자담배 침이 얼굴에 붙나, 감전이 죽이지는 않나
