@@ -120,9 +120,10 @@
     for (let f = 0; f < d.count; f++) { const a = new Float32Array(d.nv * 3); for (let i = 0; i < a.length; i++) a[i] = q[f * a.length + i] * d.scale; frames.push(a); } return { frames, uv, idx: b64(d.idx, Uint16Array) };
   }
   async function unpack(d) {
-    const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = d.tex; }), q = d.v === 2 ? slim(d) : plain(d);
-    const map = new THREE.CanvasTexture(im); map.magFilter = THREE.NearestFilter; map.minFilter = THREE.NearestMipmapLinearFilter; map.colorSpace = THREE.NoColorSpace; map.flipY = false;
-    return wrap({ nv: d.nv, ...q, clips: d.clips, map, mouth: d.mouth, mouths: d.mouths });
+    const pic = async url => { const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; }), map = new THREE.CanvasTexture(im); map.magFilter = THREE.NearestFilter; map.minFilter = THREE.NearestMipmapLinearFilter; map.colorSpace = THREE.NoColorSpace; map.flipY = false; return map; };
+    const map = await pic(d.tex), q = d.v === 2 ? slim(d) : plain(d), m = wrap({ nv: d.nv, ...q, clips: d.clips, map, mouth: d.mouth, mouths: d.mouths });
+    if (d.skins) { Object.assign(m, { heads: d.heads, hr: d.hr, pack: d.pack, skins: { [d.skin0]: map } }); for (const n in d.skins) m.skins[n] = await pic(d.skins[n]); }   // 저격 단계의 비둘기(tools/poses.py): 프레임마다의 머리 자리, 갈아입을 옷
+    return m;
   }
   // 모델은 하나씩 따로 받는다(assets/m/이름.js). 처음에는 1단계에 나오는 것만 받고, 나머지는 첫 화면이 뜬 뒤에 받아 둔다.
   // 멈추거나 실패하면 한 번 더 받아 보고, 그래도 안 되면 대신 쓸 모양으로 게임을 이어 간다
@@ -151,6 +152,8 @@
   const mk = { pigeon: procPigeon, bird: procBird, hydrant: procHydrant, candy: procCandy, mop: procMop, truck: () => assemble([{ g: bx(2, 2.2, 5.2), c: 9, at: [0, 1.2, 0], k: 'a' }], still, [0, 0, 0]), ...procGun }, LATER = ['rifle', 'ext'];
   const open1 = async L => { await Promise.all(L.map(load)); for (const n of L) if (!G.MODELS[n]) G.MODELS[n] = mk[n](); };
   G.loadModels = async () => { G.MODELS = {}; await open1(['pigeon', 'pump', 'hydrant', 'mop', ...(G.STAGES.some(s => s.map === 'town') ? ['truck'] : [])]); for (const n in mk) if (!G.MODELS[n] && !LATER.includes(n)) G.MODELS[n] = mk[n](); };
+  // 이름으로 여는 모델(저격 단계의 비둘기). 못 받으면 김 대리로 대신한다
+  G.openModels = (names, step) => { const L = names.filter(n => !has(n)); let k = 0; return L.length ? need(L, () => step && step(++k / L.length)) : null; };
   let later = null; G.laterModels = () => later ||= open1(LATER);
 
   const VERT = `attribute vec3 posB; uniform float k; uniform vec2 shp; varying vec2 vU; varying vec3 vW,vP; varying float vD; void main(){ vU=uv; vec3 p=mix(position,posB,k); vP=p; float cx=1.-smoothstep(.22,.34,abs(p.x)); p=mix(p,vec3(0.,1.4,0.)+(p-vec3(0.,1.4,0.))*shp.x,smoothstep(1.36,1.44,p.y)*cx); p.xz*=1.+shp.y*exp(-pow((p.y-.95)/.2,2.))*cx; vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; vec4 e=viewMatrix*w; vD=-e.z; gl_Position=projectionMatrix*e; }`;
