@@ -51,8 +51,9 @@
 - `node tools/tests/view.js <단계> <이름> "x,z,yaw,pitch;…" [화질]` 어느 단계든 정한 자리에서 그림 찍기
 - `node tools/tests/gfx.js` 고운 화면을 켜고 끄기, 느릴 때 내려가기, 셰이더 실패, 화질 설정. `node tools/tests/look.js <이름> [화질 칸] [가로x세로] [장면,장면]` 1단계의 정해진 자리에서 같은 장면을 찍는다(전후 비교용)
 - `node tools/tests/day.js [가로x세로] [단계,단계]` 단계마다 연기 속 시작, 대사, 숫자가 다시 차지 않는지
-- `node tools/tests/road.js [가로x세로]` 나아가는 단계: 장막, 뒤따르는 연기, 보스, 역 입구까지. 자리마다 사진을 찍는다
+- `node tools/tests/road.js [가로x세로]` 나아가는 단계: 장막, 뒤따르는 연기, 보스를 끄면 바로 끝나는 것까지. 자리마다 사진을 찍는다
 - `node tools/tests/spin.js`, `night.js [가로x세로]`, `bell.js` 새 맵의 장치: 뺑뺑이, 막차 시계와 환풍구, 비상벨
+- `node tools/tests/peek.js [가로x세로] [pc]` 사무실을 시작하기 직전의 비상벨 비추기: 멈춰 있나, 두 마디를 하나, 제자리로 돌아오나, 건너뛰기, 멈춤
 - `node tools/tests/opening.js [가로x세로] [pc]` 오프닝을 처음부터 1단계까지, 다시 온 사람, 건너뛰기
 - `node tools/tests/goals.js [가로x세로] [pc] [train|seek]` 열차, 숨바꼭질
 - `node tools/tests/home.js [가로x세로]` 끝 장면: 공장 뒤 맑아진 집 앞, 현관, 마지막 결과
