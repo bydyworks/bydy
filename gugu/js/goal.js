@@ -1,5 +1,5 @@
 // 단계마다 다른 할 일. STAGES[].goal이 있으면 물결 대신 이 규칙으로 흐르고, 끝나면 마지막 물결(보스)로 넘어간다
-// train(지하철역): 열차에서 비둘기가 쏟아져 내린다. 열차가 떠나기 전에 승강장의 담배를 모두 끈다
+// train(지하철역): 도착하면 개찰구 앞과 승강장에서 이미 피우고 있다. 그다음 열차마다 비둘기가 쏟아져 내린다. 열차가 떠나기 전에 승강장의 담배를 모두 끈다
 // seek(사무실): 숨어서 피우는 비둘기를 연기와 기침 소리로 찾는다. 화재경보가 다 차면 모두 뛰쳐나온다
 (() => {
   'use strict';
@@ -16,12 +16,14 @@
   const make = k => { const id = k.replace('!', ''), T = G.TYPES[id]; if (k[0] === '!' && !seen[id]) { seen[id] = 1; c.card(T.name, T.tip); } return id; };
 
   // ---------- 열차 ----------
-  const STAY = [36, 42, 48], GAP = 2.6, DOORS = [12, 21, 30, 39]; let n = 0, phase = '', queue = [], qt = 0, lost = 0, k = 0;
+  const STAY = [46, 50, 54], GAP = 2.6, DOORS = [12, 21, 30, 39], HALL = [[24.5, 30.2, 'n'], [30.4, 30.9, 'n'], [20, 30.9, 'r'], [32, 21, 'n'], [21.5, 22.6, 'n'], [15, 21, 'n']]; let n = 0, phase = '', queue = [], qt = 0, lost = 0, k = 0;
   X.DOORS = DOORS;
   const riders = () => c.all().filter(e => e.ride && e.st !== 'dead' && !e.gone);
   function trainStart() {
-    n = 0; lost = 0; queue = []; phase = 'wait'; t = 3.4; c.train.hold();
-    for (const [z, id] of [['plaza', 'n'], ['street', 'n'], ['plaza', 'r'], ['plaza', 'n']]) c.spawn(z, id).ride = true; hud('열차 ' + (n + 1) + '/' + st.trains.length, 0, '');
+    n = 0; lost = 0; queue = []; phase = 'wait'; t = 10; c.train.hold();
+    // 먼저 와 있던 비둘기들. 잠깐 피우다가 하나씩 알아챈다(nt가 0.6이 되면)
+    HALL.forEach(([x, z, id], i) => Object.assign(c.spawn('plaza', id), { x, z, y: G.world.floorAt(x, z), home: [x, z], yaw: R() * 6.3, nt: -0.9 - i * 0.6, ride: true }));
+    hud('열차 ' + (n + 1) + '/' + st.trains.length, 0, '');
   }
   function out() {
     const id = make(queue.shift()), x = DOORS[k++ % 4] + (R() - 0.5) * 0.8, e = c.spawn('plaza', id), y = G.TRAIN.y; Object.assign(e, { x, z: G.TRAIN.edge + 0.35, y: y + 0.02, home: [clamp(x + (R() - 0.5) * 8, 9, 43), 21 + R() * 4], vz: 6, vx: (R() - 0.5) * 3, yaw: 0, alert: true, cool: 1 + R() * 1.6, ride: true }); e.a.mesh.position.set(x, y, e.z);
@@ -29,7 +31,7 @@
   }
   function trainStep(dt) {
     t -= dt; const N = st.trains.length, left = riders().length + queue.length;
-    if (phase === 'wait') { if (t < 0) { phase = 'come'; c.train.call(); c.toast(n ? '다음 열차가 들어온다!' : '열차가 들어온다!', 'bad', 1.8); } }
+    if (phase === 'wait') { if (!n && left < 3) t = Math.min(t, 1.2); if (t < 0) { phase = 'come'; c.train.call(); c.toast(n ? '다음 열차가 들어온다!' : '열차가 들어온다!', 'bad', 1.8); } }
     else if (phase === 'come') { if (c.train.stopped()) { phase = 'stop'; t = STAY[n]; queue = st.trains[n].split(' '); qt = 0.5; k = R() * 4 | 0; c.wave(n); c.play('chime'); if (!n) c.toast('떠나기 전에 모두 꺼라!', 'bad', 2.6); } }
     else if (phase === 'stop') {
       if (queue.length && (qt -= dt) < 0 && c.count() < 12) { qt = 0.32; out(); }

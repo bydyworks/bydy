@@ -20,7 +20,7 @@
 
   // ---------- 화면 ----------
   const canvas = $('view'), rd = (() => { try { return new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); } catch (e) { G.fail('이 브라우저에서 3D 화면을 켤 수 없습니다. 크롬이나 사파리에서 열어 주세요'); throw e; } })();
-  const Go = G.goal, Op = G.open, Sw = G.swarm, rng = w => w.range, ammo = w => single(w) ? S.left[WEAPONS.indexOf(w)] : S.water, chief = T => !!T.line; let badShader = false; G.shaderErrors = [];
+  const Go = G.goal, Gr = G.gear, Op = G.open, Sw = G.swarm, rng = w => w.range, ammo = w => single(w) ? S.left[WEAPONS.indexOf(w)] : S.water, chief = T => !!T.line; let badShader = false; G.shaderErrors = [];
   rd.debug.onShaderError = (gl, pr, vsh, fsh) => { const src = gl.getShaderSource(fsh) || ''; G.shaderErrors.push([gl.getProgramInfoLog(pr), gl.getShaderInfoLog(vsh), gl.getShaderInfoLog(fsh)].join(' ').trim()); if (G.gfx.on) G.gfx.bad = true; else if (src.includes('lightTex')) badShader = true; console.error(G.shaderErrors.at(-1)); };
   rd.outputColorSpace = THREE.LinearSRGBColorSpace; rd.autoClear = false; THREE.ColorManagement.enabled = false;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(74, 2, 0.06, 160), vs = new THREE.Scene(), vc = new THREE.PerspectiveCamera(58, 2, 0.01, 5);
@@ -124,7 +124,7 @@
     // 옆으로 멘 총의 포구가 실제로 있는 자리. 총만 그리는 카메라와 화각이 달라 화면에서 겹치는 곳으로 맞춘다
     muzzle: g => { const k = Math.tan(baseFov * Math.PI / 360) / Math.tan(vc.fov * Math.PI / 360); g.mesh.updateMatrixWorld(); tmp.copy(g.tip).applyMatrix4(g.mesh.matrixWorld); return new V3().copy(eye).addScaledVector(fwd, -tmp.z).addScaledVector(right, tmp.x * k).addScaledVector(up, tmp.y * k); } };
   // 끝나는 장면(js/end.js)이 쓰는 것들
-  const X = G.end, endC = { P, get decor() { return decor; }, get last() { return G.ORDER.at(-1) === S.stage; }, foes: () => E.filter(e => !e.legal && e.st !== 'dead'), douse: (e, at) => kill(e, e.x - at[0], e.z - at[2], 4, false, false, true), sky: k => setSky(k), bird: (x, y, z, d) => { if (birds.length < 18) bird(x, y, z, d); }, done: () => endC.last && !G.STAGES[S.stage].fin ? homecoming() : finish('clear'), hold: () => { if (!Rd.on || Rd.arrived()) return false; hint('지하철역으로 내려가자'); return true; } };
+  const X = G.end, endC = { P, get decor() { return decor; }, get last() { return G.ORDER.at(-1) === S.stage; }, foes: () => E.filter(e => !e.legal && e.st !== 'dead'), douse: (e, at) => kill(e, e.x - at[0], e.z - at[2], 4, false, false, true), sky: k => setSky(k), bird: (x, y, z, d) => { if (birds.length < 18) bird(x, y, z, d); }, done: () => endC.last && !G.STAGES[S.stage].fin ? homecoming() : finish('clear'), hold: () => { if (!Rd.far()) return false; hint('지하철역으로 내려가자'); return true; } };
   // 나아가는 단계(js/road.js)가 쓰는 것들
   const Rd = G.road, roadC = { P, S, late: () => finish('late'), shed: z => { for (const e of E) if (!e.legal && !e.T.boss && e.st !== 'dead' && e.z > z) { FX.feathers(e.x, e.y + 1, e.z, 0, 0, 6); e.a.free(); e.gone = true; } E = E.filter(e => !e.gone); }, left: () => illegal() + pend.length, toast: (...a) => toast(...a), hint: t => hint(t), breath: v => H.on.breath(v), next: name => { for (const h of hyd) if (!Rd.inside(h.at[2])) h.on = h.run = false; hydT = []; hydLast = null; hydRise(); hydRise(); nextWave(); toast(name, 'info', 2); } };
   // 너구리굴의 떼(js/swarm.js)가 쓰는 것들
@@ -728,7 +728,7 @@
   }
 
   // 새 단계의 장치(gear.js)에 빌려주는 것
-  const gearC = { P, S, play, at: A.at, tell, toast, daze, hurt, shake: v => { shake = Math.max(shake, v); }, foes: () => E.filter(e => !e.legal && e.st !== 'dead' && e.st !== 'drop' && !e.gone), all: () => E, sees: (x, y, z, a, b, c) => { const dx = a - x, dy = b - y, dz = c - z, d = Math.hypot(dx, dy, dz) || 1; return W.ray(x, y, z, dx / d, dy / d, dz / d, d).i < 0; }, bonus: (e, t) => { pop(tmp.set(e.x, e.y + e.h + 0.4, e.z), t, true); }, wash: (x, z, r, a) => { for (const o of H.rings) { const q = o.m.position; if (a ? q.x > a[0] && q.x < a[2] && q.z > a[1] && q.z < a[3] : Math.hypot(q.x - x, q.z - z) < r) o.dead = true; } } };
+  const gearC = { P, S, play, at: A.at, tell, toast, say: t => say(t, true), daze, hurt, shake: v => { shake = Math.max(shake, v); }, foes: () => E.filter(e => !e.legal && e.st !== 'dead' && e.st !== 'drop' && !e.gone), all: () => E, sees: (x, y, z, a, b, c) => { const dx = a - x, dy = b - y, dz = c - z, d = Math.hypot(dx, dy, dz) || 1; return W.ray(x, y, z, dx / d, dy / d, dz / d, d).i < 0; }, bonus: (e, t) => { pop(tmp.set(e.x, e.y + e.h + 0.4, e.z), t, true); }, wash: (x, z, r, a) => { for (const o of H.rings) { const q = o.m.position; if (a ? q.x > a[0] && q.x < a[2] && q.z > a[1] && q.z < a[3] : Math.hypot(q.x - x, q.z - z) < r) o.dead = true; } } };
 
   // ---------- 물폭탄 ----------
   // 맵에 하나씩 나타난다. 주우면 얼마 뒤 떨어진 다른 자리에 다시 생기고, 두 개까지 든다. 던지면 터지며 둘레를 모두 적신다
@@ -897,7 +897,7 @@
     bombReset(); dropReset(G.DROPS[FIRST]); wave(true); play('wave'); card('이제 진짜다!', '연기를 피해라. 깎인 숫자는 다시 차지 않는다'); if (tale) later(0.7, () => say(tale));
   }
   // 오프닝을 건너뛴 손가락이 한 번 더 닿아 튜토리얼까지 넘겨 버리지 않게 잠깐 막는다
-  G.skipLearn = () => { if (tip && G.playing) { opt.sw = true; keep(); return tipOff(); } if (!les || !G.playing) return; if (les.op) Op.end(true); else if (performance.now() - les.t0 > 600) endLearn(); };
+  G.skipLearn = () => { if (Gr.peeking()) { if (G.playing) peekOff(); return; } if (tip && G.playing) { opt.sw = true; keep(); return tipOff(); } if (!les || !G.playing) return; if (les.op) Op.end(true); else if (performance.now() - les.t0 > 600) endLearn(); };
 
   // ---------- 떼가 몰려나오는 단계 ----------
   // 빌딩숲(open)은 길에 직장인이 쏟아지고, 너구리굴(보너스 단계)은 좁은 방의 문에서 떼가 터져 나온다(누가 언제 나오는지는 swarm.js). 너구리굴은 25마리마다 환풍기가 하나씩 돌아 연기가 뭉텅 빠진다
@@ -998,7 +998,14 @@
   // ---------- 매 프레임 ----------
   let handWas = false, lastA = null, stepD = 0, wasG = true, aimW = 'none', smooth = 0, lockE = null;
   function stepBirds(dt) { for (const b of birds) { b.t += dt; b.d += (R() - 0.5) * dt * 2; b.x += Math.sin(b.d) * 5 * dt; b.z += Math.cos(b.d) * 5 * dt; b.y += (2.5 + b.t * 3) * dt; b.a.step(dt); b.a.mesh.position.set(b.x, b.y, b.z); b.a.mesh.rotation.y = b.d; if (b.t > 3.4) { b.a.free(); b.gone = true; } } birds = birds.filter(b => !b.gone); }
+  // 사무실을 시작하기 직전: 비상벨을 비춰 주는 동안(gear.js) 비둘기도 시간도 멈춰 있다. 숨은 비둘기는 눈길이 돌아올 때까지 감춘다
+  function peek(raw) {
+    I.poll(raw); I.dyaw = I.dpitch = 0; I.jump = I.melee = I.bomb = I.spk = false; X.air(0, 0); X.haze(P); view(0); for (const e of E) { if (e.hide && !(e.a.mesh.visible = Gr.peekBack())) continue; if (e.hide) e.a.play('idle'); draw(e, raw); } if (Gr.peekStep(raw, cam)) return peekOff();
+    cam.updateMatrixWorld(); eye.copy(cam.position);
+  }
+  function peekOff() { Gr.peek(false); for (const e of E) e.a.mesh.visible = true; view(0); swapT = 0.14; sayT = sayT && 1.8; toast(G.STAGES[S.stage].name, 'info', 1.6); }
   function update(dt, raw) {
+    if (Gr.peeking()) return peek(raw);
     S.time += dt; S.total += raw; I.poll(raw); if (les && les.op) Op.input(); P.yaw += I.dyaw; if (I.free) P.pitch = clamp(P.pitch + I.dpitch, -1.35, 1.35); else { P.pitch *= Math.exp(-14 * raw); I.level = false; } if (I.level) { I.level = false; smooth = 1; } if (smooth > 0) { P.pitch *= 1 - Math.min(1, raw * 16); smooth -= raw * 5; if (I.dpitch) smooth = 0; } I.dyaw = I.dpitch = 0;
     // 이동: 바닥에서는 빨리 붙고 빨리 멈추고, 공중에서는 살짝만 조절
     const sn = Math.sin(P.yaw), cs = Math.cos(P.yaw), n = Math.max(1, Math.hypot(I.f, I.s)), tx = (-sn * I.f + cs * I.s) / n * SPEED * (stuck ? 0.45 : 1), tz = (-cs * I.f - sn * I.s) / n * SPEED * (stuck ? 0.45 : 1), moving = Math.hypot(tx, tz) > 0.3, k = P.ground ? (moving ? 13 : 11) : 2.4;
@@ -1059,11 +1066,11 @@
     G.shared.time.value += dt;
     if (mode === 'play') update(dt, raw); else if (mode === 'fall') stepFall(raw); else if (mode === 'title' || mode === 'over') { S.time += dt; if (mode === 'over') { X.idle(raw); if (den && den.end && !den.open) denLook(raw); if (birds.length) stepBirds(dt); } const t = now / 1000 * 0.07, home = mode === 'title' && G.MAP === 'city'; cam.fov = baseFov; const [cx, cz, rx, rz, cy, lz] = G.CAM; cam.position.set(cx + Math.sin(t) * rx, cy, cz + Math.cos(t) * rz); cam.lookAt(cx, 1.6, lz); if (mode === 'over' && X.mk < 0) { P.yaw += raw * 0.09; cam.position.set(P.x, eyeY + EYE, P.z); cam.rotation.set(0.04, P.yaw, 0); } if (home) titleCam(dt, now); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); eye.copy(cam.position); for (const e of E) { if (e.st === 'dead') continue; if (e === star) e.puff = 1; else if (home && Math.hypot(e.x - 40, e.z - 14) < 6) { e.a.mesh.visible = false; continue; } e.puff -= dt; if (e.puff < 0) { e.puff = 0.35; e.a.mouth(tmp); FX.smoke(tmp.x, tmp.y, tmp.z, 0.8); } draw(e, dt); } }
     if (mode !== 'pause') { weird(); FX.step(dt); drawCigs(); hud(raw); }
-    skyM.position.copy(cam.position); const gun = mode === 'play' || mode === 'pause' || mode === 'fall'; if (G.gfx.on && G.gfx.render(vs, vc, gun)) return; rd.clear(); rd.render(scene, cam); if (gun) { rd.clearDepth(); rd.render(vs, vc); }
+    skyM.position.copy(cam.position); const gun = (mode === 'play' || mode === 'pause' || mode === 'fall') && !Gr.peeking(); if (G.gfx.on && G.gfx.render(vs, vc, gun)) return; rd.clear(); rd.render(scene, cam); if (gun) { rd.clearDepth(); rd.render(vs, vc); }
   }
 
   // ---------- 단계 ----------
-  function clearAll() { if (les) learnOff(); tipOff(); Ar.clear(); Gd.clear(); FX.clear(); for (const e of E) e.a.free(); for (const b of birds) b.a.free(); H.clear(); for (const i of items) i.a.free(); E = []; birds = []; items = []; for (const c of cans) c.a.free(); cans = []; pend = []; jobs = []; boss = null; $('boss').classList.add('hidden'); }
+  function clearAll() { if (les) learnOff(); tipOff(); Gr.peek(false); Ar.clear(); Gd.clear(); FX.clear(); for (const e of E) e.a.free(); for (const b of birds) b.a.free(); H.clear(); for (const i of items) i.a.free(); E = []; birds = []; items = []; for (const c of cans) c.a.free(); cans = []; pend = []; jobs = []; boss = null; $('boss').classList.add('hidden'); }
   // CAP: 한꺼번에 나와 있는 수. 넘치는 녀석은 줄 서 있다가 자리가 나면 날아온다(폰이 버벅이지 않게)
   const CAP = 12;
   // 새 캐릭터는 혼자 먼저 나와 이름을 알리고, 조금 뒤 나머지가 온다
@@ -1154,7 +1161,7 @@
   let startAt = G.ORDER[0]; const FIRST = G.ORDER[0], gear = s => { S.w = MAIN(s); };
   const restart = s => { const keep = S.owned.map((v, i) => !single(WEAPONS[i]) && v); return async () => { fresh(); if (s !== FIRST) { S.owned = keep; } gear(s); away = false; await loadStage(s); ready2(); }; };
   let away = false; G.leave = () => { if (G.playing) G.pause(); else { away = true; A.pause(true); } }; G.back = () => { if (!document.hidden) away = false; if (mode === 'title' || mode === 'over') A.pause(false); };
-  const ready2 = () => { run(); if (away || document.hidden) G.pause(); };
+  const ready2 = () => { if (G.BELLS) Gr.peek(true); run(); if (away || document.hidden) G.pause(); };
 
   // ---------- 설정 ----------
   const keep = () => { try { localStorage.setItem('gugu3', JSON.stringify(opt)); } catch (e) { /* 저장 못 해도 됨 */ } };

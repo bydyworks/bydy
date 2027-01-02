@@ -1,6 +1,6 @@
 // 앞으로 나아가는 단계(지도에 G.ROAD가 있을 때). 길목마다 연기 장막이 막고, 그 길목의 비둘기를 거의 다 끄면 걷힌다.
-// 뒤에서는 연기 벽이 밀려와서 오래 머물 수 없다. 마지막 장막(역 입구)은 보스를 끄면 걷히고, 입구로 내려가면 끝난다
-// G.ROAD.clock(초)이 있으면 막차 시계 단계다. 길목 장막과 연기 벽이 없고, 다 끄지 않아도 지나갈 수 있다. 비둘기를 끄면 시간이 늘고, 역 앞 보스에 닿으면 시계가 멈춘다
+// 뒤에서는 연기 벽이 밀려와서 오래 머물 수 없다. 역 입구를 막은 보스를 끄면 그 자리에서 단계가 끝난다(DY 결정 2027-01-02: 역까지 걸어가지 않는다)
+// G.ROAD.clock(초)이 있으면 막차 시계 단계다. 길목 장막과 연기 벽이 없고, 다 끄지 않아도 지나갈 수 있다. 비둘기를 끄면 시간이 늘고, 역 앞 보스에 닿으면 시계가 멈춘다. 이 단계는 보스를 끈 뒤 입구로 내려가야 끝난다
 (() => {
   'use strict';
   const G = window.GUGU, T3 = THREE, FX = G.fx, R = Math.random, $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -30,9 +30,10 @@
   function draw() { $('roadS').style.width = (D.clock ? 0 : pct(X.wall)) + '%'; $('roadP').style.left = pct(c.P.z) + '%'; $('roadG').childNodes.forEach((n, i) => n.className = X.open[i] ? 'open' : ''); }
   // 지금 있는 길목의 범위 [앞 z, 뒤 z]. 소화전과 줍는 물건은 이 안에만 나온다
   X.span = () => [X.i < D.gates.length ? D.gates[X.i][0] + 1 : 3, Math.min(X.i ? D.gates[X.i - 1][0] : G.START.z + 3, X.wall) - 1]; X.inside = z => { if (!X.on) return true; const [a, b] = X.span(); return z > a && z < b; };
-  // 다음에 갈 곳: 열린 길목이나 역 입구
-  X.goal = () => { if (!X.on) return null; if (G.end.on) return D.goal; if (D.clock) return X.i < D.gates.length ? [22, 0, D.gates[X.i][0] - 1] : null; const k = D.gates[X.i]; return k && X.open[X.i] ? [(k[1] + k[2]) / 2, 0, k[0] - 1] : null; };
-  X.arrived = () => { const P = c.P; return P.x > D.in[0] && P.x < D.in[1] && P.z < D.in[2]; };
+  // 다음에 갈 곳: 열린 길목. 막차 시계 단계는 보스 뒤의 역 입구도
+  X.goal = () => { if (!X.on) return null; if (G.end.on) return D.clock ? D.goal : null; if (D.clock) return X.i < D.gates.length ? [22, 0, D.gates[X.i][0] - 1] : null; const k = D.gates[X.i]; return k && X.open[X.i] ? [(k[1] + k[2]) / 2, 0, k[0] - 1] : null; };
+  // 보스를 끈 뒤 걸어서 내려가야 끝나는 단계인데 아직 안 내려갔나
+  X.far = () => { if (!X.on || !D.clock) return false; const P = c.P; return !(P.x > D.in[0] && P.x < D.in[1] && P.z < D.in[2]); };
   // 막차 시계
   const say = () => { const s = Math.ceil(X.clock); $('roadZ').textContent = '막차 ' + (s / 60 | 0) + ':' + String(s % 60).padStart(2, '0'); };
   function tick(dt, k, n, end) {
@@ -53,7 +54,7 @@
     if (k && !X.open[X.i] && X.t > 1.5 && left <= LEFT) { X.open[X.i] = true; G.audio.play('fan'); c.toast('길이 열렸다! 앞으로', 'good', 2); for (let i = 0; i < 26; i++) FX.smoke(k[1] + R() * (k[2] - k[1]), R() * 3, k[0] + R() - 0.5, 4, 0.4); }
     if (k && X.open[X.i] && P.z < k[0] - 1.6) { X.i++; X.t = 0; c.next(D.names[X.i]); }
     veils.forEach((v, i) => { const shut = i < n ? !X.open[i] : !end; v.k = clamp(v.k + (shut ? 1 : -1) * dt * 0.9, 0, 1); const near = i === X.i && i < n ? 0.72 + 0.28 * Math.min(1, left / 5) : 1; for (const m of v.m) { m.visible = v.k > 0.01; m.material.uniforms.a.value = v.k * near; }
-      if (shut && P.x > v.a - 0.3 && P.x < v.b + 0.3 && P.z < v.z + 0.75 && P.z > v.z - 1.2) { P.z = v.z + 0.75; P.vz = Math.max(0, P.vz); if (P.vz < 0.1) c.hint(i < n ? '연기 장막! 비둘기를 꺼야 걷힌다' : '보스를 꺼야 들어갈 수 있다'); } });
+      if (shut && P.x > v.a - 0.3 && P.x < v.b + 0.3 && P.z < v.z + 0.75 && P.z > v.z - 1.2) { P.z = v.z + 0.75; P.vz = Math.max(0, P.vz); if (P.vz < 0.1) c.hint(i < n ? '연기 장막! 비둘기를 꺼야 걷힌다' : '보스부터 꺼야 한다'); } });
     // 연기 벽
     if (end) { front.position.z += dt * 9; for (const m of front.children) m.material.uniforms.a.value = Math.max(0, m.material.uniforms.a.value - dt * 0.5); X.wall += dt * 9; }
     else {

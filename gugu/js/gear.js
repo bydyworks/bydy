@@ -23,6 +23,19 @@
     const vt = new T3.CanvasTexture(cv), vm = G.fogMat(new T3.MeshBasicMaterial({ map: vt })); vt.anisotropy = 4; for (const [a, b, d, w] of G.MAPS.night.VENTS) { const k = new T3.Mesh(new T3.PlaneGeometry(w * 2, w * 2).rotateX(-Math.PI / 2), vm); k.position.set(a, b + 0.04, d); G.MAPS.night.group.add(k); }
     o.position.set(x, y, z); m.group.add(o); spin = { o, x, y, z, r, v: 0, n: 0, wet: 0 };
   };
+  // 비상벨 비추기: 사무실을 시작하기 직전에 눈길이 벽의 비상벨로 다가갔다가, 물러나며 천장의 소화 배관을 올려다보고 돌아온다.
+  // 그동안 게임은 멈춰 있고 주인공이 쓸모를 혼잣말한다(DY 요청 2027-01-02). 한 줄: [시각, 벨에서 떨어진 거리, 높이, 고개]. 거리가 없으면 주인공의 눈
+  const PEEK = [[0], [0.5], [1.6, 3.7, 1.8, 0.02], [2.7, 3.7, 1.8, 0.02], [3.6, 8.6, 1.5, 0.3], [5.2, 8.6, 1.5, 0.3], [6.2]], BELL = 2, SAY = [[0.7, '저기 비상벨이 있네.'], [2.8, '저걸 쏘면 천장에서 물이 쏟아지겠는데?']];
+  let pk = -1; X.peeking = () => pk >= 0; X.peekBack = () => pk > PEEK.at(-2)[0]; X.peek = on => { pk = on ? 0 : -1; if (on) document.body.dataset.peek = ''; else delete document.body.dataset.peek; };
+  // 주인공의 눈에 놓인 카메라를 그 시각의 자리로 옮긴다. 다 끝나면 true
+  X.peekStep = (dt, cam) => {
+    const t0 = pk, b = bells[BELL], eye = [cam.position.z, cam.position.y, cam.rotation.x], at = k => k.length > 1 ? [b.z + k[1], k[2], k[3]] : eye; pk += dt; const i = PEEK.findIndex(k => k[0] > pk); if (i < 0) return true;
+    let k = (pk - PEEK[i - 1][0]) / (PEEK[i][0] - PEEK[i - 1][0]); k = k * k * (3 - 2 * k); const p = at(PEEK[i - 1]), q = at(PEEK[i]), v = p.map((a, n) => a + (q[n] - a) * k), far = Math.min(1, (eye[0] - v[0]) / 6); cam.position.set(cam.position.x + (b.x - cam.position.x) * far, v[1], v[0]); cam.rotation.x = v[2];
+    for (const [t, s] of SAY) if (t0 < t && pk >= t) c.say(s);
+    const w = 0.5 + 0.5 * Math.sin(pk * 7); b.on.color.setHex(0xff6a3a); b.halo.visible = true; b.halo.scale.setScalar(1 + w * 0.22); b.halo.material.opacity = 0.45 + w * 0.55;
+    // 배관에서 물이 몇 방울 샌다
+    if (pk > 2.9 && R() < dt * 16) { const x = b.x + (R() - 0.5) * 9; FX.p(x, 5.2, b.z + 2.2, 0, 0, 0, 1, 0.06, 0.78, 0.93, 1, 0.95, 0, 9); if (R() < 0.35) c.play('plop'); } return false;
+  };
   const arm = () => { for (const b of bells) { b.used = false; b.t = 0; } };
   X.reset = st => { arm(); bellW = -1; const l = Math.hypot(...st.dir); sunD.value.set(...st.dir).divideScalar(l); sunC.value.set(...st.sun); ambC.value.set(...st.amb); if (spin) { spin.v = 0; spin.wet = 0; } };
   // 물줄기가 장치에 닿았나. t: 벽까지의 거리, k: 물의 세기

@@ -55,7 +55,7 @@
     { name: '빌딩숲 점심시간', den: true, open: true, total: 70, boss: 'ward', mobs: ['o1', 'o2', 'o3', 'o4'], card: ['점심시간!', '직장인이 쏟아진다. 줄줄이 꺼라'], say: '점심시간이다! …비둘기들도 점심시간이군.', map: 'city', sky: 'day', amb: [0.52, 0.56, 0.64], sun: [1.15, 1.02, 0.8], dir: [0.38, 0.9, 0.2], fog: 0xb7c4c8, dens: 0.008, lamp: 0, neon: 0.35, glow: 0,
       waves: [''] },
     { name: '출근길 지하철역', say: '콜록! 열차마다 담배를 물고 내리네.', map: 'sub', sky: 'night', amb: [0.37, 0.4, 0.43], sun: [0, 0, 0], dir: [0, 1, 0], fog: 0x4e5a5c, dens: 0.012, lamp: 1, neon: 0.5, glow: 0.12,
-      goal: 'train', trains: ['n r n !x n n', 'n n !b r x n r n', '!g n x n r b n n'], waves: ['', '', '', 'chief@plaza n@street r@lot n@plaza n@top'] },
+      goal: 'train', trains: ['n r n !x n n r n', 'n n !b r x n r n n', '!g n x n r b n n r'], waves: ['', '', '', 'chief@plaza n@street r@lot n@plaza n@top'] },
     { name: '회식하는 먹자골목', say: '고기 냄새보다 담배 냄새가 더 나네.', map: 'alley', sky: 'night', amb: [0.17, 0.17, 0.28], sun: [0.16, 0.2, 0.38], dir: [0.3, 0.8, -0.5], fog: 0x15172e, dens: 0.017, lamp: 1.5, neon: 1.7, glow: 0.4,
       waves: ['!v@plaza x@street n@plaza n@cafe n@top r@lot r@street n@plaza', '!t@top b@street v@lot x@plaza v@deck n@plaza n@street r@cafe t@lot', 'g@top x@plaza x@street v@cafe r@lot r@plaza t@deck n@plaza n@street b@lot', 'boss@plaza x@street n@lot g@top v@plaza n@street r@cafe'] },
     { name: '우리 아파트 옥상', say: '집에 다 왔는데… 위에서 연기가 내려온다.', map: 'roof', sky: 'smog', amb: [0.4, 0.42, 0.36], sun: [0.42, 0.42, 0.3], dir: [0.2, 0.9, 0.3], fog: 0x7d8374, dens: 0.034, lamp: 0.9, neon: 1.2, glow: 0.42, strange: 1,
@@ -91,7 +91,7 @@
   const PRESS = {
     8: { over: 1, hurt: 0.4, wake: 16, sight: 16, quiet: 1.6, fly: 3, dmg: 6, spit: 6 },   // 단지 앞
     7: { over: 0, hurt: 0.36, wake: 18, sight: 18, quiet: 0.9, fly: 4, dmg: 7, spit: 4 },   // 역 가는 길
-    1: { over: 3, hurt: 0.25, wake: 18, sight: 18, quiet: 0.8, fly: 4, dmg: 7, spit: 3.8 },   // 지하철역
+    1: { over: 3, hurt: 0.3, wake: 18, sight: 18, quiet: 0.8, fly: 4, dmg: 7, spit: 3.8 },   // 지하철역
     10: { over: 3, hurt: 0.6, wake: 18, sight: 18, quiet: 0.9, fly: 4, dmg: 7, spit: 3.8 },   // 사무실
     0: { over: 2, hurt: 0.19, wake: 18, sight: 18, quiet: 0.7, fly: 4, dmg: 8, spit: 3.8 },   // 빌딩숲
     2: { over: 4, hurt: 0.3, wake: 22, sight: 18, quiet: 1.2, fly: 3, dmg: 6, spit: 3.6 },   // 먹자골목
