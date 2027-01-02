@@ -8,8 +8,8 @@ p.on('response',async r=>{n++;if(r.status()>=400)errs.push(r.status()+' '+r.url(
 const t0=Date.now();const r=await p.goto(url,{timeout:60000});chk('주소',[r.status(),p.url()],r.status()===200);
 await p.waitForFunction(()=>window.GUGU&&GUGU.dbg&&GUGU.dbg.ready,null,{timeout:120000});first=by;chk('첫 화면까지',{초:(Date.now()-t0)/1000|0,MB:+(first/1e6).toFixed(1),파일:n},true);
 const v0=await p.evaluate(()=>[getComputedStyle(document.querySelector('#dark')).display,innerWidth,innerHeight]);chk('처음 온 사람: 검은 화면',v0,v0[0]==='grid');
-// 보너스 단계(너구리굴)는 사무실 다음에 나오고, 시험용 단추는 공개 주소에 없어야 한다
-const t0v=await p.evaluate(()=>{const o=GUGU.ORDER.map(k=>GUGU.STAGES[k].name);return[GUGU.PUB,!!document.querySelector('#bonB,#bonD'),/스몸비/.test(document.documentElement.innerHTML),o]});chk('보너스 단계는 있고 시험용 단추는 없다',t0v,t0v[0]&&!t0v[1]&&!t0v[2]&&t0v[3].length===10&&t0v[3][4]==='너구리굴');
+// 보너스 단계(구구 소굴)는 사무실 다음에 나오고, 첫 화면에 그 이름을 단 단추가 있어야 한다. 위아래 시선은 처음부터 켜져 있어야 한다
+const t0v=await p.evaluate(()=>{const o=GUGU.ORDER.map(k=>GUGU.STAGES[k].name);return[GUGU.PUB,[...document.querySelectorAll('#acts .bon')].map(e=>e.textContent).join(),/스몸비/.test(document.documentElement.innerHTML),o,GUGU.input.free,!!document.querySelector('#exitB')]});chk('보너스 단계와 그 단추가 있다. 위아래 시선과 종료 단추',t0v,t0v[4]&&t0v[5]&&t0v[0]&&/^구구 소굴/.test(t0v[1])&&!t0v[2]&&t0v[3].length===10&&t0v[3][4]==='구구 소굴');
 const hit=q=>pc?p.click(q,{timeout:60000}):p.locator(q).tap({timeout:60000});await hit('#dark');await p.waitForFunction(()=>GUGU.open.at==='lift',null,{timeout:60000});await p.waitForTimeout(1500);
 const fs=await p.evaluate(()=>[!!document.fullscreenElement,!!document.pointerLockElement,innerWidth,innerHeight]);chk(pc?'마우스 잡힘':'전체 화면',fs,pc?fs[1]:fs[0]);
 await p.screenshot({path:D+'live_'+name+'_1.png',timeout:90000});const skip=()=>pc?p.keyboard.press('KeyN'):hit('#learnX');await skip();

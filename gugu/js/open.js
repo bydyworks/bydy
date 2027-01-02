@@ -87,7 +87,7 @@
       // 문이 열리는 순간 연기가 확 밀려 들어와 화면을 덮는다
       gate(ease(t / 0.5)); stand(P, IN + 0.35 * ease((t - 0.45) / 0.4)); if (on(0.12)) { A.play('burst2'); c.playE(foe, 'puff'); }
       if (t > 0.08 && t < 1.4) for (let i = 0; i < 9; i++) { const w = Math.min(1, t * 2), g = 0.74 + R() * 0.1; FX.p(30 + (R() - 0.5) * 2 * w, 0.15 + R() * 2.1, EXIT - 0.35 + R() * 0.3, (R() - 0.5) * 1.6, 0.15 + (R() - 0.4) * 0.8, 4 + R() * 5, 0.9 + R() * 0.7, 0.6, g, g * 0.99, g * 0.95, 0.75, 1, -0.02, 1.5, 2.4); }
-      E.mk = 0.6 + 0.9 * ease(t / 0.8); if (t > 0.3) c.haze(Math.min(1, (t - 0.3) * 3.5, 2.5 - t * 0.7)); if (on(0.55)) { c.cough(); c.shake(0.7); } if (on(0.75)) c.say('콜록! 콜록! 누가 1층에서 피워?', 2.6);
+      E.mk = 0.6 + 0.9 * ease(t / 0.8); if (t > 0.3) c.haze(Math.min(1, (t - 0.3) * 3.5, 2.5 - t * 0.7)); if (on(0.55)) { c.cough(); c.shake(0.7); } if (on(0.75)) c.say('콜록! 콜록! 누가 아파트 입구에서 피워?', 2.6);
       if (t > 2.3) { gun = c.gun(GUN[0], GUN[1]); go('gun'); A.play('swap'); moved = 0; }
     } else if (X.at === 'gun') {
       E.haze(P); gun.step(dt); if (t > 0.9 && moved < 8) help(touch ? '◀ 왼쪽을 밀어 걷기' : 'W A S D로 걷기'); else help(''); if (Math.hypot(P.x - GUN[0], P.z - GUN[1]) < 1.15) { gun.free(); c.arm(); help(''); if (c.teach()) { go('look'); c.flee(foe, -1); } else go('aim'); c.say('그래, 이걸로 끄면 되겠군.', 2.2); }
@@ -96,6 +96,8 @@
       E.haze(P); if (t > 1.6) help(touch ? '오른쪽을 밀어 겨누면 물이 나간다' : '비둘기를 겨누고 클릭'); if (foe && foe.st === 'smoke' && on(3)) c.playE(foe, 'puff'); c.S.water = Math.max(c.S.water, 60);
     } else if (X.at === 'title') { E.haze(P); }
   };
+  // 게임을 끝내고 첫 화면으로 나갈 때: 어느 장면에 있었든 흔적 없이 걷는다
+  X.quit = () => { for (const k of tm) clearTimeout(k); tm = []; X.homeEnd(); if (!X.at) return; X.at = ''; delete document.body.dataset.op; help(''); $('opT').className = ''; if (gun) gun.free(); gun = foe = null; A.hush(false); A.muffle(false); };
   // 첫 담배가 꺼졌다
   X.killed = e => { if (e !== foe || X.at !== 'aim') return; go('title'); help(''); c.slow(1.5); tm = [setTimeout(slam, 620)]; };
   function slam() { if (X.at !== 'title') return; if (!G.playing) { tm = [setTimeout(slam, 300)]; return; } $('opT').className = 'on'; A.hush(false); A.kick(); A.play('slam'); c.shake(1.4); c.buzz([90, 40, 220]); tm = [setTimeout(end, 2300)]; }

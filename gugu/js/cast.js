@@ -26,7 +26,7 @@
       [1, 1, 1, 0], [0.93, 1, 0.98, 0], [1.03, 1, 1, 0],   // 4 옥상
       [1.02, 1.06, 0.98, 0.03], [0.94, 1, 0.98, 0], [1.12, 1.06, 1.02, 0],   // 5 공장
     ].map(([s, w, h, be], i) => ['p' + (i + 1), { name: '흡연구역 손님', model: 'man' + (i + 1), legal: true, hp: 70, s, shape: [w, h, 1, be], v: 1, run: 1, atk: 'ring', cool: 9, far: 0, keep: 0, wind: 1, pain: 1 }])),
-    // 너구리굴(보너스 단계)의 떼: 대걸레 한 번이면 날아가고 문마다 쏟아져 나온다. d3은 멀리서 꽁초를 던져 총을 쓰게 하고, d4는 세 번 쓸어야 꺼진다
+    // 구구 소굴(보너스 단계)의 떼: 대걸레 한 번이면 날아가고 문마다 쏟아져 나온다. d3은 멀리서 꽁초를 던져 총을 쓰게 하고, d4는 세 번 쓸어야 꺼진다
     d1: { name: '단골', model: 'pigeon', mob: true, hp: 50, s: 0.95, shape: [1, 1, 1, 0], v: 1.6, run: 4.6, atk: 'ring', cool: 3.6, far: 9, keep: 2.6, wind: 0.6, pain: 1 },
     d2: { name: '죽돌이', model: 'youth', mob: true, hp: 40, s: 0.92, shape: [0.88, 1.05, 1, 0], v: 2, run: 5.8, atk: 'puff', cool: 1.8, far: 2.9, keep: 1.6, wind: 0.65, pain: 1 },
     d3: { name: '꽁초꾼', model: 'taxi', mob: true, hp: 60, s: 1, shape: [0.86, 1.1, 0.95, 0], v: 1.3, run: 3.4, atk: 'butt', cool: 3.4, far: 16, keep: 7, wind: 0.5, pain: 1 },
@@ -42,7 +42,7 @@
     block: { name: '길막 대장', tip: '', line: '역 입구를 막고 비켜 주지 않는다', model: 'fat', hp: 1050, s: 1.75, shape: [1.16, 1, 0.94, 0.1], v: 1.5, run: 3.4, atk: 'acts', cool: 2.5, far: 24, keep: 5, wind: 0.6, pain: 0.32, boss: 1, fan: 5, acts: [[0.5, ['wall', 'fan', 'leap', 'lunge'], ['fan', 'butts']], [0, ['wall', 'leap', 'fan', 'lunge', 'wall'], ['fan', 'butts']]], calls: [[0.6, '출구 앞에 모여라!', ['r', 'n', 'x']], [0.3, '아무도 못 지나간다!', ['x', 'r', 'n']]] },
     chief: { name: '급행 역장', tip: '', line: '호루라기를 불면 열차가 온다', model: 'chief', hp: 1200, s: 1.85, shape: [1.12, 0.98, 1, 0.06], v: 1.4, run: 2.8, atk: 'acts', cool: 2.5, far: 24, keep: 6, wind: 0.6, pain: 0.3, boss: 1, fan: 5, acts: [[0.5, ['horn', 'fan', 'butts', 'lunge'], ['horn', 'fan', 'butts']], [0, ['horn', 'fan', 'lunge', 'wall', 'lunge'], ['horn', 'fan', 'butts']]], calls: [[0.65, '역장이 승객을 태웠다!', ['x', 'n', 'n']], [0.3, '출입문 닫습니다!', ['x', 'r', 'n']]] },
     guard: { name: '금연단속 반장', tip: '', line: '단속은 핑계다. 큰 공을 차니 비켜라', model: 'guard', hp: 1350, s: 1.8, shape: [1.1, 1, 1, 0.06], v: 1.5, run: 3.2, atk: 'acts', cool: 2.5, far: 26, keep: 6, wind: 0.6, pain: 0.3, boss: 1, fan: 6, acts: [[0.5, ['kick', 'fan', 'kick', 'butts', 'lunge'], ['fan', 'butts', 'kick']], [0, ['kick', 'fan', 'kick', 'lunge', 'wall'], ['kick', 'fan', 'butts']]], calls: [[0.65, '반장이 단속반을 불렀다!', ['w', 'n', 'n']], [0.3, '전원 집합!', ['x', 'w', 't']]] },
-    tan: { name: '너구리 두목', tip: '', line: '여기는 자기 흡연실이라고 우긴다', model: 'tan', hp: 1400, s: 1.35, shape: [1.2, 1, 1, 0.1], v: 1.3, run: 3, atk: 'acts', cool: 2.4, far: 24, keep: 4, wind: 0.6, pain: 0.25, boss: 1, fan: 7, acts: [[0.5, ['mist', 'fan', 'lunge', 'wall'], ['fan']], [0, ['mist', 'burst', 'lunge', 'wall', 'burst'], ['burst']]], calls: [] },
+    tan: { name: '소굴 두목', tip: '', line: '여기는 자기 흡연실이라고 우긴다', model: 'tan', hp: 1400, s: 1.35, shape: [1.2, 1, 1, 0.1], v: 1.3, run: 3, atk: 'acts', cool: 2.4, far: 24, keep: 4, wind: 0.6, pain: 0.25, boss: 1, fan: 7, acts: [[0.5, ['mist', 'fan', 'lunge', 'wall'], ['fan']], [0, ['mist', 'burst', 'lunge', 'wall', 'burst'], ['burst']]], calls: [] },
     head: { name: '동대표', tip: '', line: '우리 동 앞은 피워도 된다고 우긴다', model: 'head', hp: 760, s: 1.75, shape: [1.12, 1, 1, 0.1], v: 1.5, run: 3.4, atk: 'acts', cool: 2.8, far: 24, keep: 6, wind: 0.65, pain: 0.4, boss: 1, fan: 5, acts: [[0.5, ['fan', 'butts', 'lunge'], ['fan', 'butts']], [0, ['fan', 'leap', 'butts', 'lunge'], ['fan', 'butts']]], calls: [[0.55, '입주자 회의 소집!', ['n', 'n']]] },
     plumb: { name: '시설 소장', tip: '', line: '비상벨이 울리면 불씨부터 감춘다', model: 'plumb', hp: 1250, s: 1.8, shape: [1.1, 1, 1, 0.06], v: 1.5, run: 3.2, atk: 'acts', cool: 2.5, far: 24, keep: 5, wind: 0.6, pain: 0.32, boss: 1, fan: 5, acts: [[0.5, ['wall', 'lunge', 'fan', 'butts'], ['fan', 'butts']], [0, ['wall', 'lunge', 'burst', 'lunge', 'butts'], ['fan', 'butts']]], calls: [[0.65, '시설팀 집합!', ['x', 'n', 'n']], [0.3, '야근이다!', ['x', 'b', 'n']]] },
     cabbie: { name: '택시 대장', tip: '', line: '막차는 자기 차라고 우긴다', model: 'cabbie', hp: 1400, s: 1.85, shape: [1.12, 1, 1, 0.08], v: 1.6, run: 3.4, atk: 'acts', cool: 2.4, far: 26, keep: 7, wind: 0.6, pain: 0.3, boss: 1, fan: 6, acts: [[0.5, ['butts', 'lunge', 'butts', 'fan'], ['butts', 'fan']], [0, ['butts', 'leap', 'lunge', 'burst', 'butts'], ['butts', 'fan']]], calls: [[0.65, '기사들 모여!', ['t', 'n', 't']], [0.3, '따블! 따따블!', ['t', 'x', 'r']]] },
@@ -64,8 +64,8 @@
       waves: ['x@plaza r@street r@top v@lot b@plaza n@cafe n@street n@plaza t@deck x@lot', 'c@plaza l@top x@street x@plaza t@deck v@cafe g@lot r@plaza r@street n@lot n@top b@cafe', 'c@lot c@street l@plaza g@top x@plaza x@cafe v@deck v@street b@plaza t@lot r@top r@cafe n@plaza n@street', 'king@plaza l@top n@street n@lot v@plaza r@street x@lot t@deck c@cafe'] },
   ];
   for (const s of G.STAGES) { s.waves = s.waves.map(q => q ? w(q) : []); if (location.hash === '#town') { s.map = 'town'; if (s.goal) { s.goal = null; s.waves[0] = w('n@plaza n@plaza n@street r@plaza n@lot'); s.waves[1] = w('n@plaza r@street x@plaza'); s.waves[2] = w('r@plaza g@plaza n@lot'); } } }   // #town: 옛 동네 지도에서 도는 검사용
-  // 너구리굴(5): 보너스 단계(2027-01-02 DY: 예전의 비둘기 백 마리 방을 되살려 무쌍처럼). 좁은 반지하 사무실에서 대걸레로 백 마리를 쓸어버린다(swarm.js, level9.js). 번호를 매기지 않고, 못 깨도 다음 단계로 갈 수 있다
-  G.STAGES.push({ name: '너구리굴', special: true, den: true, boss: 'tan', map: 'den', total: 100, card: ['보너스 스테이지!', '실내 흡연하는 비둘기를 박멸하라!'], say: '콜록! 백 마리는 되겠네.', sky: 'night', amb: [0.3, 0.28, 0.26], sun: [0, 0, 0], dir: [0, 1, 0], fog: 0x77746a, dens: 0.2, lamp: 1, neon: 1.2, glow: 0.16, waves: [[]] });
+  // 구구 소굴(5. 2027-01-02에 "너구리굴"에서 이름을 바꿈, DY: "너구리굴은 비둘기랑 어울리지 않아"): 보너스 단계(2027-01-02 DY: 예전의 비둘기 백 마리 방을 되살려 무쌍처럼). 좁은 반지하 사무실에서 대걸레로 백 마리를 쓸어버린다(swarm.js, level9.js). 번호를 매기지 않고, 못 깨도 다음 단계로 갈 수 있다
+  G.STAGES.push({ name: '구구 소굴', special: true, den: true, boss: 'tan', map: 'den', total: 100, card: ['보너스 스테이지!', '실내 흡연하는 비둘기를 박멸하라!'], say: '콜록! 백 마리는 되겠네.', sky: 'night', amb: [0.3, 0.28, 0.26], sun: [0, 0, 0], dir: [0, 1, 0], fog: 0x77746a, dens: 0.2, lamp: 1, neon: 1.2, glow: 0.16, waves: [[]] });
   // 학교 뒤편(6)은 하루 동선(DY 결정)에 없어 순서표에서 뺐다. 다시 쓸 수 있게 남겨 둔다
   G.STAGES.push({ name: '방학한 학교 뒤편', say: '학교는 전부 금연인데… 여기도 많군.', map: 'school', sky: 'dusk', amb: [0.46, 0.38, 0.42], sun: [1.05, 0.66, 0.36], dir: [-0.62, 0.42, 0.5], fog: 0xc78a68, dens: 0.009, lamp: 0.8, neon: 0.7, glow: 0.1,
     waves: ['x@street n@plaza n@plaza w@top n@deck w@cafe n@lot n@alley', '!t@deck w@plaza w@street b@plaza n@top x@lot n@alley n@street', 'g@deck t@top x@plaza b@street w@lot w@cafe n@plaza n@alley t@lot', 'guard@plaza w@street n@deck x@lot n@top n@cafe w@alley'].map(w) });
@@ -83,7 +83,7 @@
     goal: 'seek', hide: 'n w n x n r b', mates: 'n r n x r b w n r x n b g r', waves: ['', 'plumb@plaza w@top n@lot x@street n@plaza n@deck'].map(q => q ? w(q) : []) });
   // 돌아온 집 앞(11): 공장을 끝낸 뒤 맑아진 단지를 걸어 현관까지 간다. 싸움은 없다. 순서표에는 넣지 않는다(game.js의 homecoming)
   G.STAGES.push({ name: '맑아진 집 앞', fin: true, open: true, look: { sky: 'day', a: [0.44, 0.5, 0.58], s: [1.35, 1.2, 0.95], lit: 0.05 }, say: '다 껐다… 이제 진짜 집이다.', map: 'home', air: 'school', sky: 'day', amb: [0.52, 0.56, 0.64], sun: [1.2, 1.06, 0.82], dir: [0.5, 0.62, -0.4], fog: 0xc4dbe8, dens: 0.003, lamp: 0, neon: 0.3, glow: 0, waves: [[]] });
-  // 공개 주소인가. 첫 화면의 시험용 단추(game.js의 보너스 단계 바로 가기)를 여기서는 만들지 않는다
+  // 공개 주소인가. 시험판에만 둘 것이 생기면 이것으로 가른다(지금은 없다)
   G.PUB = /github[.-]io/.test(location.hostname);
   G.ORDER = location.hash === '#town' ? [1, 2, 3, 4] : [8, 7, 1, 10, 5, 0, 2, 9, 3, 4]; G.no = i => G.STAGES[i].special ? 0 : G.ORDER.filter(k => !G.STAGES[k].special).indexOf(i) + 1;   // 화면에 보이는 단계 번호. 특별 단계는 0
   // 단계별 압박. 한 줄이 한 단계이고 하루 순서대로 적는다
@@ -98,7 +98,7 @@
     9: { over: 3, hurt: 0.47, wake: 20, sight: 20, quiet: 1, fly: 4, dmg: 6, spit: 3.6 },   // 퇴근길
     3: { over: 5, hurt: 0.195, wake: 20, sight: 17, quiet: 1.2, fly: 3, dmg: 6, spit: 3.4 },   // 옥상
     4: { over: 6, hurt: 0.145, wake: 22, sight: 18, quiet: 1.2, fly: 4, dmg: 6, spit: 3.4 },   // 공장
-    5: { over: 0, hurt: 0.6, wake: 30, sight: 30, quiet: 1e9, fly: 0, dmg: 5, spit: 1e9, cap: 8, speed: 6.4, pace: 0.6 },   // 너구리굴(보너스): 날아오지도 뱉지도 않고, 아래 오르막도 따르지 않는다
+    5: { over: 0, hurt: 0.6, wake: 30, sight: 30, quiet: 1e9, fly: 0, dmg: 5, spit: 1e9, cap: 8, speed: 6.4, pace: 0.6 },   // 구구 소굴(보너스): 날아오지도 뱉지도 않고, 아래 오르막도 따르지 않는다
     6: { over: 3, hurt: 0.9, wake: 20, sight: 20, quiet: 1, fly: 4, dmg: 7, spit: 3.8, cap: 5, speed: 7.6, pace: 0.7 },   // 학교는 순서표에서 뺀 단계
   };
   // 오르막(DY 결정: 첫 단계는 더 쉽게, 깰수록 어렵게): 순서표의 첫 단계 값에서 마지막 단계 값까지 고르게 오른다. 순서를 바꾸거나 단계를 끼워도 저절로 맞는다

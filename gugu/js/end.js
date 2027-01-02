@@ -7,7 +7,7 @@
   const DAY = { roof: 'day', plant: 'day', road: 'day' }, IN = { sub: 1, den: 1, office: 1 }, GREY = new T3.Color(), CLEAR = new T3.Color();
   const X = G.end = { on: false, t: 0, mk: 0 }; let from = null, bow = null, st = null, day = false, fog0 = new T3.Color();
 
-  // 탁한 정도 mk: 물결이 갈수록 0에서 1(보스)로, 끝나면 -1(맑음)로 간다. 너구리굴은 제 안개를 따로 쓴다
+  // 탁한 정도 mk: 물결이 갈수록 0에서 1(보스)로, 끝나면 -1(맑음)로 간다. 구구 소굴은 제 안개를 따로 쓴다
   X.reset = s => { st = s; X.on = false; X.mk = 1.5; day = false; from = null; fog0.set(s.fog); if (bow) bow.visible = false; $('sun').className = ''; $('word').className = ''; G.audio.bright(false); };
   X.air = (dt, want) => {
     if (!st) return; if (X.on) want = -1; X.mk += clamp(want - X.mk, -dt * (X.on ? 0.75 : 0.13), dt * 0.12); if (st.den && !st.open) return;
