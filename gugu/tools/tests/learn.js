@@ -21,14 +21,15 @@ const ID = ['move', 'look', 'tap', 'aim', 'gun', 'swap', 'fill', 'mop'];
     await p.goto(URL0); const ready = () => p.waitForFunction(() => window.GUGU && GUGU.dbg && GUGU.dbg.ready, null, { timeout: 90000 }); await ready(); await p.waitForTimeout(700);
     const wait = ms => p.waitForTimeout(ms), shot = n => p.screenshot({ path: D + 'learn_' + k + '_' + n + '.png' }), hit = q => pc ? p.click(q) : p.locator(q).tap();
     const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([id, x, y]) => ({ id, x, y })) });
-    const st = () => p.evaluate(() => { const d = GUGU.dbg, P = d.P; return { learn: document.body.dataset.learn || '', op: GUGU.open.at, t: document.querySelector('#learnT').textContent, s: document.querySelector('#learnS').textContent, seen: !document.querySelector('#learn').classList.contains('hidden') && +getComputedStyle(document.querySelector('#learn')).opacity > 0.1, hand: document.querySelector('#hand').className, x: P.x, z: P.z, yaw: P.yaw, air: d.S.air, water: d.S.water, w: d.S.w, own: d.S.owned[1], foes: GUGU.enemies().filter(e => !e.legal && e.st !== 'dead').map(e => [e.x, e.z]), go: d.les && (d.les.go || d.les.at), hyd: d.hyd.filter(h => h.on).map(h => h.at), on: !!d.les }; });
+    const st = () => p.evaluate(() => { const d = GUGU.dbg, P = d.P; return { learn: document.body.dataset.learn || '', op: GUGU.open.at, t: document.querySelector('#learnT').textContent, s: document.querySelector('#learnS').textContent, seen: !document.querySelector('#learn').classList.contains('hidden') && +getComputedStyle(document.querySelector('#learn')).opacity > 0.1, hand: document.querySelector('#hand').className, x: P.x, z: P.z, yaw: P.yaw, pitch: P.pitch, air: d.S.air, water: d.S.water, w: d.S.w, own: d.S.owned[1], foes: GUGU.enemies().filter(e => !e.legal && e.st !== 'dead').map(e => [e.x, e.z]), go: d.les && (d.les.go || d.les.at), hyd: d.hyd.filter(h => h.on).map(h => h.at), on: !!d.les }; });
     const till = async (f, s = 60) => { let v; for (let i = 0; i < s * 5; i++) { v = await st(); if (f(v)) return v; await wait(200); } return v; };
     // 오른쪽 화면을 밀어(또는 마우스를 움직여) 그쪽을 본다. 마우스를 가운데로 되돌리는 동안은 시선이 안 돌게 잠깐 멈춘다
     async function face(x, z, tol = 0.05, stop) {
       for (let i = 0; i < 24; i++) {
-        const v = await st(); if (stop && stop(v)) return true; let q = (Math.atan2(v.x - x, v.z - z) - v.yaw) % 6.2832; if (q > 3.1416) q -= 6.2832; if (q < -3.1416) q += 6.2832; if (Math.abs(q) < tol) return true;
+        const v = await st(); if (stop && stop(v)) return true; let q = (Math.atan2(v.x - x, v.z - z) - v.yaw) % 6.2832; if (q > 3.1416) q -= 6.2832; if (q < -3.1416) q += 6.2832; const up = pc ? v.pitch + 0.06 : 0; if (Math.abs(q) < tol && Math.abs(up) < 0.05) return true;
         const px = Math.max(-150, Math.min(150, -q / (pc ? 0.004 : 0.0085))), X = pc ? w / 2 : w * 0.72, Y = h * 0.45;
-        if (pc) { await p.evaluate(() => { GUGU.playing = false; }); await p.mouse.move(X, Y); await p.evaluate(() => { GUGU.playing = true; }); await p.mouse.move(X + px, Y, { steps: 3 }); } else { await touch('touchStart', [[1, X, Y]]); for (let k = 1; k <= 4; k++) { await wait(25); await touch('touchMove', [[1, X + px * k / 4, Y]]); } await touch('touchEnd', []); }
+        if (pc) { await p.evaluate(() => { GUGU.playing = false; }); await p.mouse.move(X, Y); await p.evaluate(() => { GUGU.playing = true; }); await p.mouse.move(X + px, Y + Math.max(-150, Math.min(150, up / 0.004)), { steps: 3 }); }   // PC는 위아래도 맞춘다
+        else { await touch('touchStart', [[1, X, Y]]); for (let k = 1; k <= 4; k++) { await wait(25); await touch('touchMove', [[1, X + px * k / 4, Y]]); } await touch('touchEnd', []); }
         await wait(130);
       } return false;
     }
