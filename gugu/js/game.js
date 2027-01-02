@@ -421,7 +421,7 @@
     const far = w.far || (w.cone ? 9 : w.id === 'pump' ? 15 : 25); let on = !!a && a[4] < far && (!w.can || !!a[3]) && (!a[5] || S.water > 35);   // 소화기는 아까우니 비둘기에게만(새 물총은 Ar.auto)
     const safe = on && !w.cone && a[3] && (w.n > 1 || w.spread * a[4] < a[3].r * 0.8), v = a || [fwd.x, fwd.y, fwd.z];
     if (aimW === 'no') { autoT = 0; return false; }
-    if (!on && I.free) for (const o of [...H.rings, ...H.butts, ...H.globs.filter(g => g.big)]) { if (o.back) continue; const q = o.m.position, x = q.x - eye.x, y = q.y - eye.y, z = q.z - eye.z, d = Math.hypot(x, y, z) || 1; if (d < 7 && (x * fwd.x + y * fwd.y + z * fwd.z) / d > 0.985) { on = true; break; } }
+    if (!on && I.free && !w.can) for (const o of [...H.rings, ...H.butts, ...H.globs.filter(g => g.big)]) { if (o.back) continue; const q = o.m.position, x = q.x - eye.x, y = q.y - eye.y, z = q.z - eye.z, d = Math.hypot(x, y, z) || 1; if (d < 7 && (x * fwd.x + y * fwd.y + z * fwd.z) / d > 0.985 && seen(x / d, y / d, z / d, d)) { on = true; break; } }
     if (!safe) for (const e of E) if (e.legal) { const x = e.x - eye.x, y = e.y + 1 - eye.y, z = e.z - eye.z, d = Math.hypot(x, y, z) || 1; if (d < w.range && (x * v[0] + y * v[1] + z * v[2]) / d > Math.cos((w.cone ? 0.12 : w.spread) + 0.6 / d) && W.ray(eye.x, eye.y, eye.z, x / d, y / d, z / d, d).i < 0) { autoT = 0; return false; } }
     return on;
   }
@@ -474,7 +474,7 @@
   let cans = [];
   function dropCan(i = 2) {
     const w = WEAPONS[i]; S.owned[i] = false; S.left[i] = 0; S.w = nextW = w.can && can(preW) ? preW : baseGun(); swapT = 0.15; I.fire = false; autoT = 0; cd = 0.35; const a = new G.Actor(w.id); a.mesh.scale.setScalar(1.1); if (w.odd) rack(); a.mesh.position.copy(eye).addScaledVector(fwd, 0.7).addScaledVector(up, -0.3); scene.add(a.mesh); cans.push({ a, vx: right.x * 3.2 + fwd.x * 3, vy: 3.4, vz: right.z * 3.2 + fwd.z * 3, t: 0, n: 0 });
-    play('throw'); toast(w.can ? '소화기를 다 뿜었다!' : '다 썼다! ' + (S.w === GAT ? '기관총' : '기본 물총') + '으로', 'info', 1.4);
+    play('throw'); toast(w.can ? '소화기를 다 뿜었다!' : '다 썼다! ' + (S.w === GAT ? '기관총' : S.w === 1 ? '연발 소총' : '기본 물총') + '으로', 'info', 1.4);
   }
   function stepCans(dt) {
     for (const c of cans) { const p = c.a.mesh.position; c.t += dt; c.vy -= 14 * dt; p.x += c.vx * dt; p.y += c.vy * dt; p.z += c.vz * dt; c.a.mesh.rotation.x += dt * 9 * (c.n ? 0.4 : 1); c.a.mesh.rotation.z += dt * 5 * (c.n ? 0.3 : 1); const f = W.floorAt(p.x, p.z, p.y + 0.6) + 0.12; if (p.y < f && c.vy < 0 && f > -5) { p.y = f; c.vy *= -0.4; c.vx *= 0.5; c.vz *= 0.5; if (c.n++ < 2) play('clang'); } G.lightAt(p.x, p.z, lit); c.a.u.lit.value.set(lit[0] + 0.25, lit[1] + 0.25, lit[2] + 0.25); if (c.t > 2.4) { c.a.free(); c.gone = true; } } cans = cans.filter(c => !c.gone);
@@ -811,8 +811,10 @@
     for (const [r, l2] of [[1.5, ls], [0.8, [5, 4, 3, 2.5, 6, 7]]]) for (const l of l2) for (const a of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4, 3.1]) { const x = P.x - Math.sin(P.yaw + a) * l, z = P.z - Math.cos(P.yaw + a) * l; if (W.walkable(...o, x, z) && W.sees(P.x, P.y + 1.5, P.z, x, W.floorAt(x, z) + 1, z) && flat(x, z, r)) return [x, z]; }
     const D = q => Math.hypot(q[0] - P.x, q[1] - P.z); return Object.entries(G.ZONES).filter(([k]) => k !== 'booth').flatMap(([, v]) => v).filter(q => D(q) > 3 && flat(q[0], q[1], 0.8)).sort((p, q) => D(p) - D(q))[0] || [P.x, P.z];
   }
+  // 간판(부딪히지 않는 상자)에 가려 얼굴이나 몸이 안 보이는 자리인가. W.sees는 부딪히는 것만 본다
+  const veiled = (x, z) => { const o = [P.x, P.y + 1.58, P.z], y = W.floorAt(x, z); return [1, 1.55].some(h => { const d = [x - o[0], y + h - o[1], z - o[2]]; return G.BRUSHES.some(b => { if (!b.ghost || b.max[1] - b.min[1] < 0.4) return false; let n = 0, f = 1; for (let i = 0; i < 3; i++) { const v = d[i] || 1e-9, p = (b.min[i] - o[i]) / v, q = (b.max[i] - o[i]) / v; n = Math.max(n, Math.min(p, q)); f = Math.min(f, Math.max(p, q)); } return n <= f; }); }); };
   // 보는 쪽에서 a만큼 비켜난 자리. 막혔으면 조금씩 돌리고 당겨 찾고, 그래도 없으면 옆과 뒤를 본다
-  const ahead = (l, a = 0) => { const y = W.floorAt(P.x, P.z); for (const B of [[0, 0.3, -0.3, 0.7, -0.7], [1.2, -1.2, 2, -2, 3.1]]) for (const k of [1, 0.75, 1.25, 0.5]) for (const b of B) { const x = P.x - Math.sin(P.yaw - a + b) * l * k, z = P.z - Math.cos(P.yaw - a + b) * l * k; if (Math.abs(W.floorAt(x, z) - y) < 0.4 && W.walkable(P.x, P.z, x, z) && fits([x, z], x, z) && W.sees(P.x, P.y + 1.5, P.z, x, W.floorAt(x, z) + 1, z)) return [x, z]; } return front([l, 5, 4, 3]); };
+  const ahead = (l, a = 0) => { const y = W.floorAt(P.x, P.z); for (const B of [[0, 0.3, -0.3, 0.7, -0.7], [1.2, -1.2, 2, -2, 3.1]]) for (const k of [1, 0.75, 1.25, 0.5]) for (const b of B) { const x = P.x - Math.sin(P.yaw - a + b) * l * k, z = P.z - Math.cos(P.yaw - a + b) * l * k; if (Math.abs(W.floorAt(x, z) - y) < 0.4 && W.walkable(P.x, P.z, x, z) && fits([x, z], x, z) && W.sees(P.x, P.y + 1.5, P.z, x, W.floorAt(x, z) + 1, z) && !veiled(x, z)) return [x, z]; } return front([l, 5, 4, 3]); };
   const key = (...k) => k.map(v => '<kbd>' + v + '</kbd>').join(''), mouse = c => '<i class="ms ' + c + '"></i>', XH = '<i class="xh"></i>';
   // 지금 보는 쪽에서 오른쪽으로 몇 라디안 비켜 있나(왼쪽이면 음수)
   const turn = (x, z) => { const a = x - P.x, b = z - P.z, sn = Math.sin(P.yaw), cs = Math.cos(P.yaw); return Math.atan2(a * cs - b * sn, -a * sn - b * cs); };
@@ -906,7 +908,8 @@
   }
   let taught = false;
   function endLearn() {
-    const tale = les.tale; learnOff(); noFoe(); H.clear(); ungoo(true); if (lesson()) { opt.tut = false; opt.tv = TV; } keep(); taught = true;
+    const tale = les.tale; learnOff(); for (const e of [...E]) if (e.dummy && e.st !== 'dead' && !e.gone) poof(e); noFoe();   // 침을 뱉은 비둘기는 날아가며 비켜 준다
+    H.clear(); ungoo(true); if (lesson()) { opt.tut = false; opt.tv = TV; } keep(); taught = true;
     Object.assign(S, { air: 100, water: 100, time: 0, total: 0, killed: 0, shots: 0, hits: 0, combo: 0, spitN: 0, spitC: 0 }); quiet = 0; fount.on = 0; fount.t = 7; for (const j of fount.jets) j.visible = false; if (hydT.length || hyd.some(h => h.on)) hydFillUp(); else hydStart();
     bombReset(); dropReset(G.DROPS[FIRST]); wave(true); play('wave'); card('이제 진짜다!', '연기를 피해라. 깎인 숫자는 다시 차지 않는다'); if (tale) later(0.7, () => say(tale));
   }
