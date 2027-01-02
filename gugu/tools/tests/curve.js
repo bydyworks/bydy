@@ -3,6 +3,7 @@
 // ST=8,7 SK=mid K=8 node curve.js   단계 배열 번호, 로봇, 판 수를 골라서. JOBS=동시에 돌릴 수(기본 4). JSON=파일 이름이면 결과를 적는다
 // GUN=3~5 이면 새 물총(3 압력솥, 4 오리, 5 비눗방울)을 처음부터 끝없이 쓴다(소화기는 그대로). GUN=6이면 모든 단계에서 소나기 기관총을 든다. 없으면 그 단계에서 주는 총(1단계 기본, 2단계부터 소총, 보너스부터 기관총)을 쓰다가, 맵에 나온 일회용을 주우면 다 쓸 때까지 그 총을 쓴다
 // SET='G.PRESS.cap[5]=8' 처럼 값을 바꿔서 재 볼 수도 있다
+// 위아래 높이도 로봇이 겨눈다(조준 자유가 기본). FLAT=1이면 예전처럼 좌우만 겨누고 높이는 저절로 맞는다
 // PURE=1이면 맵의 새 물총을 주워도 쓰지 않고 그 총만 쓴다(GUN=6 PURE=1: 소나기 기관총만)
 // 아픔: 한 판에 잃은 체력(100이면 한 번 쓰러질 만큼). 중간에 안 쓰러지고 끝까지 재서, 못 깨는 단계도 얼마나 모자란지 보인다
 const fs=require('fs'),path=require('path'),{fork}=require('child_process');
@@ -24,14 +25,14 @@ if(!process.send){
     for(let h=0;h<Q.length;h++){const c=Q[h],ci=c%GW,cj=c/GW|0;if(c===s)break;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const i=ci+a,j=cj+b;if(i<0||j<0||i>=GW||j>=GH)continue;const n=j*GW+i;if(dist[n]>=0||H[n]===null)continue;if((H[c]??H[n])-H[n]>.45)continue;dist[n]=dist[c]+1;Q.push(n)}}
     let c=s;if(dist[c]<0){let bd=1e9;for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){const n=c+a+b*GW;if(n>=0&&n<GW*GH&&dist[n]>=0&&H[n]-D.P.y<.5&&a*a+b*b<bd){bd=a*a+b*b;c=n}}if(bd===1e9)return null}
     for(let k=0;k<3;k++){let nb=c;for(const n of[c+1,c-1,c+GW,c-GW])if(n>=0&&n<GW*GH&&dist[n]>=0&&dist[n]<dist[nb])nb=n;c=nb}return[(c%GW+.5)*N,((c/GW|0)+.5)*N]};
-   if(SET)new Function('G',SET)(G);window.sim=async({gun,pure,stage,max=420,rt,turn,err,dodge,sp,mop,near,still})=>{const S=D.S,P=D.P,I=G.input,DT=1/30,R=Math.random,first=stage===G.ORDER[0];Object.assign(S,{air:100,water:100,killed:0,owned:[true],w:0,left:S.left.map(()=>0),bomb:0,spk:0,shots:0,hits:0,total:0,bag:null});window.__man=false;await D.loadStage(stage);if(gun){if(gun===6)await G.gat.load();else await G.arms.load([gun]);S.owned[gun]=true}window.__man=true;mk();if(gun)G.setWeapon(gun);if(S.w===0&&S.owned[1])G.nextWeapon();D.run();I.poll=()=>{};I.touch=true;I.auto=true;I.free=false;
-    const r={t:0,dmg:0,hits:0,kills:0,by:{},odd:0,got:{}},cl=(v,a,b)=>Math.min(b,Math.max(a,v));let tg=null,hold=0,jx=0,jt=0,side=1,sideT=0,wp=null,wt=0,lt=0,lx=0,lz=0,un=0,ua=0,thirst=false,air=100,hm=0,hold2=false;I.meleeOn=false;
+   if(SET)new Function('G',SET)(G);window.sim=async({gun,pure,flat,stage,max=420,rt,turn,err,dodge,sp,mop,near,still})=>{const S=D.S,P=D.P,I=G.input,DT=1/30,R=Math.random,first=stage===G.ORDER[0];Object.assign(S,{air:100,water:100,killed:0,owned:[true],w:0,left:S.left.map(()=>0),bomb:0,spk:0,shots:0,hits:0,total:0,bag:null});window.__man=false;await D.loadStage(stage);if(gun){if(gun===6)await G.gat.load();else await G.arms.load([gun]);S.owned[gun]=true}window.__man=true;mk();if(gun)G.setWeapon(gun);if(S.w===0&&S.owned[1])G.nextWeapon();D.run();I.poll=()=>{};I.touch=true;I.auto=true;I.free=!flat;
+    const r={t:0,dmg:0,hits:0,kills:0,by:{},odd:0,got:{}},cl=(v,a,b)=>Math.min(b,Math.max(a,v));let tg=null,hold=0,jx=0,jy=0,jt=0,side=1,sideT=0,wp=null,wt=0,lt=0,lx=0,lz=0,un=0,ua=0,thirst=false,air=100,hm=0,hold2=false;I.meleeOn=false;
     // 눈치채는 시간: 저마다 조금 늦게 본다. 못 보고 지나치는 것도 있다
     const saw=(o,t,x,z)=>{if(o._n===undefined){if(x!==undefined){const a=x-P.x,b=z-P.z,d=Math.hypot(a,b)||1;if(d>2&&(-Math.sin(P.yaw)*a-Math.cos(P.yaw)*b)/d<.68)return false}o._n=t+rt*(.7+R()*.6);o._m=R()<dodge}return o._m&&t>=o._n};
     while(G.playing&&r.t<max&&!G.STAGES[S.stage].fin){const ex=P.x,ez=P.z,dd=e=>Math.hypot(e.x-ex,e.z-ez),E=G.enemies().filter(e=>!e.legal&&e.st!=='dead'),t=r.t;I.f=I.s=0;I.fire=false;I.dyaw=I.dpitch=0;
      const see=e=>W.sees(ex,P.y+1.58,ez,e.x,e.y+e.h*.7,e.z),fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),ang=e=>Math.acos(cl(((e.x-ex)*fx+(e.z-ez)*fz)/(dd(e)||1),-1,1)),ready=!G.end.on;
      // 누구를 쏠까: 가깝고, 눈앞에 있고, 뿜으려는 놈부터
-     const V=E.filter(e=>!e.hide&&dd(e)<24&&e.st!=='drop'&&see(e)),sc=e=>dd(e)*(e.st==='wind'?.7:1)*(e.T.helper?.6:1)+ang(e)*3.5-(e===tg?3:0);V.sort((a,b)=>sc(a)-sc(b));if(V[0]!==tg){tg=V[0];hold=rt}hold-=DT;if((jt-=DT)<0){jt=.3;jx=(R()-.5)*2*err}
+     const V=E.filter(e=>!e.hide&&dd(e)<24&&e.st!=='drop'&&see(e)),sc=e=>dd(e)*(e.st==='wind'?.7:1)*(e.T.helper?.6:1)+ang(e)*3.5-(e===tg?3:0);V.sort((a,b)=>sc(a)-sc(b));if(V[0]!==tg){tg=V[0];hold=rt}hold-=DT;if((jt-=DT)<0){jt=.3;jx=(R()-.5)*2*err;jy=(R()-.5)*1.5*err}
      if(gun>1&&gun<6)S.left[gun]=100;const main=gun&&(gun<6||pure)&&gun||[3,4,5].find(i=>S.owned[i]&&S.left[i]>0)||gun||[6,1].find(i=>S.owned[i])||0,close=V.filter(e=>dd(e)<9).length,w=D.WEAPONS[S.w];if(S.owned[2]&&!w.can&&(close>1||tg&&tg.hp>160&&dd(tg)<8))G.setWeapon(2);else if(w.can&&(!tg||dd(tg)>11)&&S.owned[main])G.setWeapon(main);else if(S.w!==main&&!w.can&&S.owned[main])G.setWeapon(main);if(S.bomb&&tg&&dd(tg)<13&&dd(tg)>4&&ang(tg)<.3&&V.filter(e=>Math.hypot(e.x-tg.x,e.z-tg.z)<4).length>1)I.bomb=true;if(S.spk&&tg&&dd(tg)<12&&dd(tg)>3&&ang(tg)<.3&&!G.arms.sprinklers().length)I.spk=true;
      // 어디로 갈까
      // 로봇은 선로를 건너지 않는다. 건너편 소화전을 고르면 물 없이 끝까지 헤매서(한 판에 200씩 아프다) 이쪽 것만 본다
@@ -50,12 +51,12 @@ if(!process.send){
      // 벽과 낭떠러지, 선로 쪽으로는 안 간다
      const ml=Math.hypot(mx,mz);if(ml>.05){const ok=a=>{const c=Math.cos(a),s=Math.sin(a),x=(mx*c-mz*s)/ml,z=(mx*s+mz*c)/ml,X=ex+x*.9,Z=ez+z*.9,y=W.floorAt(X,Z,P.y+.6);return y>P.y-(G.VOID?1.5:3)&&W.overlap(X,Math.max(y,P.y)+.5,Z,.32,1.1)<0&&!(G.TRAIN&&Z<G.TRAIN.edge+.5&&ez>G.TRAIN.edge)?[x,z]:null};let g=null;for(const a of[0,.5,-.5,1,-1,1.5,-1.5,2.2,-2.2]){if(g=ok(a))break}if(g){mx=g[0]*Math.min(1,ml);mz=g[1]*Math.min(1,ml)}else if(G.VOID){mx=mz=0}}
      // 보기: 늦게 알아채고, 조준이 흔들린다
-     let ty,tp=0;if(tg&&hold<0){ty=Math.atan2(-(tg.x-ex),-(tg.z-ez))+jx}else if(!tg&&(mx||mz))ty=Math.atan2(-mx,-mz);if(ty!==undefined){const q=Math.atan2(Math.sin(ty-P.yaw),Math.cos(ty-P.yaw)),m=turn*DT;I.dyaw=cl(q*.35,-m,m)}
+     let ty,tp=0;if(tg&&hold<0){ty=Math.atan2(-(tg.x-ex),-(tg.z-ez))+jx;tp=Math.atan2(tg.y+tg.h*.6-P.y-1.58,dd(tg))+jy}else if(!tg&&(mx||mz))ty=Math.atan2(-mx,-mz);if(ty!==undefined){const q=Math.atan2(Math.sin(ty-P.yaw),Math.cos(ty-P.yaw)),m=turn*DT;I.dyaw=cl(q*.35,-m,m)}if(I.free)I.dpitch=cl((tp-P.pitch)*.35,-turn*DT*.8,turn*DT*.8);
      if(sw){if((hm-=DT)<0){hm=.5;hold2=R()<(mop>2?.97:mop>1?.85:.6)}I.meleeOn=hold2&&V.some(e=>dd(e)<(S.owned[2]?8:4.2))}else if(V.some(e=>dd(e)<2.9&&ang(e)<1)&&R()<mop*DT*2)I.melee=true;
      const sn=Math.sin(P.yaw),cs=Math.cos(P.yaw),ms=Math.hypot(mx,mz),q=ms>1?1/ms:1;I.f=(-sn*mx-cs*mz)*q*sp;I.s=(cs*mx-sn*mz)*q*sp;
      air=S.air;const k0=S.killed;__t+=DT*1000;const f=__f;__f=null;f(__t);if(D.mode==='load')break;r.t+=DT;if(D.WEAPONS[S.w].odd||D.WEAPONS[S.w].can)r.odd+=DT;for(const i of D.items||[])if(!i._c){i._c=1;r.got[i.kind]=(r.got[i.kind]||0)+1}for(const k of['bomb','spk']){const q=D[k];if(q&&!q._c){q._c=1;r.got[k]=(r.got[k]||0)+1}}const lost=air-S.air;if(lost>0){r.dmg+=lost;if(lost>.02)r.hits++}if(G.playing)S.air=100;r.kills+=Math.max(0,S.killed-k0);
     }
     const T=document.getElementById('title').textContent;r.end=G.STAGES[S.stage].fin||D.mode==='load'||T==='CLEAR!'&&!G.playing?'clear':G.playing?'시간초과':T;r.left=E1();r.pos=[P.x|0,P.z|0,S.wave].join();function E1(){return G.enemies().filter(e=>!e.legal&&e.st!=='dead').map(e=>e.type+'('+(e.x|0)+','+(e.z|0)+')'+e.st).slice(0,4).join(' ')}
     if(D.mode==='load'){window.__man=false;await new Promise(r=>setTimeout(r,50));while(D.mode==='load')await new Promise(r=>setTimeout(r,100))}return r}},process.env.SET||'');
-  process.on('message',async m=>{if(m==='bye'){await b.close();srv.close();process.exit(0)}const[stage,skill]=m;try{const r=await p.evaluate(o=>sim(o),{stage,gun:+process.env.GUN||0,pure:!!process.env.PURE,...SKILL[skill]});process.send({...r,stage,skill})}catch(e){process.send({err:stage+skill+' '+e.message.slice(0,300)})}});process.send('ready')})().catch(e=>{console.log(e);process.exit(1)});
+  process.on('message',async m=>{if(m==='bye'){await b.close();srv.close();process.exit(0)}const[stage,skill]=m;try{const r=await p.evaluate(o=>sim(o),{stage,gun:+process.env.GUN||0,flat:!!process.env.FLAT,pure:!!process.env.PURE,...SKILL[skill]});process.send({...r,stage,skill})}catch(e){process.send({err:stage+skill+' '+e.message.slice(0,300)})}});process.send('ready')})().catch(e=>{console.log(e);process.exit(1)});
 }

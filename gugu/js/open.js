@@ -96,6 +96,8 @@
       E.haze(P); if (t > 1.6) help(touch ? '오른쪽을 밀어 겨누면 물이 나간다' : '비둘기를 겨누고 클릭'); if (foe && foe.st === 'smoke' && on(3)) c.playE(foe, 'puff'); c.S.water = Math.max(c.S.water, 60);
     } else if (X.at === 'title') { E.haze(P); }
   };
+  // 게임을 끝내고 첫 화면으로 나갈 때: 어느 장면에 있었든 흔적 없이 걷는다
+  X.quit = () => { for (const k of tm) clearTimeout(k); tm = []; X.homeEnd(); if (!X.at) return; X.at = ''; delete document.body.dataset.op; help(''); $('opT').className = ''; if (gun) gun.free(); gun = foe = null; A.hush(false); A.muffle(false); };
   // 첫 담배가 꺼졌다
   X.killed = e => { if (e !== foe || X.at !== 'aim') return; go('title'); help(''); c.slow(1.5); tm = [setTimeout(slam, 620)]; };
   function slam() { if (X.at !== 'title') return; if (!G.playing) { tm = [setTimeout(slam, 300)]; return; } $('opT').className = 'on'; A.hush(false); A.kick(); A.play('slam'); c.shake(1.4); c.buzz([90, 40, 220]); tm = [setTimeout(end, 2300)]; }

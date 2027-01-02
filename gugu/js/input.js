@@ -68,7 +68,7 @@
   const end = e => {
     for (const t of e.changedTouches) {
       if (move && t.identifier === move.id) stickEnd(); if (fires.delete(t.identifier) && !fires.size) fire.classList.remove('on');
-      const o = looks.get(t.identifier); if (o && o.fire && I.auto && !o.slid && performance.now() - o.t0 <= HOLD) { tapFire = performance.now() + 90; tapOnce = true; } if (o && o.act) { if (!o.did && !o.slid && e.type === 'touchend' && (o.act !== 'swap' && o.act !== 'rack' || performance.now() - o.b0 < 500)) press(o); o.el.classList.remove('on'); } if (o && !o.fire && !o.act && e.timeStamp - o.e0 < (I.easy ? 600 : 230) && (o.moved || 0) < (I.easy ? 18 : 9)) { const n = performance.now(); if (I.free && n - tapT < 280) I.level = true; tapT = n; if (I.auto) { tapFire = n + 110; tapOnce = true; } }
+      const o = looks.get(t.identifier); if (o && o.fire && I.auto && !o.slid && performance.now() - o.t0 <= HOLD) { tapFire = performance.now() + 90; tapOnce = true; } if (o && o.act) { if (!o.did && !o.slid && e.type === 'touchend' && (o.act !== 'swap' && o.act !== 'rack' || performance.now() - o.b0 < 500)) press(o); o.el.classList.remove('on'); } if (o && !o.fire && !o.act && e.timeStamp - o.e0 < (I.easy ? 600 : 230) && (o.moved || 0) < (I.easy ? 18 : 9)) { const n = performance.now(); if (I.free && !I.auto && n - tapT < 280) I.level = true; tapT = n; if (I.auto) { tapFire = n + 110; tapOnce = true; } }
       looks.delete(t.identifier);
     }
   };
