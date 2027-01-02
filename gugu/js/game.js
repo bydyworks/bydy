@@ -401,11 +401,11 @@
     let best = null, be = 1; const fl = Math.hypot(fwd.x, fwd.z) || 1, hx = fwd.x / fl, hz = fwd.z / fl, fp = Math.asin(clamp(fwd.y, -1, 1)), on = (x, y, z, l, c) => (x * hx + z * hz) / l > c && (!I.free || Math.abs(Math.atan2(y, l) - fp) < (I.touch ? 0.6 : 0.17));   // on: 날아오는 것, 바닥의 침을 겨눴나. 손가락은 위아래를 넉넉히 봐준다
     if (!w.cone) for (const o of [...H.butts, ...H.globs]) { if (o.back || o.big === undefined && !o.mk) continue; const q = o.m.position, x = q.x - eye.x, y = q.y - eye.y, z = q.z - eye.z, l = Math.hypot(x, z) || 1, d = Math.hypot(x, y, z); if (d < 8 && W.ray(eye.x, eye.y, eye.z, x / d, y / d, z / d, d).i < 0 && on(x, y, z, l, 0.99) && !legalNear(x, z, w)) return [x / d, y / d, z / d, null, d]; }
     for (const e of E) {
-      if (e.legal || e.hide || e.st === 'dead' || e.gone || den && dist(e) > sight()) continue; const px = e.x - eye.x, pz = e.z - eye.z, l = Math.hypot(px, pz) || 0.01, at = I.free ? [0, 0.9] : l < 4.5 ? [0.86, 0.6, 0.35] : [0.62, 0.86, 0.95, 0.4];
+      if (e.legal || e.hide || e.st === 'dead' || e.gone || den && dist(e) > sight()) continue; const px = e.x - eye.x, pz = e.z - eye.z, l = Math.hypot(px, pz) || 0.01, at = l < 4.5 ? [0.86, 0.6, 0.35] : [0.62, 0.86, 0.95, 0.4], off = I.free ? (Math.atan2(clamp(eye.y + fwd.y / fl * l, e.y + e.h * 0.35, e.y + e.h * 0.92) - eye.y, l) - fp) * (I.touch ? 0.5 : 1) : 0;
       // 난간이나 낮은 벽에 가리면 보이는 곳을 찾아 맞힌다
       for (const q of at) {
-        const py = I.free && !q ? clamp(eye.y + fwd.y / fl * l, e.y + e.h * 0.35, e.y + e.h * 0.92) - eye.y : e.y + e.h * q - eye.y, d = Math.hypot(px, py, pz);
-        if (d > rng(w) || Math.abs(py) > l * 2.4) continue; let c = Math.acos(clamp((px * hx + pz * hz) / l, -1, 1)); if (I.free) c = Math.hypot(c * fl, (Math.atan2(py, l) - fp) * (I.touch ? 0.5 : 1)); if (c > 0.45) break; const er = c / Math.max(w.cone ? w.cone * 0.7 : I.touch ? 0.085 : 0.03, Math.atan((I.touch ? 0.6 : 0.42) * e.s / l)) + l * 0.004 + (e.hid > 0 ? 0.35 : 0) + Ar.skip(w, e);
+        const py = e.y + e.h * q - eye.y, d = Math.hypot(px, py, pz);
+        if (d > rng(w) || Math.abs(py) > l * 2.4) continue; let c = Math.acos(clamp((px * hx + pz * hz) / l, -1, 1)); if (I.free) c = Math.hypot(c * fl, off); if (c > 0.45) break; const er = c / Math.max(w.cone ? w.cone * 0.7 : I.touch ? 0.085 : 0.03, Math.atan((I.touch ? 0.6 : 0.42) * e.s / l)) + l * 0.004 + (e.hid > 0 ? 0.35 : 0) + Ar.skip(w, e);
         if (er >= be) break; if (seen(px / d, py / d, pz / d, d)) { if (!legalNear(px, pz, w)) { be = er; best = [px / d, py / d, pz / d, e, d]; } break; }
       }
     }
@@ -433,8 +433,11 @@
     const mz = w.side ? armsC.muzzle(guns[S.w]) : tmp2.copy(eye).addScaledVector(fwd, 0.9).addScaledVector(right, 0.02).addScaledVector(up, -0.24).clone();
     G.shared.dl.value[0].set(mz.x + fwd.x, mz.y, mz.z + fwd.z, 6); flashV = w.id === 'pump' ? 0.8 : 0.35;
     for (let i = 0; i < (w.id === 'pump' ? 9 : 2); i++) FX.p(mz.x, mz.y, mz.z, fwd.x * 5 + (R() - 0.5) * 3 + P.vx, fwd.y * 5 + (R() - 0.3) * 2.5, fwd.z * 5 + (R() - 0.5) * 3 + P.vz, 0.22, 0.022, 0.75, 0.96, 1);
-    const lock = assist(w); if (w.odd) return Ar.fire(w, mz, lock);
-    const hit0 = I.free && trace(eye.x, eye.y, eye.z, fwd.x, fwd.y, fwd.z, rng(w)); let ax = fwd.x, ay = fwd.y, az = fwd.z; if (!hit0 && lock) [ax, ay, az] = lock;
+    const lock = assist(w);
+    // 머리는 일부러 겨눴을 때만 세게 친다. 앞을 그대로 보면 눈높이가 비둘기 머리에 닿아, 그냥 두면 모두 머리에 맞아 물총이 1.5배쯤 세진다. 그래서 눈높이 둘레는 머리로 안 보고(키가 작은 놈은 그 아래, 나머지는 그 위만 머리), '조준 좌우만'처럼 몸에 맞힌다
+    const hit0 = I.free && trace(eye.x, eye.y, eye.z, fwd.x, fwd.y, fwd.z, rng(w)), he = hit0 && hit0.e, lv = he && eye.y - he.y, y0 = he && lv + fwd.y * hit0.t, top = !!he && (he.h * 0.9 < lv - 0.06 ? y0 > he.h * 0.84 && y0 < lv - 0.06 : y0 > Math.max(he.h * 0.76, lv + 0.06)), body = !!lock && (!he || lock[3] === he && !top);
+    if (w.odd) return Ar.fire(w, mz, top && lock && lock[3] === he ? [fwd.x, fwd.y, fwd.z, he, lock[4]] : lock);
+    let ax = fwd.x, ay = fwd.y, az = fwd.z; if (body) [ax, ay, az] = lock;
     if (w.cone) { const wide = Sw.on ? Sw.rule.can : w.cone;   // 구구 소굴에서는 방 한쪽을 통째로 쓸 만큼 넓게 퍼진다
       jet(mz, ax, ay, az, w.range); rollShoot(ax, ay, az, Math.min(w.range, jetL + 0.6), 0.95); G.gear.shoot(eye, ax, ay, az, Math.min(w.range, jetL), 0.8);
       for (const e of [...E]) { if (e.st === 'dead' || e.legal && lock && lock[3]) continue; const px = e.x - eye.x, py = e.y + e.h * 0.6 - eye.y, pz = e.z - eye.z, d = Math.hypot(px, py, pz); if (d > w.range || (Sw.on ? (px * ax + pz * az) / (Math.hypot(px, pz) * Math.hypot(ax, az) || 1) : (px * ax + py * ay + pz * az) / d) < Math.cos(e.legal ? 0.12 : wide) || W.ray(eye.x, eye.y, eye.z, px / d, py / d, pz / d, d).i >= 0) continue; hurt(e, w.dmg * (e.T.boss || e.T.mini ? w.weak : 1) * (1 - 0.45 * clamp((d - 5) / (w.range - 5), 0, 1)), px / d, 0, pz / d, w.knock, e.x - px / d * 0.3, e.y + e.h * 0.65, e.z - pz / d * 0.3, false); if (R() < 0.3) play('splat'); if (mode !== 'play') return; }
@@ -446,7 +449,7 @@
       const wall = W.ray(eye.x, eye.y, eye.z, dx, dy, dz, rng(w)), wt = wall.t, wi = wall.i, nx = wall.nx, ny = wall.ny, nz = wall.nz, h = trace(eye.x, eye.y, eye.z, dx, dy, dz, wt), t = h ? h.t : wt, x = eye.x + dx * t, y = eye.y + dy * t, z = eye.z + dz * t;
       if (w.lux) Gd.shot(mz, x, y, z); else FX.tracer(mz, tmp.set(x, y, z), w.thick);
       H.shoot(eye, dx, dy, dz, t, w.n > 1 ? 1 : 1.6); rollShoot(dx, dy, dz, wt + 0.6, w.n > 1 ? 0.62 : 0.85); G.gear.shoot(eye, dx, dy, dz, wt, w.n > 1 ? 0.3 : 1);
-      if (h) { const g = got.get(h.e) || { n: 0, head: 0, x, y, z }; g.n++; if (h.head) g.head++; got.set(h.e, g); slap = true; crit = crit || h.head; }
+      if (h) { const g = got.get(h.e) || { n: 0, head: 0, x, y, z }; const hd = h.head && (!I.free || body || top); g.n++; if (hd) g.head++; got.set(h.e, g); slap = true; crit = crit || hd; }
       else if (wi >= 0) { FX.splash(x, y, z, nx, ny, nz, w.n > 1 ? 5 : 7, w.n > 1 ? 1 : 0.8); if (!W.solid[wi].glass && !W.solid[wi].hidden) FX.wet(x, y, z, nx, ny, nz, w.n > 1 ? 0.26 + R() * 0.24 : 0.28); splat = true; }
     }
     for (const [e, g] of got) if (!(e.legal && w.n > 1 && g.n < 4)) hurt(e, w.dmg * g.n, ax, ay, az, w.knock * (w.n > 1 ? 0.35 + 0.65 * g.n / w.n : 1), g.x, g.y, g.z, g.head * 2 > g.n);
