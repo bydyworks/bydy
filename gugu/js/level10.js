@@ -45,7 +45,7 @@
   for (const [x, z] of [[15.9, 39.6], [X0 + 0.06, 25.3], [16.2, 20.6]]) { box(x, 0, z, x + 0.3, 0.66, z + 0.3, 'dark', g); box(x + 0.03, 0.66, z + 0.03, x + 0.27, 0.7, z + 0.27, 'sand', g); for (const [a, b] of [[0.08, 0.1], [0.17, 0.06], [0.14, 0.18]]) box(x + a, 0.7, z + b, x + a + 0.018, 0.75, z + b + 0.018, 'white', g); }   // 꽁초가 꽂힌 재떨이
   for (const [x, z] of [[12.6, 45], [14.9, 43.1], [13.3, 36.7], [14.2, 31], [15.4, 29.9], [12.9, 23.4], [14.7, 22.1], [13.8, 18]]) for (let i = 0; i < 4; i++) { const a = x + (i * 37 % 10) * 0.05, b = z + (i * 53 % 10) * 0.05; box(a, 0, b, a + 0.07, 0.012, b + 0.018, 'white', g); }   // 꽁초
 
-  G.TREES = []; G.LAMPS = []; G.PROPS = []; G.TABLES = []; G.LEGAL = []; G.CARS = []; G.BRUSHES = B; G.SIZE = [W, D]; G.CAM = [14, 40, 1, 6, 7, 20]; G.FLOW = true; G.START = { x: 14, y: ROOF, z: 52.62, yaw: 0 }; G.HYDRANTS = []; G.SPOTS = { ext: null, candy: [] }; G.ZONES = { back: [[14, 30]] };
+  G.TREES = []; G.LAMPS = []; G.PROPS = []; G.TABLES = []; G.LEGAL = []; G.CARS = []; G.BRUSHES = B; G.SIZE = [W, D]; G.CAM = [14, 46.5, 1, 2.6, 7.9, 24]; G.FLOW = true; G.START = { x: 14, y: ROOF, z: 52.62, yaw: 0 }; G.HYDRANTS = []; G.SPOTS = { ext: null, candy: [] }; G.ZONES = { back: [[14, 30]] };
   // 비둘기 자리 [자세, 누구, 옷, x, z, 보는 쪽(0이면 나를 본다, 도), 걷는 쪽은 저쪽 끝 z와 빠르기]. 벽에 기댄 비둘기는 벽에 등을 댄다
   const lw = z => z > 42 ? X0 : z > 29 ? X0 - 0.5 : z > 20 ? X0 : X0 - 0.3, rw = z => z > 38.4 ? X1 : z > 33.4 ? X1 + 0.9 : z > 25 ? X1 : X1 + 0.3, lean = (who, skin, s, z, turn = 0) => ['lean', who, skin, s < 0 ? lw(z) + 0.36 : rw(z) - 0.36, z, s < 0 ? 90 - turn : -90 + turn];
   G.NEST = [

@@ -1,4 +1,4 @@
-# 뒷골목 저격 단계의 비둘기 굽기: python3 tools/poses.py [이름 ...]   (이름: suit shirt boss driver uncle student)
+# 뒷골목 저격 단계의 비둘기와 지나가는 사람 굽기: python3 tools/poses.py [이름 ...]   (비둘기: suit shirt boss driver uncle student, 사람: 1 3 4 7 10 12)
 # 지금 있는 캐릭터(assets/m/*.js)는 움직임만 구워져 있고 뼈대가 없다. 동작의 뼈 회전은 tools/motion에 그대로 있으니
 # 프레임마다의 점 위치에서 뼈 길이와 점마다의 무게를 거꾸로 풀고(recover), 그 뼈대에 새 자세를 입힌다: 기대기, 쪼그려 앉기, 전화하기.
 # 옷은 그림에서 색만 바꿔 여러 벌을 만든다(skins). 결과는 assets/m/sn_<이름>.js(slim.py의 줄인 꼴)
@@ -39,16 +39,23 @@ def loop():
 WL = loop()
 # tools/cast.py와 같은 때에 찍은 프레임들
 C = {'idle': ('p342', 20, 0, None, False), 'walk': ('pigeon', 14, 0, 1.0, False), 'run': ('p16', 8, 0, None, False), 'blow': ('p51', 8, .27, .5, True), 'hit': ('p178', 8, .08, .75, True), 'die': ('p608', 9, 0, .75, True)}; FRAC = {'blow', 'hit', 'die'}
-def times(c): f, n, a, b, once = C[c]; dur = SM[f][0]; a = a * dur if c in FRAC else a; b = dur if b is None else b * dur if c in FRAC else b; b = min(WL if c == 'walk' else b, dur); return f, [a + (b - a) * i / (n - 1 if once else n) for i in range(n)]
+CM = {'idle': ('p342', 12, 0, None, False), 'hit': ('p178', 4, .08, .75, True)}   # 사람(man1~16)은 서서 피우고 움찔하는 것뿐이다
+def times(c, C=C): f, n, a, b, once = C[c]; dur = SM[f][0]; a = a * dur if c in FRAC else a; b = dur if b is None else b * dur if c in FRAC else b; b = min(WL if c == 'walk' else b, dur); return f, [a + (b - a) * i / (n - 1 if once else n) for i in range(n)]
 n0 = nm(S['pigeon']); OFF0 = np.array([np.zeros(3) if P[i] < 0 else nodeTRS(S['pigeon'].j['nodes'][n0[b]])[0] * .01 for i, b in enumerate(BN)])
 def fk(R, off, root):
     T = np.zeros(R.shape[:2] + (3,))
     for i in range(NB): T[:, i] = root if P[i] < 0 else T[:, P[i]] + np.einsum('fab,b->fa', R[:, P[i]], off[i])
     return T
-def recover(d, name):
+KID = {b: [c for c in range(NB) if P[c] == b] for b in range(NB)}; END = {'Head': .24, 'LeftHand': .16, 'RightHand': .16, 'LeftToeBase': .08, 'RightToeBase': .08}
+def far(X, T, R):   # 점마다 뼈 토막까지의 거리(제곱)
+    O = np.zeros((len(X), NB))
+    for b in range(NB):
+        q = [T[c] for c in KID[b] if BN[b] not in ('Hips', 'Spine') or 'Spine' in BN[c] or BN[c] == 'neck'] or [T[b] + R[b] @ np.array([0, END.get(BN[b], .1), 0])]; u = q[0] - T[b]; k = np.clip((X - T[b]) @ u / max(u @ u, 1e-9), 0, 1); O[:, b] = ((X - T[b] - k[:, None] * u) ** 2).sum(1)
+    return O
+def recover(d, name, C=C, near0=0):
     R, X, H = [], [], []
     for c in C:
-        f, T = times(c)
+        f, T = times(c, C)
         for i, t in enumerate(T): R.append(grot(f, t)); X.append(d['P'][d['clips'][c][0] + i]); H.append(hips(f, t)[1])
     R, X, H = np.array(R), np.array(X), np.array(H); F, V = X.shape[:2]
     def fit(off, n):
@@ -56,7 +63,8 @@ def recover(d, name):
         for it in range(n):
             T = fk(R, off, root); Y = np.zeros((V, NB, 3)); E = np.zeros((V, NB))
             for b in range(NB): L = np.einsum('fba,fvb->fva', R[:, b], X - T[:, None, b]); Y[:, b] = L.mean(0); E[:, b] = ((L - L.mean(0)) ** 2).sum(2).mean(0)
-            a = E.argmin(1); e = np.sqrt(E.min(1)); m = NB * 3 + F * 3; A = np.zeros((m, m)); B = np.zeros(m); ok = e < max(.012, np.percentile(e, 60))
+            if near0: E0 = E; E = E + near0 * max(1, 10 - it) * far(X[0], T[0], R[0])   # 프레임이 적은 모델은 처음에 가까운 뼈부터 붙여 본다
+            a = E.argmin(1); e = np.sqrt((E0 if near0 else E)[np.arange(V), a]); m = NB * 3 + F * 3; A = np.zeros((m, m)); B = np.zeros(m); ok = e < max(.012, np.percentile(e, 60))
             if it > 8 and last - e.mean() < 1e-6: break
             last = e.mean()
             for b in range(NB):
@@ -66,7 +74,7 @@ def recover(d, name):
                 while P[c] >= 0: M[:, :, c * 3:c * 3 + 3] = np.einsum('fba,fbc->fac', R[:, b], R[:, P[c]]); c = P[c]
                 for f in range(F): M[f, :, NB * 3 + f * 3:NB * 3 + f * 3 + 3] = R[f, b].T
                 M = (M - M.mean(0)).reshape(-1, m); q = np.einsum('fba,fvb->fva', R[:, b], X[:, v]).mean(1); q = (q - q.mean(0)).reshape(-1); A += len(v) * M.T @ M; B += len(v) * M.T @ q
-            reg = np.r_[np.full(NB * 3, .5), np.full(F * 3, 1e-4)]; A[np.diag_indices(m)] += reg; B += reg * np.r_[off.reshape(-1), root.reshape(-1)]; x = np.linalg.solve(A, B); off = x[:NB * 3].reshape(NB, 3); root = x[NB * 3:].reshape(F, 3); off[0] = 0
+            reg = np.r_[np.tile([40., .5, 40.] if near0 else [.5] * 3, NB), np.full(F * 3, 1e-4)]; A[np.diag_indices(m)] += reg; B += reg * np.r_[off.reshape(-1), root.reshape(-1)]; x = np.linalg.solve(A, B); off = x[:NB * 3].reshape(NB, 3); root = x[NB * 3:].reshape(F, 3); off[0] = 0
         return last, off, T, Y, E
     k = min((fit(OFF0 * q, 18)[:2] for q in (1, .92, .84, .76, .68)), key=lambda q: q[0]); last, off, T, Y, E = fit(k[1], 60)
     near = {b: {b} | ({P[b]} if P[b] >= 0 else set()) | {c for c in range(NB) if P[c] == b} for b in range(NB)}; W = np.zeros((V, 4)); J = np.zeros((V, 4), int); YY = np.zeros((V, 4, 3)); res = np.zeros(V); lam = .25 * np.sqrt(F)
@@ -85,7 +93,7 @@ def recover(d, name):
         for i, b in enumerate(cs): J[v, i] = b; W[v, i] = x[i * 4 + 3]; YY[v, i] = x[i * 4:i * 4 + 3]
     print(name, '뼈대 되살리기 오차 보통 %.1fmm, 95%% %.1fmm' % (res.mean() * 1000, np.percentile(res, 95) * 1000), flush=True); fr = {}; i = 0
     for c in C: fr[c] = (R[i:i + C[c][1]], T[i:i + C[c][1]]); i += C[c][1]
-    return dict(off=off, J=J, W=W, Y=YY, fr=fr)
+    return dict(off=off, J=J, W=W, Y=YY, fr=fr, err=res.mean())
 def given():   # 김 대리는 뼈대가 든 원본(tools/motion/pigeon.glb)이 있다. 줄이면서 바뀐 점 차례는 걷는 첫 모습으로 맞춘다
     d = load('pigeon'); g = S['pigeon']; m = mesh(g); rest = pose(g, m); s = 1.75 / rest[:, 1].max(); n = nm(g); sk = g.j['skins'][m[5]]; IB = g.acc(sk['inverseBindMatrices']).astype(float).reshape(-1, 4, 4).transpose(0, 2, 1); names = [g.j['nodes'][j]['name'] for j in sk['joints']]
     V = len(m[0]); J = np.zeros((V, 4), int); W = np.zeros((V, 4)); Y = np.zeros((V, 4, 3)); w = m[4] / m[4].sum(1, keepdims=True); H = np.c_[m[0], np.ones(V)]
@@ -107,7 +115,7 @@ def under(b):
     return [c for c in BN if b in up(c)]
 SUB = {b: [I[c] for c in under(b)] for b in BN}; sin = lambda u: np.sin(u * 2 * np.pi)
 class Pose:
-    def __init__(s, u): t = u * SM['p342'][0]; s.R = grot('p342', t); s.hip = np.array([0, hips('p342', t)[1], 0.])
+    def __init__(s, u, f='p342', a=0, b=None): t = a + u * ((SM[f][0] if b is None else b) - a); s.R = grot(f, t); s.hip = np.array([0, hips(f, t)[1], 0.])
     def turn(s, b, ax, a): s.R[SUB[b]] = rot(ax, a) @ s.R[SUB[b]]
     def aim(s, b, d): s.R[SUB[b]] = between(s.R[I[b]] @ np.array([0, 1, 0.]), d) @ s.R[SUB[b]]   # 뼈는 저마다 +y로 뻗는다
     def spine(s, *k):   # 허리에서 머리까지의 기울기(앞이 +)
@@ -115,18 +123,26 @@ class Pose:
     def hipx(s, a): s.R[0] = rot([1, 0, 0], a) @ s.R[0]
 def idle(u): p = Pose(u); p.spine(-.02, .02, .05, .16, .04); return p
 def lean(u):   # 등 뒤(-z) 벽에 기대어 한 발을 벽에 대고 선다
-    p = Pose(u); b = sin(u) * .012; p.hipx(-.12); p.spine(-.26 + b, -.2 + b, -.08, .18, .02 + b)
+    p = Pose(u); b = sin(u) * .03; p.hipx(-.12); p.spine(-.26 + b, -.2 + b, -.08, .18, .02 + b)
     p.aim('LeftUpLeg', [.05, -1, .34]); p.aim('LeftLeg', [.02, -1, .2]); p.aim('LeftFoot', [.15, -.42, .9]); p.aim('LeftToeBase', [.12, -.02, 1])
     p.aim('RightUpLeg', [-.14, -1, .95]); p.aim('RightLeg', [.02, -1, -1.15]); p.aim('RightFoot', [-.05, -1, .22]); p.aim('RightToeBase', [-.05, -.9, .5])
-    p.aim('LeftArm', [.34, -1, -.06]); p.aim('LeftForeArm', [-.2, -.72, .55]); p.aim('LeftHand', [-.5, -.75, .35]); return p
+    p.aim('LeftArm', [.34, -1, -.06]); p.aim('LeftForeArm', [-.2, -.72, .55]); p.aim('LeftHand', [-.5, -.75, .35]); p.turn('Spine01', [0, 1, 0], .16 * sin(u)); p.turn('Head', [0, 1, 0], .38 * sin(u + .15)); return p
 def squat(u):   # 쪼그려 앉기: 발바닥은 바닥에, 팔은 무릎에
-    p = Pose(u); b = sin(u) * .02; k = .5 + .5 * sin(u); p.hipx(.32); p.spine(.5 + b, .62 + b, .5, .3, .04)
+    p = Pose(u); b = sin(u) * .05; k = .5 + .5 * sin(u); p.hipx(.32); p.spine(.5 + b, .62 + b, .5, .3, .04)
     for s, q in (('Left', 1), ('Right', -1)): p.aim(s + 'UpLeg', [.42 * q, .3, 1]); p.aim(s + 'Leg', [-.06 * q, -1, -.52]); p.aim(s + 'Foot', [.3 * q, -.5, .9]); p.aim(s + 'ToeBase', [.3 * q, -.05, 1])
-    p.aim('LeftArm', [.28, -.62, .95]); p.aim('LeftForeArm', [-.28, -.5, .9]); p.aim('LeftHand', [-.2, -1, .35]); p.aim('RightArm', [-.25, -.72, .8]); p.aim('RightForeArm', [.3, .3 + .45 * k, .8 - .35 * k]); p.aim('RightHand', [.45, .5, .3]); return p
-def phone(u):   # 왼손으로 전화하며 몸을 천천히 흔든다
-    p = Pose(u); b = sin(u); p.spine(-.05, .02, .06, .16, .04); p.turn('Spine02', [0, 0, 1], .035 * b); p.turn('Head', [0, 0, 1], -.16 + .03 * b); p.turn('Head', [0, 1, 0], .1 * sin(u * 2))
-    p.aim('LeftShoulder', [1, .28, .02]); p.aim('LeftArm', [.9, -.62, .5]); p.aim('LeftForeArm', [-.6, 1, 0]); p.aim('LeftHand', [-.45, 1, -.1]); return p
-NEW = {'idle': (idle, 10, 1.6), 'lean': (lean, 8, 1.5), 'squat': (squat, 8, 1.7), 'phone': (phone, 8, 1.9)}   # 자세: 프레임 수, 1초에 몇 장
+    p.aim('LeftArm', [.28, -.62, .95]); p.aim('LeftForeArm', [-.28, -.5, .9]); p.aim('LeftHand', [-.2, -1, .35]); p.aim('RightArm', [-.25, -.72, .8]); p.aim('RightForeArm', [.3, .3 + .45 * k, .8 - .35 * k]); p.aim('RightHand', [.45, .5, .3]); p.turn('Spine01', [0, 1, 0], .12 * sin(u + .3)); p.turn('Head', [0, 1, 0], .42 * sin(u + .4)); return p
+def ring(p, b):   # 왼손의 전화를 귀에 댄다
+    p.turn('Head', [0, 0, 1], -.16 + .03 * b); p.aim('LeftShoulder', [1, .28, .02]); p.aim('LeftArm', [.9, -.62, .5]); p.aim('LeftForeArm', [-.6, 1, 0]); p.aim('LeftHand', [-.45, 1, -.1]); return p
+def phone(u):   # 왼손으로 전화하며 몸을 흔들고 두리번거린다
+    p = Pose(u); b = sin(u); p.spine(-.05, .02, .06, .16, .04); p.turn('Spine02', [0, 0, 1], .07 * b); p.turn('Spine01', [0, 1, 0], .14 * sin(u + .2)); p.turn('Head', [0, 1, 0], .24 * sin(u * 2)); return ring(p, b)
+def call(u): return ring(Pose(u, 'pigeon', 0, WL), sin(u))   # 전화하며 걷는다
+# 지나가는 사람: 걷기, 코를 막고 걷기, 달아나기, 움찔하기
+def walk(u): return Pose(u, 'pigeon', 0, WL)
+def cover(u): p = walk(u); b = sin(u) * .03; p.spine(.02, .06, .1, .26, .12); p.aim('RightShoulder', [-1, .1, .25]); p.aim('RightArm', [-.34, -.62 + b, .72]); p.aim('RightForeArm', [.5, .78, .2]); p.aim('RightHand', [.9, .42, -.1]); return p
+def run(u): return Pose(u, 'p16')
+def flinch(u): return Pose(u, 'p178', .08 * SM['p178'][0], .75 * SM['p178'][0])
+FOLK = {'walk': (walk, 14, None), 'cover': (cover, 14, None), 'run': (run, 8, 16), 'hit': (flinch, 8, 12)}
+NEW = {'idle': (idle, 10, 1.6), 'lean': (lean, 8, 1.5), 'squat': (squat, 8, 1.7), 'phone': (phone, 8, 1.9), 'call': (call, 14, None)}   # None은 걷기와 같은 빠르기   # 자세: 프레임 수, 1초에 몇 장
 def skin(r, p):
     T = np.zeros((NB, 3)); X = np.zeros((len(r['J']), 3))
     for i in range(NB): T[i] = p.hip if P[i] < 0 else T[P[i]] + p.R[P[i]] @ r['off'][i]
@@ -188,7 +204,7 @@ def cube(c, ux, uy, uz, cell):   # 모난 상자: 점 24개, 면 12개. cell은 
     return np.array(V), np.array(U), np.array(F)
 def bake(k):
     if k == 'suit': d, r = given()
-    else: d = load(SRC[k]); r = recover(d, k)
+    else: d = load(SRC[k]); r = min((recover(d, k, C, q) for q in (0, .1, .4)), key=lambda r: r['err'])
     im = Image.open(io.BytesIO(base64.b64decode(d['tex'].split(',')[1]))).convert('RGB'); N = im.width; X0 = d['P'][d['clips']['idle'][0]]; IX = d['IX']; dom = r['J'][np.arange(len(r['J'])), r['W'].argmax(1)]
     if k == 'student':   # 입에 문 파이프를 뗀다: 머리에서 떨어져 부리 앞으로 나온 조각
         par = list(range(len(X0)))
@@ -199,18 +215,18 @@ def bake(k):
         for i, g in enumerate(w.ravel()): par[find(i)] = find(rep.setdefault(g, i))
         for a, b, c in IX: par[find(a)] = find(b); par[find(b)] = find(c)
         g = np.array([find(i) for i in range(len(X0))]); bad = [q for q in np.unique(g) if X0[g == q][:, 2].max() > .3 and (g == q).sum() < 200]; print('  뗀 조각', [(int((g == q).sum()), X0[g == q].mean(0).round(2).tolist()) for q in bad]); IX = IX[~np.isin(g[IX[:, 0]], bad)]; dom = np.where(np.isin(g, bad), -1, dom)
-    tip = int(np.linalg.norm(X0 - (d['mouths'][d['clips']['idle'][0]] + [0, .01, 0]), axis=1).argmin()); hv = np.where(dom == I['Head'])[0]; hand = int(np.where(dom == I['LeftHand'])[0][0]); frames, clips, mouths, heads, pin = [], {}, [], [], []
+    tip = int(np.linalg.norm(X0 - (d['mouths'][d['clips']['idle'][0]] + [0, .01, 0]), axis=1).argmin()); hv = np.where(dom == I['Head'])[0]; tip = tip if k != 'student' else int(hv[X0[hv][:, 2].argmax()]); hand = int(np.where(dom == I['LeftHand'])[0][0]); frames, clips, mouths, heads, pin = [], {}, [], [], []
     def push(X, T=None, R=None): X = X - [0, X[:, 1].min(), 0]; frames.append(X); mouths.append(X[tip] + [0, -.01, 0]); lo, hi = X[hv].min(0), X[hv].max(0); heads.append(np.r_[np.median(X[hv][:, 0]), (lo[1] + hi[1]) / 2, np.median(X[hv][:, 2])])
     for c, n in KEEP.items():
         s, m, fps, once = d['clips'][c]; st = [round(i * (m - 1) / (n - 1)) if once else round(i * m / n) for i in range(n)] if m > n else list(range(m)); clips[c] = [len(frames), len(st), fps * len(st) / m, once]
         for i in st: push(d['P'][s + i]); pin.append((r['fr'][c][0][i], r['fr'][c][1][i], d['P'][s + i][:, 1].min()) if r['fr'] else None)
     for c, (f, n, fps) in NEW.items():
-        clips[c] = [len(frames), n, fps, False]
+        clips[c] = [len(frames), n, fps or clips['walk'][2], False]
         for i in range(n): p = f(i / n); X, T = skin(r, p); pin.append((p.R, T, X[:, 1].min())); push(X)
     # 전화할 때만 나타나는 휴대폰: 다른 동작에서는 손 안의 한 점으로 모인다
-    extra = []; uv = [d['UV'] * [1, N / (N + BAR)]]; fc = [IX]; nv = len(X0); ph = [[] for _ in frames]; a, n = clips['phone'][:2]
+    extra = []; uv = [d['UV'] * [1, N / (N + BAR)]]; fc = [IX]; nv = len(X0); ph = [[] for _ in frames]; on = {clips[c][0] + i for c in ('phone', 'call') for i in range(clips[c][1])}
     for f in range(len(frames)):
-        if a <= f < a + n:
+        if f in on:
             R, T, dy = pin[f]; h = T[I['LeftHand']] - [0, dy, 0]; up = R[I['LeftHand']] @ np.array([0, 1, 0.]); nx = heads[f] - h; nx -= up * (nx @ up); nx /= np.linalg.norm(nx); V, U, Fx = cube(h + up * .085 + nx * .035, np.cross(up, nx) * .037, up * .078, nx * .006, lambda q: 1)
         else: V = np.repeat(frames[f][hand][None], 24, 0)
         ph[f] = V
@@ -225,5 +241,15 @@ def bake(k):
     o, er = slim.slim(D); o['heads'] = [[round(float(x), 3) for x in h] for h in heads]; o['hr'] = round(float(np.percentile(np.linalg.norm(frames[clips['idle'][0]][hv] - heads[clips['idle'][0]], axis=1), 75)), 3); o['skins'] = {n: sk[n] for n in names[1:]}; o['skin0'] = names[0]
     if packAt: o['pack'] = packAt
     t = '(window.GUGU_MODELS = window.GUGU_MODELS || {})["sn_%s"] = %s;\n' % (k, json.dumps(o, separators=(',', ':'))); open(AS + 'sn_' + k + '.js', 'w').write(t); print(k, '점', F.shape[1], '프레임', len(F), '머리 반지름', o['hr'], '옷', names, '오차 최대 %.1fmm' % (er.max() * 1000), len(t) // 1024, 'KB', flush=True)
+# 지나가는 사람: 흡연부스 사람(man*.js)은 서 있는 모습뿐이라 뼈대를 되살려 걷게 한다. 결과는 assets/m/wk_<번호>.js
+WALK = [1, 3, 4, 7, 10, 12]
+def folk(k):
+    d = load('man%d' % k); r = min((recover(d, 'man%d' % k, CM, q) for q in (.4, 1.5)), key=lambda r: r['err']); frames, clips, mouths = [], {}, []; X0 = d['P'][0]; tip = int(np.linalg.norm(X0 - (d['mouths'][0] + [0, .01, 0]), axis=1).argmin())
+    for c, (f, n, fps) in FOLK.items():
+        once = c == 'hit'; clips[c] = [len(frames), n, fps or 12, once]
+        for i in range(n): X, _ = skin(r, f(i / (n - 1 if once else n))); X = X - [X[:, 0].mean(), X[:, 1].min(), X[:, 2].mean()]; frames.append(X); mouths.append(X[tip])
+    F = np.array(frames); sc = np.abs(F).max() / 32000; e = lambda a: base64.b64encode(a.tobytes()).decode(); D = dict(nv=F.shape[1], count=len(F), scale=float(sc), pos=e(np.round(F / sc).astype('<i2')), uv=e(np.round(d['UV'].clip(0, 1) * 65535).astype('<u2')), idx=e(d['IX'].reshape(-1).astype('<u2')), clips=clips, mouths=[[round(float(x), 4) for x in m] for m in mouths], tex=d['tex'])
+    o, er = slim.slim(D); t = '(window.GUGU_MODELS = window.GUGU_MODELS || {})["wk_%d"] = %s;\n' % (k, json.dumps(o, separators=(',', ':'))); open(AS + 'wk_%d.js' % k, 'w').write(t); print('사람', k, '점', F.shape[1], '프레임', len(F), '오차 최대 %.1fmm' % (er.max() * 1000), len(t) // 1024, 'KB', flush=True)
 if __name__ == '__main__':
-    for k in sys.argv[1:] or SRC: bake(k)
+    K = sys.argv[1:] or [*SRC, *map(str, WALK)]
+    for k in K: folk(int(k)) if k.isdigit() else bake(k)
