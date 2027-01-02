@@ -1,4 +1,4 @@
-# 뒷골목 저격 단계의 비둘기와 지나가는 사람 굽기: python3 tools/poses.py [이름 ...]   (비둘기: suit shirt boss driver uncle student, 사람: 1 3 4 7 10 12)
+# 뒷골목 저격 단계의 비둘기와 일반 사람 굽기: python3 tools/poses.py [이름 ...]   (비둘기와 같은 옷을 입은 사람의 머리: suit shirt boss driver uncle student, 지나가는 사람: 1 3 4 7 10 12)
 # 지금 있는 캐릭터(assets/m/*.js)는 움직임만 구워져 있고 뼈대가 없다. 동작의 뼈 회전은 tools/motion에 그대로 있으니
 # 프레임마다의 점 위치에서 뼈 길이와 점마다의 무게를 거꾸로 풀고(recover), 그 뼈대에 새 자세를 입힌다: 기대기, 쪼그려 앉기, 전화하기.
 # 옷은 그림에서 색만 바꿔 여러 벌을 만든다(skins). 결과는 assets/m/sn_<이름>.js(slim.py의 줄인 꼴)
@@ -197,6 +197,12 @@ def skins(k, im, d, r, X):
 # ---------- 굽기 ----------
 SRC = {'suit': 'pigeon', 'shirt': 'rush', 'boss': 'fat', 'driver': 'taxi', 'uncle': 'head', 'student': 'vape'}
 KEEP = {'walk': 14, 'run': 8, 'hit': 8}
+def above(IX, dom, X, r):   # 머리와 목의 면: 모두 머리에 붙었거나, 머리에 걸쳐 있으면서 목 축에 바짝 붙은 것
+    h = np.isin(dom[IX], HD); q = X[np.isin(dom, HD)]; q = q[q[:, 1] < q[:, 1].min() + .06]; c = np.median(q[:, [0, 2]], 0); return h.all(1) | h.any(1) & (np.linalg.norm(X[IX][..., [0, 2]] - c, axis=2) < r).all(1)
+def plume(IX, dom, X, UV, im):   # 머리에 걸친 면 가운데 깃털만: 색이 옷보다 깃털에 가까운 것. 옷깃은 남는다
+    h = np.isin(dom[IX], HD); a = np.array(im).astype(float); n = len(a); k = np.array([[1, 1, 1], [4, 1, 1], [1, 4, 1], [1, 1, 4]], float); k /= k.sum(1, keepdims=True); p = np.clip((np.einsum('sk,tkc->tsc', k, UV[IX]) * n).astype(int), 0, n - 1); c = a[p[..., 1], p[..., 0]]; f, w = h.all(1), ~h.any(1); o = above(IX, dom, X, .1)
+    for t in np.where(h.any(1) & ~f)[0]: df, dw = [np.linalg.norm(c[q].reshape(-1, 1, 3) - c[t][None], axis=2).min(0).mean() for q in (f, w)]; o[t] |= df < dw
+    return o
 def cube(c, ux, uy, uz, cell):   # 모난 상자: 점 24개, 면 12개. cell은 띠에서의 칸(0~7)
     c, ux, uy, uz = [np.array(q, float) for q in (c, ux, uy, uz)]; V, U, F = [], [], []
     for a, b, n in ((ux, uy, uz), (uy, ux, -uz), (uy, uz, ux), (uz, uy, -ux), (uz, ux, uy), (ux, uz, -uy)):
@@ -224,13 +230,13 @@ def bake(k):
         clips[c] = [len(frames), n, fps or clips['walk'][2], False]
         for i in range(n): p = f(i / n); X, T = skin(r, p); pin.append((p.R, T, X[:, 1].min())); push(X)
     # 전화할 때만 나타나는 휴대폰: 다른 동작에서는 손 안의 한 점으로 모인다
-    extra = []; uv = [d['UV'] * [1, N / (N + BAR)]]; fc = [IX]; nv = len(X0); ph = [[] for _ in frames]; on = {clips[c][0] + i for c in ('phone', 'call') for i in range(clips[c][1])}
+    extra = []; uv = [d['UV'] * [1, N / (N + BAR)]]; nv = len(X0); ph = [[] for _ in frames]; on = {clips[c][0] + i for c in ('phone', 'call') for i in range(clips[c][1])}
     for f in range(len(frames)):
         if f in on:
             R, T, dy = pin[f]; h = T[I['LeftHand']] - [0, dy, 0]; up = R[I['LeftHand']] @ np.array([0, 1, 0.]); nx = heads[f] - h; nx -= up * (nx @ up); nx /= np.linalg.norm(nx); V, U, Fx = cube(h + up * .085 + nx * .035, np.cross(up, nx) * .037, up * .078, nx * .006, lambda q: 1)
         else: V = np.repeat(frames[f][hand][None], 24, 0)
         ph[f] = V
-    fc.append(Fx + nv); nv += 24; uv.append(np.c_[U[:, 0] * 32 / N, (N + U[:, 1] * BAR) / (N + BAR)]); extra.append(ph); packAt = None
+    hm = plume(IX, dom, X0, d['UV'], im); fc = [IX[~hm], Fx + nv, IX[hm]]; cutAt = (len(fc[0]) + len(Fx)) * 3; nv += 24; uv.append(np.c_[U[:, 0] * 32 / N, (N + U[:, 1] * BAR) / (N + BAR)]); extra.append(ph); packAt = None   # 면의 차례: 몸, 비둘기 머리(cut부터), 가방(pack부터). 같은 옷을 입은 사람은 몸까지만 그리고 hd_<이름>.js의 사람 머리를 얹는다
     if k == 'student':   # 백팩: 등뼈에 붙어 다닌다
         packAt = sum(len(q) for q in fc) * 3; R, T, dy = (r['fr']['idle'][0][0], r['fr']['idle'][1][0], X0[:, 1].min()); b = I['Spine']; back = X0[(dom == b) | (dom == I['Spine01'])]; zb = np.percentile(back[:, 2], 4); cx = np.median(back[:, 0]); parts = [cube((cx, 1.14, zb - .055), (.132, 0, 0), (0, .175, .03), (0, -.014, .075), 2), cube((cx, 1.06, zb - .15), (.105, 0, 0), (0, .085, .014), (0, 0, .024), 3), cube((cx, 1.325, zb - .03), (.09, 0, 0), (0, .022, 0), (0, 0, .05), 2)]
         for s in (-1, 1): parts.append(cube((cx + s * .115, 1.235, .0 + (back[:, 2].max() + .02) * .5), (.022, 0, 0), (s * .005, .13, -.03), (0, .01, back[:, 2].max() * .5 + .02), 4))
@@ -239,12 +245,30 @@ def bake(k):
     F = np.stack([np.concatenate([x] + [e[f] for e in extra]) for f, x in enumerate(frames)]); sc = np.abs(F).max() / 32000; e = lambda a: base64.b64encode(a.tobytes()).decode(); sk = skins(k, im, d, r, X0); names = list(sk)
     D = dict(nv=F.shape[1], count=len(F), scale=float(sc), pos=e(np.round(F / sc).astype('<i2')), uv=e(np.round(np.concatenate(uv).clip(0, 1) * 65535).astype('<u2')), idx=e(np.concatenate(fc).reshape(-1).astype('<u2')), clips=clips, mouths=[[round(float(x), 4) for x in m] for m in mouths], tex=sk[names[0]])
     o, er = slim.slim(D); o['heads'] = [[round(float(x), 3) for x in h] for h in heads]; o['hr'] = round(float(np.percentile(np.linalg.norm(frames[clips['idle'][0]][hv] - heads[clips['idle'][0]], axis=1), 75)), 3); o['skins'] = {n: sk[n] for n in names[1:]}; o['skin0'] = names[0]
+    o['cut'] = cutAt; o['hands'] = [[round(float(x), 3) for x in F[f][np.where(dom == I['LeftHand'])[0]].mean(0)] for f in range(len(F))]
     if packAt: o['pack'] = packAt
-    t = '(window.GUGU_MODELS = window.GUGU_MODELS || {})["sn_%s"] = %s;\n' % (k, json.dumps(o, separators=(',', ':'))); open(AS + 'sn_' + k + '.js', 'w').write(t); print(k, '점', F.shape[1], '프레임', len(F), '머리 반지름', o['hr'], '옷', names, '오차 최대 %.1fmm' % (er.max() * 1000), len(t) // 1024, 'KB', flush=True)
+    t = '(window.GUGU_MODELS = window.GUGU_MODELS || {})["sn_%s"] = %s;\n' % (k, json.dumps(o, separators=(',', ':'))); open(AS + 'sn_' + k + '.js', 'w').write(t); print(k, '점', F.shape[1], '프레임', len(F), '머리 반지름', o['hr'], '옷', names, '오차 최대 %.1fmm' % (er.max() * 1000), len(t) // 1024, 'KB', flush=True); face(k, frames, clips, dom, IX, hm)
+# 비둘기와 똑같은 옷을 입은 사람의 머리: 흡연부스 사람(man*.js)의 머리와 목만 떼어 비둘기의 목 자리에 얹는다. 동작과 프레임은 sn_<이름>과 같다. 결과는 assets/m/hd_<이름>.js
+FACE = {'suit': ('man5', .01, -.03), 'shirt': ('man9', .04, -.01), 'boss': ('man13', .08, -.06), 'driver': ('man8', 0, 0), 'uncle': ('man2', -.01, -.05), 'student': ('man3', .09, -.06)}   # 누구 머리, 위로, 앞으로
+PLUG = {'suit': .062}
+def rigid(A, B):   # A를 B로 옮기는 회전과 이동
+    a, b = A.mean(0), B.mean(0); u, _, v = np.linalg.svd((A - a).T @ (B - b)); R = (u @ np.diag([1, 1, np.linalg.det(u @ v)]) @ v).T; return R, b - R @ a
+def face(k, frames, clips, dom, IX, hm):
+    m, up, fw = FACE[k]; d, r = d_r(m); dm = r['J'][np.arange(len(r['J'])), r['W'].argmax(1)]; X = d['P'][0]; t = above(d['IX'], dm, X, .11); use = np.unique(d['IX'][t]); new = np.full(len(X), -1); new[use] = np.arange(len(use)); ix = new[d['IX'][t]]
+    def base(P): q = P[P[:, 1] < P[:, 1].min() + .06]; return np.r_[np.median(q[:, 0]), P[:, 1].min(), np.median(q[:, 2])]   # 목 밑동
+    A = frames[clips['idle'][0]]; H = np.where(dom == I['Head'])[0]; S = np.where(np.isin(dom, [I['Spine'], I['Spine01']]))[0]; V = X[use]; V = V - base(X[np.isin(dm, HD)]) + base(A[:len(dom)][np.isin(dom, HD)]) + [0, up, fw]; lo = V[:, 1].min(); w = np.clip((V[:, 1] - lo) / .1, 0, 1)[:, None]; w = w * w * (3 - 2 * w); tip = int(np.linalg.norm(X[use] - (d['mouths'][0] + [0, .01, 0]), axis=1).argmin()); G, mo, he = [], [], []; hd = np.where(np.isin(dm[use], [I['Head']]))[0]
+    # 목 밑동에서 옷깃 속으로 내려가는 살: 깃털이 빠진 자리를 막는다
+    im = Image.open(io.BytesIO(base64.b64decode(d['tex'].split(',')[1]))).convert('RGB'); N = im.width; UV = d['UV'][use]; px = np.array(im).astype(int)[(UV[:, 1] * N).astype(int).clip(0, N - 1), (UV[:, 0] * N).astype(int).clip(0, N - 1)]; ok = (px[:, 0] > px[:, 1] + 18) & (px[:, 1] > px[:, 2]) & (px[:, 0] > 120); c = int(np.where(ok)[0][V[ok][:, 1].argmin()]); b0, b1 = base(V), base(A[:len(dom)][np.isin(dom, HD)]); n0 = len(V); g = np.arange(10) * 2 * np.pi / 10; cs = np.c_[np.sin(g), np.zeros(10), np.cos(g)]
+    q = A[:len(dom)][np.isin(dom, [I['LeftShoulder'], I['RightShoulder']])]; zc = (q[:, 2].min() + q[:, 2].max()) / 2; r1 = PLUG.get(k, .075); V = np.r_[V, b0 + [0, .05, -.005] + cs * .048, [b0[0], b1[1] + .0, (b0[2] + zc) / 2 - .01] + cs * r1, [b0[0], b1[1] - .07, zc - .01] + cs * r1 * .9]; w = np.r_[w, np.full((10, 1), .5), np.zeros((20, 1))]; UV = np.r_[UV, np.repeat(UV[c][None], 30, 0)]; ix = np.r_[ix, [[n0 + q * 10 + i, n0 + q * 10 + 10 + i, n0 + q * 10 + (i + 1) % 10] for q in (0, 1) for i in range(10)], [[n0 + q * 10 + (i + 1) % 10, n0 + q * 10 + 10 + i, n0 + q * 10 + 10 + (i + 1) % 10] for q in (0, 1) for i in range(10)]]
+    for f in frames: (Rh, th), (Rs, ts) = rigid(A[H], f[H]), rigid(A[S], f[S]); q = w * (V @ Rh.T + th) + (1 - w) * (V @ Rs.T + ts); G.append(q); mo.append(q[tip]); a, b = q[hd].min(0), q[hd].max(0); he.append((a + b) / 2)
+    M = Image.new('L', (N, N)); D = ImageDraw.Draw(M); [D.polygon([tuple(p) for p in d['UV'][q] * N], fill=255, outline=255) for q in d['IX'][t]]; from PIL import ImageFilter; M = np.array(M.filter(ImageFilter.MaxFilter(7))) > 0; a = np.array(im); a[~M] = np.median(a[M], axis=0); fb = io.BytesIO(); Image.fromarray(a).save(fb, 'WEBP', quality=88, method=6)   # 머리에 안 쓰는 그림은 한 색으로 지운다
+    F = np.array(G); sc = np.abs(F).max() / 32000; e = lambda a: base64.b64encode(a.tobytes()).decode(); D = dict(nv=F.shape[1], count=len(F), scale=float(sc), pos=e(np.round(F / sc).astype('<i2')), uv=e(np.round(UV.clip(0, 1) * 65535).astype('<u2')), idx=e(ix.reshape(-1).astype('<u2')), clips=clips, mouths=[[round(float(x), 4) for x in q] for q in mo], tex='data:image/webp;base64,' + base64.b64encode(fb.getvalue()).decode())
+    o, er = slim.slim(D); o['heads'] = [[round(float(x), 3) for x in q] for q in he]; o['hr'] = round(float(np.percentile(np.linalg.norm(G[clips['idle'][0]][hd] - he[clips['idle'][0]], axis=1), 75)), 3); t = '(window.GUGU_MODELS = window.GUGU_MODELS || {})["hd_%s"] = %s;\n' % (k, json.dumps(o, separators=(',', ':'))); open(AS + 'hd_' + k + '.js', 'w').write(t); print('  사람 머리', m, '점', F.shape[1], '머리 반지름', o['hr'], '그림', len(o['tex']) // 1024, '오차 최대 %.1fmm' % (er.max() * 1000), len(t) // 1024, 'KB', flush=True)
+def d_r(m): d = load(m); return d, min((recover(d, m, CM, q) for q in (.4, 1.5)), key=lambda r: r['err'])
 # 지나가는 사람: 흡연부스 사람(man*.js)은 서 있는 모습뿐이라 뼈대를 되살려 걷게 한다. 결과는 assets/m/wk_<번호>.js
 WALK = [1, 3, 4, 7, 10, 12]
 def folk(k):
-    d = load('man%d' % k); r = min((recover(d, 'man%d' % k, CM, q) for q in (.4, 1.5)), key=lambda r: r['err']); frames, clips, mouths = [], {}, []; X0 = d['P'][0]; tip = int(np.linalg.norm(X0 - (d['mouths'][0] + [0, .01, 0]), axis=1).argmin())
+    d, r = d_r('man%d' % k); frames, clips, mouths = [], {}, []; X0 = d['P'][0]; tip = int(np.linalg.norm(X0 - (d['mouths'][0] + [0, .01, 0]), axis=1).argmin())
     for c, (f, n, fps) in FOLK.items():
         once = c == 'hit'; clips[c] = [len(frames), n, fps or 12, once]
         for i in range(n): X, _ = skin(r, f(i / (n - 1 if once else n))); X = X - [X[:, 0].mean(), X[:, 1].min(), X[:, 2].mean()]; frames.append(X); mouths.append(X[tip])

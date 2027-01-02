@@ -122,13 +122,13 @@
   async function unpack(d) {
     const pic = async url => { const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; }), map = new THREE.CanvasTexture(im); map.magFilter = THREE.NearestFilter; map.minFilter = THREE.NearestMipmapLinearFilter; map.colorSpace = THREE.NoColorSpace; map.flipY = false; return map; };
     const map = await pic(d.tex), q = d.v === 2 ? slim(d) : plain(d), m = wrap({ nv: d.nv, ...q, clips: d.clips, map, mouth: d.mouth, mouths: d.mouths });
-    if (d.skins) { Object.assign(m, { heads: d.heads, hr: d.hr, pack: d.pack, skins: { [d.skin0]: map } }); for (const n in d.skins) m.skins[n] = await pic(d.skins[n]); }   // 저격 단계의 비둘기(tools/poses.py): 프레임마다의 머리 자리, 갈아입을 옷
+    if (d.heads) Object.assign(m, { heads: d.heads, hr: d.hr, pack: d.pack, cut: d.cut, hands: d.hands }); if (d.skins) { m.skins = { [d.skin0]: map }; for (const n in d.skins) m.skins[n] = await pic(d.skins[n]); }   // 저격 단계의 비둘기(tools/poses.py): 프레임마다의 머리 자리, 갈아입을 옷
     return m;
   }
   // 모델은 하나씩 따로 받는다(assets/m/이름.js). 처음에는 1단계에 나오는 것만 받고, 나머지는 첫 화면이 뜬 뒤에 받아 둔다.
   // 멈추거나 실패하면 한 번 더 받아 보고, 그래도 안 되면 대신 쓸 모양으로 게임을 이어 간다
   const D = window.GUGU_MODELS = window.GUGU_MODELS || {}, got = {}, WAIT = 40000;
-  const tag = n => { const p = G.pre && G.pre[n]; if (p) { delete G.pre[n]; return Promise.race([p, new Promise(ok => setTimeout(() => ok(false), WAIT))]); } return new Promise(ok => { const s = document.createElement('script'), end = v => { clearTimeout(t); ok(v); }, t = setTimeout(() => end(false), WAIT); s.onload = () => end(true); s.onerror = () => end(false); s.src = 'assets/m/' + n + '.js'; document.head.append(s); }); };   // pre: index.html이 먼저 받기 시작한 것
+  const tag = n => { const p = G.pre && G.pre[n]; if (p) { delete G.pre[n]; return Promise.race([p, new Promise(ok => setTimeout(() => ok(false), WAIT))]); } return new Promise(ok => { const s = document.createElement('script'), end = v => { clearTimeout(t); ok(v); }, t = setTimeout(() => end(false), WAIT); s.onload = () => end(true); s.onerror = () => end(false); s.src = 'assets/m/' + n + '.js' + (/^(sn|hd)_/.test(n) ? G.tag : ''); document.head.append(s); }); };   // pre: index.html이 먼저 받기 시작한 것. sn_과 hd_는 함께 구운 짝이라, 전에 받아 둔 옛 파일과 섞이지 않게 꼬리표를 단다
   // 새 물총과 스프링클러는 한 파일에 총과 따로 움직이는 부품이 함께 들어 있다 [대신 쓸 모양]
   const GUNS = { cooker: ['weight'], tub: ['duck'], sprink: ['sprinkh'], bubble: ['wand', 'fan'], gat: ['gatb'] }, FILE = {}; for (const g in GUNS) for (const q of GUNS[g]) FILE[q] = g;
   const fetchF = n => got[n] = got[n] || (async () => { for (let i = 0; i < 2 && !D[n]; i++) { if (i) await new Promise(r => setTimeout(r, 600)); await tag(n); } got[n] = null; })(), fetchM = async n => { if (!D[n]) await fetchF(FILE[n] || n); return !!D[n]; };
@@ -168,7 +168,7 @@
     constructor(model, o = {}) {
       this.m = G.MODELS[model] || G.MODELS.pigeon; const g = new THREE.BufferGeometry(), m = this.m;
       g.setAttribute('position', m.attr[0]); g.setAttribute('posB', m.attr[0]); g.setAttribute('uv', m.uvA); g.setIndex(m.idxA); g.boundingSphere = new THREE.Sphere(new V(0, 0.9, 0), 2.5);
-      this.u = { map: { value: m.map }, k: { value: 0 }, lit: { value: new V(1, 1, 1) }, flash: { value: new THREE.Vector4(1, 1, 1, 0) }, tint: { value: new V(1, 1, 1) }, wet: { value: 0 }, shp: { value: new THREE.Vector2(1, 0) }, zap: { value: 0 }, gho: { value: 0 }, sunK: { value: 0 }, ...G.shared };
+      this.u = { map: { value: m.skins && m.skins[o.skin] || m.map }, k: { value: 0 }, lit: { value: new V(1, 1, 1) }, flash: { value: new THREE.Vector4(1, 1, 1, 0) }, tint: { value: new V(1, 1, 1) }, wet: { value: 0 }, shp: { value: new THREE.Vector2(1, 0) }, zap: { value: 0 }, gho: { value: 0 }, sunK: { value: 0 }, ...G.shared };
       this.view = !!o.view; this.lo = new THREE.ShaderMaterial({ uniforms: this.u, side: THREE.DoubleSide, vertexShader: VERT, fragmentShader: `uniform sampler2D map; uniform vec3 lit,tint; uniform vec4 flash; uniform float wet,zap,gho,time; varying vec2 vU; varying vec3 vP; ${G.GLSL_FOG}
           ${BONE}
           void main(){ if(gho>0.&&fract(sin(dot(floor(gl_FragCoord.xy/2.),vec2(12.99,78.23))+floor(time*12.))*43758.5)<gho) discard; vec3 n=normalize(cross(dFdx(vW),dFdy(vW))); if(!gl_FrontFacing&&false) n=-n; float s=.62+.3*n.y+.22*dot(n,normalize(vec3(.6,.2,.7)));

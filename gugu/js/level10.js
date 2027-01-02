@@ -54,6 +54,9 @@
     ['phone', 'boss', 'brown', 13.1, 33.6, 25], ['phone', 'suit', 'beige', 14.9, 29.2, -35], ['phone', 'student', 'navy', 12.9, 21.6, 40], ['phone', 'shirt', 'blue', 14.6, 15, -20],
     ['walk', 'suit', 'navy', 13.6, 40, 0, 34.6, 0.95], ['walk', 'uncle', 'green', 14.9, 34.4, 0, 30, 0.8], ['walk', 'shirt', 'band', 13.5, 30.6, 0, 23, 1.15], ['walk', 'suit', 'grey', 14.7, 26.4, 0, 18.4, 1.05], ['walk', 'driver', 'courier', 13.7, 20, 0, 13.6, 1.2], ['walk', 'student', 'wine', 14.3, 37.6, 0, 31.4, 1],
   ];
+  // 일반 사람이 서는 자리 [자세, x, z, 보는 쪽(도)]: 비둘기 틈에 섞여 같은 자세로 기대고, 앉고, 전화하고, 커피를 마신다(js/snipe.js)
+  const folk = (s, z, turn) => { const q = lean('', '', s, z, turn); return ['lean', q[3], z, q[5]]; };
+  G.STAND = [folk(L, 45.2, 25), folk(L, 38.7, 25), folk(R, 29.9, 20), folk(L, 23.5, 25), folk(L, 14.9, 20), folk(R, 45.4, 30), ['squat', 16.5, 33.9, -60], ['squat', 16.2, 21.6, -70], ['idle', 15.5, 36.3, 75], ['idle', 12.9, 27, -130], ['idle', 14.9, 41.3, 20], ['idle', 13.5, 18.3, -30], ['phone', 13.5, 31.7, -20], ['phone', 15.1, 24.7, 30], ['phone', 15.4, 18.6, -35]];
   G.LIGHTS = s => { const A = [], add = (x, y, z, r, c, k) => A.push({ x, y, z, r, c: c.map(v => v * k) }); for (const [q, x, z] of LAMP) add(x - q * 1, 4.6, z, 10, [1, 0.62, 0.28], s.lamp); for (const [q, x, z] of DOORS) add(x - q * 0.5, 2.3, z, 5.5, [0.78, 0.95, 1], s.lamp * 0.75); add(14, 4, 4, 15, [0.75, 0.85, 1], s.neon * 1.1); add(10, 5.6, 3, 9, [0.4, 0.9, 1], s.neon * 0.5); add(18, 5.8, 3, 9, [1, 0.3, 0.7], s.neon * 0.5); add(14, 9, 54, 8, [0.5, 0.55, 0.8], 0.35); return A; };
   G.keepMap('back');
 })();
