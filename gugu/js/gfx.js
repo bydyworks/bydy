@@ -299,15 +299,18 @@
   // 화질 설정과 기기에 맞는 첫 칸. q: 0 낮음, 1 보통, 2 높음
   gx.start = q => { const t = window.GUGU_TIER; gx.want = t !== undefined ? t : G.input.touch ? [6, 3, 2][q] : [4, 1, 0][q]; gx.lv = gx.want; slow = was = 0; keep = false; };
   gx.px = () => gx.on ? LEVEL[gx.lv].px : 0;
-  function skins(only) {
-    for (const o of G.MAPS[MAP].group.children) if (o.userData.lm && !(only && o.userData.hi && !only.includes(o.userData.tex))) { const m = worldMat(o.userData.tex, o.userData.glass, o.userData.lm); if (o.userData.hi) o.userData.hi.dispose(); o.userData.hi = m; o.userData.lo ||= o.material; if (gx.on) o.material = m; }
+  function skins(only, wait) {
+    const L = G.MAPS[MAP].group.children.filter(o => o.userData.lm && !(only && o.userData.hi && !only.includes(o.userData.tex))).map(o => [o, worldMat(o.userData.tex, o.userData.glass, o.userData.lm)]);
+    const map = MAP, put = () => { for (const [o, m] of L) { if (o.userData.hi) o.userData.hi.dispose(); o.userData.hi = m; o.userData.lo ||= o.material; if (gx.on && MAP === map) o.material = m; } }; if (!wait) return put(); return [L.map(([o, m]) => Object.create(o, { material: { value: m } })), put];
   }
   // 고운 그림은 그 지도에 나오는 것만 받는다. 못 받으면 예전 그림을 부드럽게 해서 쓴다
   const got = {}; const one = k => got[k] ||= new Promise(ok => { const s = document.createElement('script'); s.onload = () => { const i = new Image(), q = window.GUGU_T2 && window.GUGU_T2[k]; if (!q) return ok(); i.onload = () => { const c = new T3.CanvasTexture(i); c.wrapS = c.wrapT = T3.RepeatWrapping; c.anisotropy = fine ? 8 : 3; c.colorSpace = T3.NoColorSpace; NEW[k] = c; if (k === 'marble') NEW.white = c; delete window.GUGU_T2[k]; ok(k); }; i.onerror = () => ok(); i.src = q; }; s.onerror = () => { got[k] = null; ok(); }; s.src = 'assets/t2/' + k + '.js'; document.head.append(s); });
   gx.fetch = name => { if (!G.MAPS[name] || !LOOK[name] || gx.dead || gx.lv >= LEVEL.length) return Promise.resolve(); const t = new Set(); for (const o of G.MAPS[name].group.children) if (o.userData.lm) { const k = o.userData.tex; t.add(k === 'white' ? 'marble' : k === 'cross' ? 'asphalt' : k); } return Promise.all([...t].filter(k => HAVE.includes(k) && !NEW[k]).map(one)); };
   // 불러오는 화면에서 잠깐만 기다린다. 늦게 오면 하는 도중에 갈아 끼운다
+  // 오프닝 뒤에서 바깥을 준비할 때(game.js의 outside)는 넉넉히 기다린다: 검은 화면이면 8초, 엘리베이터에 탔으면 4.5초쯤
+  gx.wait = () => new Promise(ok => { let t = 0; const k = setInterval(() => { t += G.hurry() ? 0.045 : 0.025; if (t > 2) { clearInterval(k); ok(); } }, 100); });
   gx.ready = name => Promise.race([gx.fetch(name), new Promise(ok => setTimeout(ok, 2500))]);
-  function late(name) { gx.fetch(name).then(k => { k = k && k.filter(Boolean); if (!k || !k.length || !SET[name] || MAP !== name) return; if (k.includes('marble')) k.push('white'); if (k.includes('asphalt')) k.push('cross'); skins(k); }); }
+  function late(name) { gx.dressed = gx.fetch(name).then(async k => { k = k && k.filter(Boolean); if (!k || !k.length || !SET[name] || MAP !== name) return; if (k.includes('marble')) k.push('white'); if (k.includes('asphalt')) k.push('cross'); const [L, put] = skins(k, true); await compile(L, cam, scene); put(); }); }   // 셰이더가 다 된 뒤에 갈아입힌다(하는 도중에 멈칫하지 않게)
   gx.enter = st => {
     const want = LOOK[G.MAP] && !gx.dead && gx.lv < LEVEL.length; if (!want) return gx.leave();
     if (gx.on && MAP !== G.MAP) hush(); MAP = G.MAP; const k = { ...LOOK[MAP], ...st.look }, M = G.MAPS[MAP].group;
@@ -316,21 +319,46 @@
     if (!made) { u.shS.value = u.dyS.value = noShadow; u.reT.value = black; u.noiT.value = noise(); wetInit(); fxInit(); made = true; } sky(k.sky);
     if (!SET[MAP]) { const foli = M.children.filter(o => o.userData.leaf || o.userData.car); trees(); garage(); SET[MAP] = { tree, cars, foli }; skins(); } ({ tree, cars } = SET[MAP]);
     gx.on = true; for (const o of M.children) { if (o.userData.hi) o.material = o.userData.hi; if (o.renderOrder === 4) { o.userData.lo ||= o.material; o.material = fount(); } } for (const o of SET[MAP].foli) o.visible = false; dome.visible = cars.visible = true; if (tree) tree.visible = true;
-    for (const o of cars.children) if (o.userData.at) { const L = [0, 0, 0]; G.lightAt(...o.userData.at, L); o.material.uniforms.amb.value.set(...L.map((q, i) => Math.max(dark || k.sh ? 0.2 : 0.42, q - st.sun[i] * 0.75 * G.sunK) ** 2 * 1.25)); } G.sky.visible = false; dcOld ||= G.fx.dcM.material; G.fx.dcM.material = stain(); G.fx.pts.material = fxNew; G.fx.trM.material = trNew; if (blob) blob.visible = true;
+    gx.relight = () => { for (const o of cars.children) if (o.userData.at) { const L = [0, 0, 0]; G.lightAt(...o.userData.at, L); o.material.uniforms.amb.value.set(...L.map((q, i) => Math.max(dark || k.sh ? 0.2 : 0.42, q - st.sun[i] * 0.75 * G.sunK) ** 2 * 1.25)); } }; gx.relight(); G.sky.visible = false; dcOld ||= G.fx.dcM.material; G.fx.dcM.material = stain(); G.fx.pts.material = fxNew; G.fx.trM.material = trNew; if (blob) blob.visible = true;
     for (const a of G.actors) a.skin(); sunShadow(); wetSize(); rd.setRenderTarget(null); G.resize(); G.canvas.style.imageRendering = 'auto'; late(MAP);
     const n = G.STAGES[G.ORDER[G.ORDER.indexOf(G.STAGES.indexOf(st)) + 1]]; if (n) setTimeout(() => gx.fetch(n.map), 9000);   // 다음 단계 그림을 미리 받아 둔다
   };
   // 지도 하나를 예전 모습으로 돌려놓는다
   function hush() { const q = SET[MAP]; if (!q) return; for (const o of G.MAPS[MAP].group.children) if (o.userData.lo) o.material = o.userData.lo; for (const o of q.foli) o.visible = true; q.cars.visible = false; if (q.tree) q.tree.visible = false; }
   gx.leave = () => {
-    if (!made || !gx.on) { gx.on = false; return; } gx.on = false; hush(); dome.visible = false; if (blob) blob.visible = false; G.sky.visible = true; G.fx.dcM.material = dcOld; G.fx.pts.material = fxOld; G.fx.trM.material = trOld; for (const r of [main, bA, bB, reRT]) if (r) r.dispose(); main = reRT = null; for (const a of G.actors) a.skin(); rd.setRenderTarget(null); G.resize(); G.canvas.style.imageRendering = '';
+    gx.relight = gx.dressed = null; if (!made || !gx.on) { gx.on = false; return; } gx.on = false; hush(); dome.visible = false; if (blob) blob.visible = false; G.sky.visible = true; G.fx.dcM.material = dcOld; G.fx.pts.material = fxOld; G.fx.trM.material = trOld; for (const r of [main, bA, bB, reRT]) if (r) r.dispose(); main = reRT = null; for (const a of G.actors) a.skin(); rd.setRenderTarget(null); G.resize(); G.canvas.style.imageRendering = '';
   };
   // 느리면 한 칸씩 내린다. 잠깐 끊기는 것은 봐준다
   // 내려도 빨라지지 않으면(배터리 절약으로 30번만 그리는 폰) 그림 탓이 아니니 되돌리고 그대로 둔다
   let slow = 0, last = 0, avg = 16, calm = 0, was = 0, keep = false;
   function pace(now) {
-    const d = now - last; last = now; if (keep || d > 250 || d <= 0 || window.GUGU_TIER !== undefined) return; if (!G.playing) { calm = 0; return; } if ((calm += d) < 2500) { avg = d; return; } avg += (d - avg) * 0.03; slow = avg > 23 ? slow + d : Math.max(0, slow - d * 2); if (slow < 2200) return; slow = 0; calm = 0; if (was && avg > was * 0.93 && was < 36) { keep = true; gx.lv--; return G.resize(); } was = avg; gx.lv++; if (gx.lv >= LEVEL.length) gx.leave(); else G.resize();
+    const d = now - last; last = now; if (keep || d > 250 || d <= 0 || window.GUGU_TIER !== undefined) return; if (!G.playing || gx.busy) { calm = slow = 0; return; } if ((calm += d) < 2500) { avg = d; return; } avg += (d - avg) * 0.03; slow = avg > 23 ? slow + d : Math.max(0, slow - d * 2); if (slow < 2200) return; slow = 0; calm = 0; if (was && avg > was * 0.93 && was < 36) { keep = true; gx.lv--; return G.resize(); } was = avg; gx.lv++; if (gx.lv >= LEVEL.length) gx.leave(); else G.resize();
   }
+  // 처음 그리는 순간에 셰이더를 한꺼번에 만드느라 화면이 몇 초씩 굳는다. 그래서 불러오는 동안 미리 만든다(되는 기기에서는 뒤에서 만들어 막대와 터치가 멈추지 않는다)
+  // 오프닝에서 바깥을 아직 그리지 않을 때 지도와 하늘을 감춘다
+  gx.veil = v => { G.MAPS[G.MAP].group.visible = !v; if (dome) dome.visible = !v && gx.on; if (G.sky) G.sky.visible = !v && !gx.on; };
+  gx.dressed = gx.relight = null; gx.busy = false;   // busy: 오프닝 뒤에서 바깥을 준비하는 동안에는 느려도 화질을 안 내린다
+  const nap = ms => new Promise(ok => setTimeout(ok, ms)), onto = () => rd.setRenderTarget(gx.on ? main : null);
+  async function compile(L, c, s) {
+    onto(); const ms = rd.compile({ traverse: f => L.forEach(f), traverseVisible() {} }, c, s), end = performance.now() + 8000; rd.setRenderTarget(null);   // 기다리는 동안 그리는 화면이 작은 도화지로 새지 않게
+    for (;;) { for (const m of ms) { const p = rd.properties.get(m).currentProgram; if (!p || p.isReady()) ms.delete(m); } if (!ms.size || performance.now() > end) return; await nap(16); }
+  }
+  // 그래픽칩이 밀린 일을 끝낼 때까지 기다린다. 화면은 붙잡지 않는다
+  gx.settle = async () => { const gl = rd.getContext(); if (!gl.fenceSync) return nap(0); const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), end = performance.now() + 4000; gl.flush(); do await nap(4); while (gl.clientWaitSync(f, 0, 0) === gl.TIMEOUT_EXPIRED && performance.now() < end); gl.deleteSync(f); };
+  // 그런 다음 작은 도화지에 하나씩 나눠 그려 본다. 기기에 따라서는 정말로 그릴 때 만드는 것도 있고, 그림이 그래픽칩으로 올라가는 일도 여기서 끝난다
+  // list: [장면, 카메라, 숨은 것까지, 카메라를 놓는 일]
+  const seen = new Set(), tmpS = new T3.Scene(); tmpS.matrixWorldAutoUpdate = false;
+  gx.warm = async (list, step = () => {}) => {
+    if (gx.on) { for (const q of G.actors) q.skin(); wetStep(0.001); blobs(); actorShadow(); }   // 그림자 그림이 준비돼 있어야 그려진다
+    const T = gx.on ? [main.samples, ...(reRT && main.samples ? [0] : [])].map(n => new T3.WebGLRenderTarget(128, 64, { type: main.texture.type, samples: n, generateMipmaps: false })) : [new T3.WebGLRenderTarget(128, 64)], all = [];   // 두 번째는 바닥에 비친 모습을 그리는 도화지와 같은 것
+    for (const [s, c, hid, put] of list) { const L = [], add = o => { if (o.material && o.geometry && !o.isScene) L.push(o); }; hid ? s.traverse(add) : s.traverseVisible(add); s.updateMatrixWorld(); await compile(L, c, s); for (const o of L) all.push([o, c, put]); }
+    let n = 0, k = 0, many = 2; const end = performance.now() + 15000; for (const [o, c, put] of all) {
+      n++; if (performance.now() > end) break; if (!o.parent) continue; const m = o.material, p = rd.properties.get(m).currentProgram, q = m.uniforms && m.uniforms.map && m.uniforms.map.value || m.map, id = (p ? p.id : m.uuid) + '|' + m.side + m.blending + m.transparent + (q ? q.uuid : ''); if (seen.has(id)) continue; seen.add(id);
+      const v = o.visible, f = o.frustumCulled; if (put) put(); o.visible = true; o.frustumCulled = false; tmpS.children = [o]; for (const t of T) { rd.setRenderTarget(t); rd.render(tmpS, c); } tmpS.children = []; o.visible = v; o.frustumCulled = f;
+      if (++k >= many) { rd.setRenderTarget(null); const at = performance.now(); await gx.settle(); k = 0; many = performance.now() - at < 12 ? Math.min(16, many * 2) : Math.max(1, many >> 1); step(n / all.length); }
+    }
+    for (const t of T) t.dispose(); rd.setRenderTarget(null);
+  };
   gx.size = (w, h) => { if (gx.on) target(w, h); };
   let tick = 0, lastT = 0;
   gx.render = (vs, vc, gun) => {
