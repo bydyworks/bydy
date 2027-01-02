@@ -137,7 +137,7 @@
     if (h) h.mesh.userData.blob = 0; for (const q of [a, h]) if (q) { q.mesh.scale.setScalar(s); G.scene.add(q.mesh); } a.play(p.gait); a.step(R() * 2); F.push(p); return p;
   }
   // 처음에는 아홉 명이 서 있고 여섯 명이 지나간다
-  function crowd0() { for (let i = 0; i < 9; i++) { const L = spots(), q = L[R() * L.length | 0], p = q && walker(q[2], R() < 0.5 ? 1 : -1, true, q); if (p) { p.x = q[1]; p.z = q[2]; p.yaw = q[3] * Math.PI / 180; p.st = 'stand'; p.w = 7 + R() * 26; p.a.play(q[0]); p.a.step(R() * 4); } } [[17, 1], [24.5, -1], [29, 1], [33.5, 1], [39.5, -1], [46, -1]].forEach(([z, d], i) => walker(z + R() * 2, d, i % 3 === 2)); }
+  function crowd0() { for (let i = 0; i < 9; i++) { const L = spots(), q = L[R() * L.length | 0], p = q && walker(q[2], R() < 0.5 ? 1 : -1, true, q); if (p) { p.x = q[1]; p.z = q[2]; p.yaw = q[3] * Math.PI / 180; p.st = 'stand'; p.w = 7 + R() * 60; p.a.play(q[0]); p.a.step(R() * 4); } } [[17, 1], [24.5, -1], [29, 1], [33.5, 1], [39.5, -1], [46, -1]].forEach(([z, d], i) => walker(z + R() * 2, d, i % 3 === 2)); }
   function pass(p, dt) {
     p.t += dt; p.flash = Math.max(0, p.flash - dt * 6); p.wet = Math.max(0, p.wet - dt * 0.06); let k = 1; const q = p.sp;
     if (p.st === 'hit') { if ((p.w -= dt) <= 0) { p.st = 'run'; p.v = 3.3; p.off = true; if (p.z < 24) p.dir = -1; else if (p.z > 38) p.dir = 1; play(p, 'run', 0.2); } }
@@ -228,7 +228,7 @@
   function pulse() { const s = $('scope'); s.style.setProperty('--k', 1); }
   const dot = (e, c) => { const q = dots.filter(o => !o.className)[0]; if (q) q.className = c; };
   // 처음 한 번: 왼쪽 밀기 → 망원경 → 발사. 해내면 바로 다음으로 넘어간다
-  const TIP = { 1: ['왼쪽을 밀어 겨누세요', '마우스로 겨누세요'], 2: ['망원경을 켜세요', '휠을 굴려 망원경을 켜세요'], 3: ['머리를 맞추고 발사!', '머리를 맞추고 클릭!'] };
+  const TIP = { 1: ['왼쪽을 밀어 겨누세요', '마우스로 겨누세요'], 2: ['망원경을 켜세요', '휠을 굴려 망원경을 켜세요'], 3: ['비둘기 머리를 맞추고 발사!', '비둘기 머리를 맞추고 클릭!'] };
   function lesson() { if (teach === 1 && moved > 0.13) teach = 2; if (teach === 2 && zi) teach = 3; if (teach && heads) teach = 0; const v = teach && C.S.time > 1 ? String(teach) : ''; if (document.body.dataset.sn !== v) document.body.dataset.sn = v; if (v && endT < 0) C.hint(TIP[teach][I.touch ? 0 : 1]); }
   const clock = s => s < 60 ? s.toFixed(1) + '초' : (s / 60 | 0) + '분 ' + Math.floor(s % 60) + '초';
   Sn.stats = () => '헤드킬 <b>' + heads + '</b>/' + N.length + ' · ' + clock(t) + (endT < 0 ? '<br>남은 비둘기 ' + left() : '') + ' · 민원 ' + hurt + '/' + MAXP;
